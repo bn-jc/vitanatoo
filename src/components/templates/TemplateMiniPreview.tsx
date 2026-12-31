@@ -9,6 +9,7 @@ import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import { TiedThread } from "@/components/invite/thread/thread";
 import { Burst, INK, SpeedLines, spotColour } from "@/components/invite/panels/manga";
 import { Shirt, WHITE, grass, shirtColour } from "@/components/invite/pitch/football";
+import { Bow, boxColour } from "@/components/invite/toybox/doll";
 import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
@@ -71,6 +72,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
         {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
         {l === "panels" && <Panels t={t} names={names} date={date} title={title} />}
+        {l === "toybox" && <Toybox t={t} names={names} date={date} title={title} />}
         {l === "pitch" && <Pitch t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
@@ -199,6 +201,20 @@ function Panels({ t, names, date }: PartProps) {
         <SpeedLines colour={c.text} />
         <Burst fill={spotColour(c)} line={INK} size="76px" style={{ color: INK }}><span style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 24, lineHeight: 1 }}>!!</span></Burst>
       </div>
+    </div>
+  );
+}
+
+function Toybox({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: WHITE }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", background: boxColour(c) }} />
+      <div style={{ position: "relative", width: 104, height: 96, borderRadius: "52px 52px 0 0", background: c.bg, boxShadow: `0 0 0 4px ${WHITE}` }} />
+      <div style={{ position: "absolute", left: -300, right: -300, top: "calc(50% + 14px)", height: 10, background: WHITE }} />
+      <Bow style={{ position: "relative", width: 78, marginTop: -20 }} />
+      <span style={{ position: "relative", marginTop: -4, fontFamily: `'${t.fonts.heading}', serif`, fontSize: 26, lineHeight: 1.1 }}>{names}</span>
+      <span className="sr-only">{date}</span>
     </div>
   );
 }

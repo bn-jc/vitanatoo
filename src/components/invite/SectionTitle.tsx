@@ -64,6 +64,14 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     );
   }
 
+  if (layout === "toybox") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "center", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(2.1rem, 9.4vw, 3rem)" : title.length > 24 ? "clamp(1.9rem, 8.2vw, 2.9rem)" : "clamp(2.3rem, 10.4vw, 3.6rem)", fontWeight: 400, lineHeight: 1.08, textWrap: "balance", color: colors.primary, overflowWrap: "break-word" }}>{title}</h2>
+      </div>
+    );
+  }
+
   if (layout === "pitch") {
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "center", width: "100%" }}>

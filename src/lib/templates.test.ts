@@ -65,7 +65,7 @@ describe("resolveDecoration", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas", "lilas-ouro-rosa", "livro-de-historias", "vitana-aniversarios", "otaku", "futebol"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas", "lilas-ouro-rosa", "livro-de-historias", "vitana-aniversarios", "otaku", "futebol", "boneca"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });

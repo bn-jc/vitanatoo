@@ -882,7 +882,7 @@ body::-webkit-scrollbar {
   text-underline-offset: 0.3em;
 }
 .own-map-link:hover { text-decoration-thickness: 2px; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
 .invite-thread .couple-row { margin-bottom: 1.75rem; }
 /* Flat, like the rest of the page, and the only heart is the tied one. */
 .invite-thread .couple-heart { display: none; }
@@ -891,11 +891,11 @@ body::-webkit-scrollbar {
 .invite-candles #gallery * { box-shadow: none !important; }
 /* On the icing: a solid disc, or the crimson icon is lost on the crimson. */
 .invite-candles :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero p { font-style: normal !important; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero > button { display: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) #gallery { min-height: 0 !important; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .rsvp-card { box-shadow: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) .invite-hero p { font-style: normal !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) .invite-hero > button { display: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) #gallery { min-height: 0 !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) .rsvp-card { box-shadow: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch, .invite-toybox) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
 
 .thread-panel {
   min-height: 82vh;
@@ -1001,11 +1001,11 @@ body::-webkit-scrollbar {
 .invite-pitch .guestbook-form :is(input, textarea, button[type="button"]) { border-radius: 6px !important; }
 .invite-pitch .guestbook-avatar { background: var(--team) !important; color: var(--on-team) !important; }
 /* On a wide screen every block is as wide as the next. */
-:is(.invite-panels, .invite-pitch) #hero > div { width: 100%; max-width: 640px !important; }
-:is(.invite-panels, .invite-pitch) :is(#messages, #registry) > * { max-width: 640px !important; }
+:is(.invite-panels, .invite-pitch, .invite-toybox) #hero > div { width: 100%; max-width: 640px !important; }
+:is(.invite-panels, .invite-pitch, .invite-toybox) :is(#messages, #registry) > * { max-width: 640px !important; }
 @media (min-width: 769px) {
-  :is(.invite-panels, .invite-pitch) :is(#program, #gallery) > * { max-width: 640px !important; }
-  :is(.invite-panels, .invite-pitch) .rsvp-card { max-width: 640px !important; }
+  :is(.invite-panels, .invite-pitch, .invite-toybox) :is(#program, #gallery) > * { max-width: 640px !important; }
+  :is(.invite-panels, .invite-pitch, .invite-toybox) .rsvp-card { max-width: 640px !important; }
 }
 .sticker-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; width: 100%; max-width: 640px; }
 .sticker-gallery-item:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
@@ -1023,6 +1023,41 @@ body::-webkit-scrollbar {
 .penalty-goal { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(46vw, 60vh); line-height: 1; letter-spacing: -0.02em; animation: penalty-goal 0.42s 0.82s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes penalty-goal { 0% { clip-path: inset(50% 0); } 100% { clip-path: inset(0); } }
 @media (prefers-reduced-motion: reduce) { .penalty-ball, .penalty-net, .penalty-goal { animation: none; } }
+
+/* The bar is solid where the page under it is a strong colour or a drawing. */
+:is(.invite-panels, .invite-pitch, .invite-toybox) .invite-nav-inner { background: var(--own-card) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* The toybox layout ("Boneca"). */
+.invite-toybox :is(#program, #gallery) { padding-inline: 0.9rem !important; }
+.invite-toybox :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
+.invite-toybox :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+.invite-toybox [data-testid="calendar-date"] { border: 3px solid var(--box) !important; overflow: hidden; }
+.invite-toybox .invite-hero-loc-btn { border: 3px solid var(--box) !important; background: var(--own-card) !important; color: var(--ink) !important; }
+/* The answer is the tag on the box: round-shouldered, with the hole its ribbon goes through. */
+.invite-toybox .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-radius: 6.5rem 6.5rem 1.75rem 1.75rem !important; padding: 5rem 1.6rem 2.4rem !important; }
+.invite-toybox .rsvp-card::before { content: ""; position: absolute; top: 1.5rem; left: 50%; width: 26px; height: 26px; margin-left: -13px; border: 5px solid #fff; border-radius: 50%; background: var(--paper); }
+.invite-toybox .rsvp-card::after { content: ""; position: absolute; left: 50%; bottom: calc(100% - 2.5rem); width: 9px; height: 5rem; margin-left: -4.5px; background: #FFD3E4; }
+.invite-toybox .rsvp-decline-btn { border: 2px solid #fff !important; }
+.invite-toybox :is(.guestbook-form, .guestbook-card) { border: 3px solid var(--box) !important; border-radius: 1.5rem !important; background: var(--own-card) !important; }
+.invite-toybox .guestbook-form { padding: 1.5rem 1.25rem !important; }
+.invite-toybox .guestbook-avatar { background: var(--box) !important; color: #fff !important; }
+/* The demo's own button sits on the box, which is its colour. */
+.invite-toybox .demo-template-cta a { box-shadow: 0 0 0 2px #fff !important; }
+.booth-gallery { display: flex; justify-content: center; align-items: flex-start; gap: 1.1rem; width: 100%; max-width: 640px; }
+.booth-strip { flex: 1 1 0; min-width: 0; max-width: 320px; box-sizing: border-box; padding: 0.6rem; border-radius: 0.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.booth-strip + .booth-strip { margin-top: 2.6rem; }
+
+/* The bow comes undone, the ribbon runs off, the front of the box swings open. */
+.box-front { transform-origin: left center; }
+.box-open { animation: box-open 0.85s 0.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
+@keyframes box-open { to { transform: rotateY(-96deg); } }
+.bow-off { animation: bow-off 0.6s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+@keyframes bow-off { 35% { transform: scale(1.12, 0.9); opacity: 1; } 100% { transform: translateY(46vh) scale(0.35, 1.3) rotate(16deg); opacity: 0; } }
+.ribbon-left, .ribbon-right { animation: ribbon-left 0.5s 0.2s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+.ribbon-right { animation-name: ribbon-right; }
+@keyframes ribbon-left { to { transform: translateX(-101%); } }
+@keyframes ribbon-right { to { transform: translateX(101%); } }
+@media (prefers-reduced-motion: reduce) { .box-open, .bow-off, .ribbon-left, .ribbon-right { animation: none; } }
 
 /* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,

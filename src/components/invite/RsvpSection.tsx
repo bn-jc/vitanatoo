@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
 import { Burst, INK, spotColour } from "./panels/manga";
+import { PLUM, SATIN, onBox } from "./toybox/doll";
 import { WHITE, grass, onGrass, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
@@ -121,8 +122,9 @@ export default function RsvpSection({
   // The magazine layout's RSVP is a coupon to cut out (dashed in invite.css).
   const layout = useInviteLayout();
   const coupon = layout === "magazine";
+  // In the toybox layout it is the tag tied to the box.
   // In the pitch layout the card is a piece of the pitch, chalk on grass in either theme.
-  const c = layout === "pitch" ? onGrass(page) : page;
+  const c = layout === "pitch" ? onGrass(page) : layout === "toybox" ? onBox(page) : page;
 
   return (
     <div
@@ -154,6 +156,11 @@ export default function RsvpSection({
         )}
         {layout === "pitch" && rsvpDone && rsvpStatus === "CONFIRMED" && (
           <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.5rem", right: "0.9rem", padding: "0.35rem 0.9rem 0.3rem", borderRadius: 6, background: shirtColour(c), color: onShirt(shirtColour(c)), border: `4px solid ${WHITE}`, fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.9rem", fontWeight: 900, lineHeight: 1, textTransform: "uppercase" }}>Titular!</span>
+        )}
+        {layout === "toybox" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.1rem", right: "-0.3rem", width: "5.6rem", height: "5.6rem", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: SATIN, color: PLUM, border: `4px solid ${WHITE}` }}>
+            <span style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.9rem", lineHeight: 1 }}>VIP</span>
+          </span>
         )}
         {layout === "panels" && rsvpDone && rsvpStatus === "CONFIRMED" && (
           <Burst fill={spotColour(c)} line={INK} size="6.5rem" className="manga-yes" style={{ position: "absolute", top: "-4.1rem", right: "-0.6rem", color: INK }}>

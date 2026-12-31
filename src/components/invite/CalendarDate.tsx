@@ -4,6 +4,7 @@ import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { onShirt, shirtColour } from "./pitch/football";
+import { boxColour } from "./toybox/doll";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
 const noSubscribe = () => () => {};
@@ -29,17 +30,17 @@ const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, con
  */
 export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
   const layout = useInviteLayout();
-  if (birthday && layout !== "panels" && layout !== "pitch") return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
+  if (birthday && layout !== "panels" && layout !== "pitch" && layout !== "toybox") return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
   return <WeddingCalendar date={date} c={c} f={f} birthday={birthday} />;
 }
 
 function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date" | "c" | "f" | "birthday">) {
   // These layouts keep to their own two typefaces, with no handwriting.
   const layout = useInviteLayout();
-  const plain = layout === "thread" || layout === "panels" || layout === "pitch";
+  const plain = layout === "thread" || layout === "panels" || layout === "pitch" || layout === "toybox";
   // On these two it's as wide as the page's other blocks, with bigger letters.
-  const wide = layout === "panels" || layout === "pitch";
-  const band = layout === "pitch" ? shirtColour(c) : null;
+  const wide = layout === "panels" || layout === "pitch" || layout === "toybox";
+  const band = layout === "pitch" ? shirtColour(c) : layout === "toybox" ? boxColour(c) : null;
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
@@ -66,7 +67,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem", ...(band ? { margin: "-1.1rem -1.1rem 0", padding: "0.7rem 1.1rem 0.6rem", background: band } : {}) }}>
-        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: band ? onShirt(band) : c.text, ...(band ? { fontSize: "2.1rem", fontWeight: 900, textTransform: "uppercase" } : {}) } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
+        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: band ? onShirt(band) : c.text, ...(!band ? {} : layout === "pitch" ? { fontSize: "2.1rem", fontWeight: 900, textTransform: "uppercase" as const } : { fontSize: "1.8rem", fontWeight: 400 }) } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
         <span style={plain ? { fontSize: "1rem", fontWeight: 600, color: band ? onShirt(band) : c.primary } : { fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
       </div>
       <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: wide ? "0.95rem" : "0.8rem", color: c.muted }}>

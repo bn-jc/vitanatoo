@@ -937,7 +937,7 @@ invitation, no signup funnel, no payments, no admin surface.
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
    `portas-do-jardim`, `album`, `vitana-casamentos`, and `livro-de-historias`,
-   `vitana-aniversarios`, `otaku` and `futebol` for birthdays) also
+   `vitana-aniversarios`, `otaku`, `futebol` and `boneca` for birthdays) also
    choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
@@ -1051,6 +1051,13 @@ invitation, no signup funnel, no payments, no admin surface.
    while `primary` is still corrected for text. The answer's card is grass too, in
    chalk white (`onGrass()`). Never a club's name, crest or
    player. Its demo's drawings are `scripts/demo-futebol.mjs`.
+   `boneca` (birthdays, a girl's or a grown-up's pink party) is a toy box of our own
+   (layout `toybox`, `src/components/invite/toybox/`; cover `bow`, the tap pulls it and the
+   front swings open; gallery `booth`): she is in the window, then in the hand mirror of the
+   tray inside, whose hollows also hold the age, the day and the place; the programme is a
+   wardrobe, the answer the box's tag, printed in white on the box in either theme
+   (`onBox()`). Never a brand's name, logo, lettering or doll. Its demo's drawings are
+   `scripts/demo-boneca.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

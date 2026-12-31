@@ -18,10 +18,10 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
  * it as their own settings and can change any of it afterwards.
  */
 export interface TemplateSetup {
-  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty';
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty' | 'bow';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers' | 'booth';
   programStyle: 'list' | 'timeline';
 }
 
@@ -1147,6 +1147,67 @@ export const TEMPLATES: Template[] = [
         programItems: [
           { id: '1', time: '15:00', title: 'Chegada', location: '' },
           { id: '2', time: '16:00', title: 'Jogos e Convívio', location: '' },
+          { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A toy box, for a girl or a grown-up's pink party: the guest pulls the bow
+    // and finds the tray inside (layout 'toybox'). A doll of our own: never a
+    // brand's name, lettering, logo or exact pink.
+    id: 'boneca',
+    name: 'Boneca',
+    about: 'Uma caixa de brinquedo com um laço para puxar, os acessórios lá dentro e a festa num guarda-roupa.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Boneca',
+    colors: {
+      primary: '#CC1862', // The Box
+      secondary: '#9C1450',
+      bg: '#FFF0F6', // Tissue Paper
+      card: '#FFFFFF',
+      text: '#3A0B24', // Plum
+      muted: '#74405A',
+      accent: '#FFD3E4' // Satin
+    },
+    darkColors: {
+      primary: '#FF9CC6',
+      secondary: '#FFC4DC',
+      bg: '#24071A', // Lights Out
+      card: '#361026',
+      text: '#FFF1F7',
+      muted: '#E4B8CD',
+      accent: '#FFD3E4',
+      onPrimary: '#3A0B24',
+      onFill: '#3A0B24',
+      splash: '#24071A'
+    },
+    fonts: {
+      heading: 'Shrikhand',
+      body: 'Figtree'
+    },
+    styles: {
+      photoShape: 'square',
+      layout: 'toybox',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'bow', galleryLayout: 'booth', programStyle: 'list' },
+    starter: {
+      words: {
+        splashIntro: 'Edição única',
+        splashButton: 'Puxar o laço',
+        message: 'A caixa está aberta e só falta o melhor: as pessoas com quem mais gostamos de brincar, dançar e cantar os parabéns.',
+        programTitle: 'Um Look para Cada Momento',
+        galleryTitle: 'A Sessão de Fotos',
+        rsvpTitle: 'Vem brincar connosco?'
+      },
+      fresh: {
+        showCountdown: false, // the calendar already counts the days
+        programItems: [
+          { id: '1', time: '15:00', title: 'Chegada', location: '' },
+          { id: '2', time: '16:00', title: 'Brincadeiras e Dança', location: '' },
           { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
         ]
       }

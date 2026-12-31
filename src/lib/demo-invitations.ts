@@ -375,6 +375,30 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
     },
   ),
+
+  "demo-boneca": birthdayDemo(
+    { honoreeName: 'Kiara Nhantumbo', honoreePronoun: 'ela', honoreeAge: 7, honoreeRelation: 'filho', hostsLine: 'Os pais da Kiara', templateId: 'boneca' },
+    {
+      id: 'demo-boneca',
+      title: 'Boneca Demo: Kiara',
+      eventDate: '2027-08-21T15:00:00.000Z',
+      location: 'Sommerschield, Maputo',
+      splashImage: `${DEMO_ART}/boneca/kiara.jpg`,
+      splashFocus: '50% 42%',
+      programItems: [
+        { id: '1', time: '15:00', title: 'Chegada e Lanche', location: 'Casa da Avó Lina' },
+        { id: '2', time: '16:00', title: 'Desfile e Dança', location: 'Jardim' },
+        { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: 'Varanda' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/boneca/oculos.jpg`, caption: 'Pronta para o desfile' },
+        { url: `${DEMO_ART}/boneca/patins.jpg`, caption: 'Os patins novos' },
+        { url: `${DEMO_ART}/boneca/bolo.jpg`, caption: 'O bolo que ela escolheu' },
+        { url: `${DEMO_ART}/boneca/baloes.jpg`, caption: 'Tudo cor-de-rosa' },
+      ],
+    },
+  ),
 };
 
 /**
