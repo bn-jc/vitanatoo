@@ -39,10 +39,11 @@ export default function MangaGallery({ images, c, f, photoProps }: {
             const pair = row.length > 1;
             return (
               <div key={i} {...photoProps(i)} className="manga-frame" style={{ position: "relative", minWidth: 0, flex: "1 1 0", cursor: "zoom-in", ...(pair && k ? { marginLeft: "calc(-6.6% + 9px)" } : {}), clipPath: pair ? PAIR[k] : undefined }}>
-                <Panel shape={pair ? PAIR[k] : WIDE} line={c.text} bg={c.card} style={{ aspectRatio: pair ? "4 / 5" : "8 / 5" }}>
-                  <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
+                <Panel shape={pair ? PAIR[k] : WIDE} line={c.text} bg={c.bg} style={{ height: "100%" }} inner={{ display: "flex", flexDirection: "column" }}>
+                  <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ display: "block", width: "100%", aspectRatio: pair ? "4 / 5" : "8 / 5", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
+                  {/* Under the picture: over it, it hides the joke. */}
+                  {img.caption && <p style={{ flex: 1, boxSizing: "border-box", margin: 0, padding: `0.6rem ${pair && !k ? "19%" : "0.8rem"} 0.7rem 0.8rem`, borderTop: `4px solid ${c.text}`, fontFamily: `'${f.body}', sans-serif`, fontSize: "0.98rem", fontWeight: 700, lineHeight: 1.3, color: c.text, textAlign: "left", overflowWrap: "anywhere" }}>{img.caption}</p>}
                 </Panel>
-                {img.caption && <p style={{ position: "absolute", left: pair && k ? "6%" : 10, bottom: 10, maxWidth: pair ? "74%" : "80%", boxSizing: "border-box", margin: 0, padding: "0.3rem 0.6rem", background: c.bg, border: `2px solid ${c.text}`, fontFamily: `'${f.body}', sans-serif`, fontSize: "0.9rem", fontWeight: 600, lineHeight: 1.3, color: c.text, textAlign: "left", overflowWrap: "anywhere" }}>{img.caption}</p>}
               </div>
             );
           })}

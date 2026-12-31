@@ -321,7 +321,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       showGallery: true,
       galleryImages: [
-        { url: `${DEMO_ART}/aniversariante.jpg`, caption: 'Capulana nova para os trinta' },
+        { url: `${DEMO_ART}/chamucas.jpg`, caption: 'As chamuças acabam sempre primeiro' },
         { url: `${DEMO_ART}/bolo-velas.jpg`, caption: 'O bolo do ano passado' },
         { url: `${DEMO_ART}/baloes.jpg`, caption: 'E ainda sobraram balões' },
       ],
@@ -344,7 +344,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       showGallery: true,
       galleryImages: [
-        { url: `${DEMO_ART}/otaku/olhar.jpg`, caption: 'Quando ouviu que havia bolo' },
+        { url: `${DEMO_ART}/otaku/badjia.jpg`, caption: 'A última badjia' },
         { url: `${DEMO_ART}/otaku/chapa.jpg`, caption: 'O chapa não espera!' },
         { url: `${DEMO_ART}/otaku/salto.jpg`, caption: 'Fim das aulas!' },
         { url: `${DEMO_ART}/otaku/bolo.jpg`, caption: 'O grande final' },

@@ -75,7 +75,7 @@ export interface Invitation {
   videoUrl?: string; // Generic video (YouTube/Vimeo)
   showGuestbook: boolean;
   showGallery?: boolean;
-  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
+  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'plates' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
   galleryImages: GalleryImage[];
   showStory: boolean;
   storyTitle?: string;

@@ -5,17 +5,27 @@ import { useInviteLayout } from "./InviteLayoutContext";
 import { boldColour } from "./bold";
 import { Bow, boxColour, satin } from "./toybox/doll";
 import { EARTH, WOOD } from "./trail/Safari";
+import { GoalAndBall } from "./pitch/football";
+import { Panel, SpeedLines, spotColour, INK } from "./panels/manga";
 import { SpinningDisc } from "./vinyl/SpinningDisc";
 
 /**
  * What makes the answer's card a thing from its layout's world: the tent's
  * poles, flaps and ground, the bow its tag hangs from, the record on its way
- * out. Behind the card's words (its z-index is under them, `.rsvp-card` isolates).
+ * out, the goal the guest scores in, the ink of the big scene. Behind the card's words (its z-index is under them, `.rsvp-card` isolates).
  */
-export default function RsvpProps({ c }: { c: InviteColors }) {
+export default function RsvpProps({ c, confirmed = false }: { c: InviteColors; confirmed?: boolean }) {
   const layout = useInviteLayout();
   if (layout === "toybox") {
     return <Bow colour={boxColour(c)} fold={satin(c)} style={{ position: "absolute", zIndex: 1, left: "50%", bottom: "calc(100% + 0.6rem)", width: 132, marginLeft: -66 }} />;
+  }
+  if (layout === "pitch") return <GoalAndBall scored={confirmed} />;
+  if (layout === "panels") {
+    return (
+      <Panel shape="polygon(0 26px, 100% 0, 100% calc(100% - 26px), 0 100%)" line={c.text} bg={INK} style={{ position: "absolute", inset: 0, zIndex: -1 }}>
+        <SpeedLines colour={spotColour(c)} style={{ inset: "-9% -16%", width: "132%", height: "118%" }} />
+      </Panel>
+    );
   }
   if (layout === "vinyl") {
     return (

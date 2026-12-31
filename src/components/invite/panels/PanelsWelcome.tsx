@@ -3,7 +3,7 @@ import React from "react";
 import { GuestGreeting, type WelcomeHeaderProps } from "../WelcomeHeader";
 import { honoreeName, isHonoreeAge } from "@/lib/invitation-types";
 import { buildMonthGrid } from "@/lib/invite-calendar";
-import { coverPhotoPosition } from "@/lib/cover-focus";
+import { closeUp, coverPhotoPosition } from "@/lib/cover-focus";
 import { heroMessage } from "../InviteHero";
 import { fitName } from "../thread/thread";
 import { INK, Panel, SpeedLines, spotColour, tone } from "./manga";
@@ -27,7 +27,7 @@ export default function PanelsWelcome({ inv, c, f, guest, formatDate, onSeeDetai
       <GuestGreeting guest={guest} c={c} f={{ ...f, heading: f.body }} onSeeDetails={onSeeDetails} />
       {photo && (
         <Panel shape="polygon(0 0, 100% 0, 100% 100%, 0 86%)" line={c.text} bg="#FFFFFF" style={{ aspectRatio: "10 / 6.4" }}>
-          <img src={photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }} />
+          <img src={photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv), ...closeUp(inv) }} />
         </Panel>
       )}
       <h1 style={{ ...heading, position: "relative", alignSelf: photo ? "flex-start" : "center", maxWidth: "100%", boxSizing: "border-box", margin: photo ? "-1.6rem 0 0" : "0 0 1rem", padding: "0.45rem 1.1rem 0.6rem", background: c.text, color: c.bg, fontSize: `min(${fitName(name, { room: 76, letter: 0.74, max: 12 })}vw, 4rem)`, lineHeight: 1.05, letterSpacing: "-0.03em", textWrap: "balance" }}>{name}</h1>

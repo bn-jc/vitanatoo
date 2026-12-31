@@ -21,7 +21,7 @@ export interface TemplateSetup {
   splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty' | 'bow' | 'binoculars' | 'wrap' | 'record';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'plates' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
   programStyle: 'list' | 'timeline';
 }
 
@@ -1010,7 +1010,7 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'confetti'
     },
-    setup: { splashStyle: 'candle', galleryLayout: 'carousel', programStyle: 'list' },
+    setup: { splashStyle: 'candle', galleryLayout: 'plates', programStyle: 'list' },
     starter: {
       words: {
         splashButton: 'Soprar e abrir',

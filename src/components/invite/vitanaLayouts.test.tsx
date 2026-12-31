@@ -8,6 +8,10 @@ import SectionTitle from "./SectionTitle";
 import CakeProgramme from "./candles/CakeProgramme";
 import ScenesProgramme from "./panels/ScenesProgramme";
 import PitchWelcome from "./pitch/PitchWelcome";
+import RsvpProps from "./RsvpProps";
+import ThreadProgramme from "./thread/ThreadProgramme";
+import { creamColour, iceColour } from "./candles/cake";
+import { contrastRatio } from "@/lib/contrast";
 import ThreadPanel from "./thread/ThreadPanel";
 import CandlesWelcome from "./candles/CandlesWelcome";
 import { InviteLayoutContext } from "./InviteLayoutContext";
@@ -38,6 +42,23 @@ describe("Vitana's own layouts", () => {
     expect(draw("classic")).toMatch(/Great Vibes/);
   });
 
+  it("marks the day with a thing from each world, never the hand-drawn ring", () => {
+    for (const layout of ["thread", "candles", "panels", "pitch"] as const) {
+      const { container } = render(<InviteLayoutContext.Provider value={layout}><CalendarDate date="2027-11-20" c={c} f={f} birthday={layout !== "thread"} /></InviteLayoutContext.Provider>);
+      expect(container.querySelector("[aria-current=date] [data-testid=day-mark]"), layout).not.toBeNull();
+    }
+  });
+
+  it("puts the ball in the net only once the guest confirms", () => {
+    const ball = (confirmed: boolean) => render(<InviteLayoutContext.Provider value="pitch"><RsvpProps c={c} confirmed={confirmed} /></InviteLayoutContext.Provider>).container.querySelector<HTMLElement>(".answer-ball")!;
+    expect(ball(false).style.transform).toBe("");
+    expect(ball(true).style.transform).not.toBe("");
+  });
+
+  it("keeps the cake's border readable on its icing, whatever the theme's pink", () => {
+    for (const primary of ["#CA1640", "#F5708F", "#1238C9", "#FFD400"]) expect(contrastRatio(creamColour({ primary }), iceColour({ primary })), primary).toBeGreaterThan(3);
+  });
+
   it("puts the heart on the answer's title only", () => {
     const draw = (tied?: boolean) =>
       render(<InviteLayoutContext.Provider value="thread"><SectionTitle title="X" colors={c} fonts={f} tied={tied} /></InviteLayoutContext.Provider>).container;
@@ -50,8 +71,10 @@ describe("Vitana's own layouts", () => {
     const items = birthday.programItems!;
     const seen = (node: React.ReactElement, id: string) => render(node).container.querySelectorAll(`[data-testid=${id}]`).length;
     expect(seen(<ThreadPanel c={c} f={f} />, "beads")).toBe(1);
+    expect(seen(<ThreadProgramme items={items} c={c} f={f} />, "moment-beads")).toBe(items.length);
     expect(seen(<CakeProgramme items={items} c={c} f={f} />, "cloth-band")).toBe(items.length);
     expect(seen(<ScenesProgramme items={items} c={c} f={f} />, "cloth-tone")).toBe(1);
+    expect(seen(<ScenesProgramme items={items.slice(0, 1)} c={c} f={f} />, "cloth-tone")).toBe(1);
     const pitch = { inv: DEMO_INVITATIONS["demo-futebol"], c, f, welcomeText: "", formatDate: () => "" };
     expect(seen(<PitchWelcome {...(pitch as unknown as ComponentProps<typeof PitchWelcome>)} />, "supporters")).toBe(1);
   });

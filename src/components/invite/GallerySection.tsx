@@ -4,6 +4,7 @@ import type { GalleryImage, Invitation, InviteColors, InviteFonts } from "@/lib/
 import { photoPosition } from "@/lib/cover-focus";
 import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
+import PlatesGallery from "./candles/PlatesGallery";
 import StringGallery from "./thread/StringGallery";
 import MangaGallery from "./panels/MangaGallery";
 import FieldNotesGallery from "./trail/FieldNotesGallery";
@@ -126,6 +127,7 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
           ))}
         </div>
       )}
+      {inv.galleryLayout === 'plates' && <PlatesGallery images={images} c={c} photoProps={photoProps} />}
       {inv.galleryLayout === 'string' && <StringGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {inv.galleryLayout === 'panels' && <MangaGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {inv.galleryLayout === 'fieldnotes' && <FieldNotesGallery images={images} c={c} photoProps={photoProps} />}

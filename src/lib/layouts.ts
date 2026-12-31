@@ -62,7 +62,7 @@ export function resolveLayout(invitationLayout: string | null | undefined, templ
 }
 
 /** The layouts that are one world from end to end: blocks of one width, their own calendar, mural and answer, no glow behind. */
-const WORLDS: InviteLayout[] = ["panels", "pitch", "toybox", "trail", "cloth", "vinyl"];
+const WORLDS: InviteLayout[] = ["candles", "panels", "pitch", "toybox", "trail", "cloth", "vinyl"];
 export const isWorld = (layout: string | null | undefined): boolean => WORLDS.includes(layout as InviteLayout);
 
 /** The layout to draw for this kind of event: one made only for the other kind gives way to a plain one. */

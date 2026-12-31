@@ -1025,7 +1025,8 @@ invitation, no signup funnel, no payments, no admin surface.
    uses the template's own two fonts. `vitana-aniversarios` is the cake (layout `candles`,
    `src/components/invite/candles/`): the age as number candles the guest blows out
    (cover `candle`; three plain candles without an age), icing dripping down the
-   page, the programme as its tiers. Blown out on the cover, the candles stay out
+   page, the programme as its tiers, the photos on plates (gallery `plates`). The cake keeps its colours in the
+   dark (`iceColour()`, `creamColour()`). Blown out on the cover, the candles stay out
    (`AgeCandles out`); only the programme's cake is lit. Its confetti is sprinkles
    let go once (`CakeSprinkles`). Both start without the answer's countdown: the
    calendar already counts the days. `layoutFor()` keeps each layout to its kind
@@ -1064,8 +1065,9 @@ invitation, no signup funnel, no payments, no admin surface.
    themes; `--bold` in `invite.css`) and `onBold()` the answer's card on it. `isWorld()`
    (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
    add a new one there instead of growing chains of `layout === …`. That goes for the shared
-   parts too, in these three and `boneca`: the calendar's day (`dayMark()`), the answer's card
-   (`RsvpProps`: tent, bow, record) and the message form (`invite.css`: note pad, envelope, cassette)
+   parts too, in all eight of these templates: the calendar's day (`dayMark()`), the answer's card
+   (`RsvpProps`: tent, bow, record, a goal the ball goes into on a yes, `otaku`'s big scene in ink) and
+   the message form (`invite.css`: note pad, envelope, cassette, clipboard, a card with candles, one pegged to the thread)
    are each a thing from their world, never the plain outlined card. A line round a card is
    `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
    closer (`closeUp()`, only with a focus point), never the same picture twice.
@@ -1073,9 +1075,10 @@ invitation, no signup funnel, no payments, no admin surface.
    demo, as part of its idea and never as a flag or a stereotype: capulana skirts, a palm basket
    and a grandmother's rag doll in `boneca`, embondeiros and our own parks in `safari`, tufo and
    Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`,
-   missangas on the thread in `vitana-casamentos`, a capulana's border round the cake's tiers in
-   `vitana-aniversarios`, its print as the screentone in `otaku` (and a chapa in the demo), the
-   supporters' capulanas along the pitch in `futebol` (and a xingufo, the ball made of rags). Real places and customs
+   missangas on the thread in `vitana-casamentos` (at each moment, on the day, beside each message), a
+   capulana's border round the cake's tiers in `vitana-aniversarios`, its print as the screentone in
+   `otaku` (and a chapa and the last badjia in the demo), the supporters at the rail with their
+   capulanas in the team's colour in `futebol` (`Supporters.tsx`) (and a xingufo, the ball made of rags). Real places and customs
    have to be right. A `starter` only gets what's true for anyone.
    `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
    the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the

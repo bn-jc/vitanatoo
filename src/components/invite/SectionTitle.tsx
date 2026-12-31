@@ -1,7 +1,6 @@
 import React from 'react';
 import { type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { TiedThread } from "./thread/thread";
-import { Sprinkles } from "./candles/cake";
 import { useInviteLayout } from "./InviteLayoutContext";
 
 interface SectionTitleProps {
@@ -56,7 +55,6 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.5rem", textAlign: "center", width: "100%" }}>
         <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', sans-serif`, fontSize: compact ? "clamp(1.6rem, 7vw, 2.1rem)" : "clamp(2rem, 9vw, 3.1rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.03em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
-        <Sprinkles c={colors} />
       </div>
     );
   }
@@ -65,7 +63,7 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.25rem", textAlign: "center", width: "100%" }}>
         <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', sans-serif`, fontWeight: 400, lineHeight: 1.15, letterSpacing: "-0.02em", textWrap: "balance", overflowWrap: "break-word", ...(compact
-          ? { fontSize: "clamp(1.55rem, 7vw, 2.2rem)", color: colors.text }
+          ? { fontSize: title.length > 26 ? "clamp(1.6rem, 7.4vw, 2.6rem)" : "clamp(2rem, 9.4vw, 3.3rem)", color: colors.text }
           // A caption box, cut like the frames.
           : { display: "inline-block", maxWidth: "100%", boxSizing: "border-box", padding: "0.7rem 1.9rem 0.8rem", fontSize: "clamp(1.5rem, 6.6vw, 2.5rem)", background: colors.text, color: colors.bg, clipPath: "polygon(1.1rem 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%)" }) }}>{title}</h2>
       </div>

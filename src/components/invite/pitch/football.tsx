@@ -100,3 +100,14 @@ export function Sticker({ children, label, number, colour, body, heading, style 
     </div>
   );
 }
+
+/** The answer's goal, at the top of its card: the ball waits on the spot, and is in the net once the guest confirms. */
+export function GoalAndBall({ scored }: { scored: boolean }) {
+  return (
+    <div aria-hidden="true" data-testid="goal" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "10.5rem", overflow: "hidden", borderRadius: "14px 14px 0 0", pointerEvents: "none" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: "6.4rem", borderTop: `4px solid ${WHITE}` }} />
+      <div style={{ position: "absolute", left: "50%", top: "1.4rem", width: "68%", height: "5rem", transform: "translateX(-50%)", boxSizing: "content-box", border: `6px solid ${WHITE}`, borderBottom: "none", borderRadius: "4px 4px 0 0", background: "repeating-linear-gradient(45deg, rgba(255,255,255,0.5) 0 1.5px, transparent 1.5px 13px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.5) 0 1.5px, transparent 1.5px 13px), rgba(0,0,0,0.16)" }} />
+      <Ball className="answer-ball" style={{ position: "absolute", left: "50%", top: "7.2rem", width: 46, marginLeft: -23, transform: scored ? "translate(4.4rem, -5.1rem) rotate(300deg) scale(0.8)" : undefined }} />
+    </div>
+  );
+}

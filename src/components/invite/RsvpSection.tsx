@@ -4,7 +4,7 @@ import { AlertCircle, Clock, MapPin, Scissors, Check, X, Loader2, Minus, Plus } 
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
-import { Burst, INK, spotColour } from "./panels/manga";
+import { Burst, INK, onInk, spotColour } from "./panels/manga";
 import { onBold } from "./bold";
 import { PLUM, satin, onBox } from "./toybox/doll";
 import RsvpProps from "./RsvpProps";
@@ -128,8 +128,9 @@ export default function RsvpSection({
   const layout = useInviteLayout();
   const coupon = layout === "magazine";
   // In the toybox layout it is the tag tied to the box.
+  // In the panels layout it is the big scene, in ink whatever the theme.
   // In the pitch layout the card is a piece of the pitch, chalk on grass in either theme.
-  const c = layout === "pitch" ? onGrass(page) : layout === "toybox" ? onBox(page) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? onBold(page, "#1B1712") : page;
+  const c = layout === "pitch" ? onGrass(page) : layout === "panels" ? onInk(page) : layout === "toybox" ? onBox(page) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? onBold(page, "#1B1712") : page;
 
   return (
     <div
@@ -154,7 +155,7 @@ export default function RsvpSection({
         <p role="status" className="sr-only">
           {rsvpDone ? (rsvpStatus === "DECLINED" ? "Resposta guardada: não vai poder ir." : "Presença confirmada.") : ""}
         </p>
-        <RsvpProps c={page} />
+        <RsvpProps c={page} confirmed={rsvpDone && rsvpStatus === "CONFIRMED"} />
         {coupon && (
           <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
             <Scissors size={22} />

@@ -6,6 +6,7 @@ import { useInviteLayout } from "./InviteLayoutContext";
 import { onShirt, shirtColour } from "./pitch/football";
 import { isWorld } from "@/lib/layouts";
 import { boldColour } from "./bold";
+import { iceColour } from "./candles/cake";
 import { dayMark } from "./DayMark";
 import { boxColour } from "./toybox/doll";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
@@ -41,9 +42,9 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
   // These layouts keep to their own two typefaces, with no handwriting.
   const layout = useInviteLayout();
   const plain = layout === "thread" || isWorld(layout);
-  // On these two it's as wide as the page's other blocks, with bigger letters.
-  const wide = isWorld(layout);
-  const band = layout === "pitch" ? shirtColour(c) : layout === "toybox" ? boxColour(c) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? boldColour(c) : null;
+  // On these it's as wide as the page's other blocks, with bigger letters.
+  const wide = plain;
+  const band = layout === "candles" ? iceColour(c) : layout === "pitch" ? shirtColour(c) : layout === "toybox" ? boxColour(c) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? boldColour(c) : null;
   const own = dayMark(layout, c);
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
@@ -71,7 +72,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem", ...(band ? { margin: "-1.1rem -1.1rem 0", padding: "0.7rem 1.1rem 0.6rem", background: band } : {}) }}>
-        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: band ? onShirt(band) : c.text, ...(!band ? {} : layout === "pitch" ? { fontSize: "2.1rem", fontWeight: 900, textTransform: "uppercase" as const } : { fontSize: layout === "trail" ? "1.35rem" : "1.8rem", fontWeight: 400 }) } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
+        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: band ? onShirt(band) : c.text, ...(!band ? {} : layout === "candles" ? { fontSize: "1.8rem", fontWeight: 800 } : layout === "pitch" ? { fontSize: "2.1rem", fontWeight: 900, textTransform: "uppercase" as const } : { fontSize: layout === "trail" ? "1.35rem" : "1.8rem", fontWeight: 400 }) } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
         <span style={plain ? { fontSize: "1rem", fontWeight: 600, color: band ? onShirt(band) : c.primary } : { fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
       </div>
       <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: wide ? "0.95rem" : "0.8rem", color: c.muted }}>
@@ -84,7 +85,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
           <div key={w} role="row" style={{ display: "contents" }}>
             {week.map((day, i) =>
               day === grid.day ? (
-                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif`, ...(own ? { color: own.ink, fontWeight: 400 } : {}) }}>
+                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif`, ...(own ? { color: own.ink, fontWeight: own.heavy ? 800 : 400, ...(layout === "panels" ? { fontSize: "0.82rem" } : {}) } : {}) }}>
                   {own && (
                     <svg data-testid="day-mark" width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", overflow: "visible", pointerEvents: "none" }}>{own.mark}</svg>
                   )}

@@ -2,12 +2,22 @@
 import React from "react";
 import type { InviteColors } from "@/lib/invitations";
 import { isHonoreeAge } from "@/lib/invitation-types";
-import { deepForWhite } from "@/lib/contrast";
+import { deepForWhite, mixed } from "@/lib/contrast";
 
-/** The candles layout's pieces (src/lib/layouts.ts "candles"): icing, number candles, sprinkles. */
+/** The candles layout's pieces (src/lib/layouts.ts "candles"): icing, number candles, the candle that stands on a card. */
 
 /** The icing: the invitation's main colour, deep enough for white to read on it. */
 export const iceColour = (c: Pick<InviteColors, "primary">) => deepForWhite(c.primary);
+/** The cream between the icing: a pale tint of it. Both are the same in the dark, where the cake is still a cake. */
+export const creamColour = (c: Pick<InviteColors, "primary">) => mixed(iceColour(c), "#FFFFFF", 0.16);
+/** What reads on the cream. */
+export const CRUMB = "#2B0812";
+
+/** One lit candle, as a CSS image (26×64). */
+export function candleImage(colour: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="64" viewBox="0 0 26 64"><path d="M13 27V20" stroke="#3A1A20" stroke-width="2.5"/><path d="M13 0C19 9 20 13 18 17A6 6 0 0 1 8 17C6 13 7 9 13 0Z" fill="#FFB52E"/><path d="M13 9C16 14 16 16 15 18A2.6 2.6 0 0 1 11 18C10 16 10 14 13 9Z" fill="#FFF3C4"/><path d="M6 64V30Q6 26 10 26H16Q20 26 20 30V64Z" fill="${colour}"/><path d="M6 42L20 33V39L6 48ZM6 56L20 47V53L6 62Z" fill="#FFFFFF" opacity=".75"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
 
 /** One repeat of icing dripping from an edge, as a CSS image to tile across (180×44). */
 export function dripTile(colour: string): string {
@@ -82,18 +92,6 @@ export function AgeCandles({ age, fill, stripe, blown = false, out = false, stil
           <g transform={`translate(0 ${top - 58})`}><Flame x={x} blown={blown} out={out} still={still} delay={i * 0.12} /></g>
           <rect x={x - 13} y={top} width="26" height={216 - top} rx="6" fill={`url(#${id})`} stroke={fill} strokeWidth="4" />
         </g>
-      ))}
-    </svg>
-  );
-}
-
-/** A line of sprinkles under a title. */
-export function Sprinkles({ c }: { c: InviteColors }) {
-  const ice = c.accent ?? c.secondary;
-  return (
-    <svg aria-hidden="true" width="118" height="20" viewBox="0 0 118 20" style={{ display: "block", margin: "0.7rem auto 0" }}>
-      {([[8, 24, c.primary], [29, -38, ice], [48, 68, c.secondary], [69, -18, c.primary], [90, 50, ice], [110, -60, c.primary]] as const).map(([x, turn, colour], i) => (
-        <rect key={i} x={x - 7} y="7" width="14" height="5.5" rx="2.75" fill={colour} transform={`rotate(${turn} ${x} 10)`} />
       ))}
     </svg>
   );

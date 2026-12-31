@@ -25,7 +25,6 @@ const speed = (w, h, cx, cy, rx, ry, colour = INK, n = 110, seed = 5) => {
     return `<path d="M${p(a, rx * k, ry * k)}L${p(a - half, far, far)}L${p(a + half, far, far)}Z" fill="${colour}"/>`;
   });
 };
-const dots = (id, r, gap, colour) => `<pattern id="${id}" width="${gap}" height="${gap}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="${gap / 2}" cy="${gap / 2}" r="${r}" fill="${colour}"/></pattern>`;
 const burst = (r1, r2, n, seed = 3) => { const d = dice(seed); return `M${Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? r2 * (0.92 + d() * 0.16) : r1 * (0.82 + d() * 0.34); return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`; }).join("L")}Z`; };
 
 // ── Him: his face is around 0,0 and about 340 wide ─────────────────────────
@@ -96,9 +95,17 @@ const bolo = `
   <ellipse cy="20" rx="260" ry="58" fill="${SUN}" stroke="${INK}" stroke-width="13"/>
   ${[-140, -48, 48, 140].map((x, i) => `<rect x="${x - 15}" y="${-110 + (i % 3 ? 14 : 0)}" width="30" height="130" fill="${i % 2 ? TONE : PAPER}" stroke="${INK}" stroke-width="9"/><path d="M${x}${-206 + (i % 3 ? 14 : 0)}q40 56 0 88q-40-32 0-88Z" fill="${SUN}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>`).join("")}`;
 
+/** The last badjia on the plate, and four hands that saw it. */
+const hand = (x, y, r, sleeve) => at(x, y, `<path d="M-560-62H-190V62H-560Z" fill="${sleeve}" stroke="${INK}" stroke-width="12"/><path d="M-196-74H-160V74H-196Z" fill="${PAPER}" stroke="${INK}" stroke-width="11"/>
+  <path d="M-164-52Q-110-62-70-66L44-58Q66-54 62-38Q58-24 38-24L-14-22L78-14Q98-10 96 6Q92 20 74 18L-12 14L58 30Q76 36 72 50Q66 62 48 58L-24 42L22 62Q38 70 32 82Q24 92 8 86L-74 64Q-120 66-164 52Z" fill="${SKIN}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><path d="M-60-62L-26-100Q-10-112 2-100Q12-88 0-74L-22-50" fill="${SKIN}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><path d="M-150 34Q-100 46-60 44" stroke="${SHADE}" stroke-width="10" fill="none" stroke-linecap="round"/>`, 1, r);
+const badjia = `<ellipse cy="96" rx="262" ry="82" fill="${INK}"/><ellipse cy="78" rx="256" ry="76" fill="${PAPER}" stroke="${INK}" stroke-width="12"/><ellipse cy="74" rx="176" ry="46" fill="url(#cloth)" stroke="${INK}" stroke-width="8"/>
+  <path d="M-92 40Q-112-8-74-36Q-60-76-12-70Q30-92 58-58Q104-44 92 2Q104 44 54 62Q10 84-34 66Q-78 70-92 40Z" fill="${SUN}" stroke="${INK}" stroke-width="13" stroke-linejoin="round"/><path d="M92 2Q104 44 54 62Q10 84-34 66Q40 56 60 8Q70-20 58-58Q104-44 92 2Z" fill="#E0A800"/>
+  <g fill="${INK}"><circle cx="-46" cy="-6" r="7"/><circle cx="-12" cy="-36" r="6"/><circle cx="-20" cy="30" r="8"/><circle cx="26" cy="-10" r="6"/><circle cx="40" cy="32" r="7"/></g>
+  ${hand(-190, -110, 26, SUN)}${hand(-214, 150, -20, INK)}<g transform="scale(-1 1)">${hand(-200, -96, 24, PAPER)}${hand(-206, 164, -22, TONE)}</g>`;
+
 const PICTURES = {
   heroi: [1000, 1250, (w, h) => `<rect width="${w}" height="${h}" fill="${PAPER}"/>${speed(w, h, 500, 560, 420, 500)}${at(500, 610, hero, 1.14, -4)}`],
-  olhar: [1200, 750, (w, h) => `<rect width="${w}" height="${h}" fill="${SKIN}"/>${at(600, 330, head, 2.1, -3)}`],
+  badjia: [1200, 750, (w, h) => `<rect width="${w}" height="${h}" fill="${PAPER}"/>${speed(w, h, 600, 400, 330, 190, INK, 120, 9)}${at(600, 420, badjia)}`],
   salto: [900, 1100, (w, h) => `<rect width="${w}" height="${h}" fill="${SUN}"/>${speed(w, h, 450, 560, 330, 400, INK, 70, 11)}${at(450, 560, `<path d="${burst(400, 330, 22)}" fill="${PAPER}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`)}${at(450, 620, leap, 1.02)}`],
   chapa: [900, 1100, (w, h) => `<rect width="${w}" height="${h}" fill="${SUN}"/>${speed(w, h, 450, 520, 390, 420, INK, 80, 23)}<path d="M-20 912L920 868V1120H-20Z" fill="${INK}"/><path d="M400 1100L432 960H468L500 1100Z" fill="${PAPER}"/>${at(436, 590, chapa, 1.08, -5)}`],
   bolo: [1200, 750, (w, h) => `<rect width="${w}" height="${h}" fill="${INK}"/>${speed(w, h, 600, 400, 400, 300, PAPER, 90, 17)}${at(600, 420, bolo, 1.06)}`],

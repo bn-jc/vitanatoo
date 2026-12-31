@@ -11,6 +11,9 @@ export const INK = "#111111";
 /** The one spot colour. */
 export const spotColour = (c: InviteColors) => c.accent ?? "#FFD400";
 
+/** The invitation's colours for the answer's scene: paper and spot colour on ink, in either theme. */
+export const onInk = (c: InviteColors): InviteColors => ({ ...c, bg: INK, card: INK, primary: spotColour(c), secondary: "#FFFFFF", text: "#FFFFFF", muted: "#FFFFFF", onPrimary: INK, onFill: INK });
+
 /** Small seeded "random", so the server and the browser draw the same. */
 function dice(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -43,7 +46,7 @@ export const tone = (colour: string, gap = 9): React.CSSProperties => ({
   backgroundSize: `${gap}px ${gap}px`,
 });
 
-const BURST = (() => {
+export const burstPoints = (() => {
   const d = dice(3);
   const n = 18;
   return Array.from({ length: n * 2 }, (_, i) => {
@@ -58,7 +61,7 @@ export function Burst({ fill, line, size, children, className, style }: { fill: 
   return (
     <div data-testid="burst" className={className} style={{ position: "relative", width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
       <svg aria-hidden="true" viewBox="0 0 100 100" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-        <polygon points={BURST} fill={fill} stroke={line} strokeWidth="2.4" strokeLinejoin="round" />
+        <polygon points={burstPoints} fill={fill} stroke={line} strokeWidth="2.4" strokeLinejoin="round" />
       </svg>
       <span style={{ position: "relative" }}>{children}</span>
     </div>

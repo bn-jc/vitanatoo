@@ -4,7 +4,7 @@ import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
 import { ThreadIn } from "./thread";
 
-/** The day along the thread: a knot at each moment, the line swaying to one
+/** The day along the thread: missangas at each moment, the line swaying to one
  * side and the other between them. It comes in from one edge of the screen and leaves by the other. */
 export default function ThreadProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
   if (!items?.length) return null;
@@ -29,8 +29,12 @@ export default function ThreadProgramme({ items, c, f }: { items: ProgramItem[];
                 </svg>
               )}
               <svg width="56" height="52" viewBox="0 0 56 52" style={{ position: "relative", display: "block" }}>
-                <circle cx="28" cy="26" r="8.5" fill={c.primary} />
-                <path d="M20 29C25 21 31 31 36 23" fill="none" stroke={c.bg} strokeWidth="1.75" />
+                {/* Three missangas: a large one between two small. */}
+                <g data-testid="moment-beads" stroke={c.bg} strokeWidth="1.5">
+                  <ellipse cx="28" cy="9" rx="6" ry="5" fill={c.secondary} /><ellipse cx="28" cy="43" rx="6" ry="5" fill={c.secondary} />
+                  <ellipse cx="28" cy="26" rx="10" ry="12" fill={c.primary} />
+                </g>
+                <ellipse cx="24.5" cy="20" rx="2" ry="3" fill="#FFFFFF" opacity="0.55" />
               </svg>
             </div>
             <div style={{ minWidth: 0, paddingTop: "0.2rem" }}>

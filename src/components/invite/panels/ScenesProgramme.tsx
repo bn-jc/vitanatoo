@@ -28,7 +28,9 @@ export default function ScenesProgramme({ items, c, f }: { items: ProgramItem[];
         return (
           <li key={item.id} style={{ marginTop: i ? 9 - SLANT : 0 }}>
             <Panel shape={`polygon(${top}, ${bottom})`} line={c.text} bg={bg} inner={{ color: ink, padding: `${i ? SLANT + 18 : 22}px 1.15rem ${last ? 22 : SLANT + 16}px`, textAlign: right ? "right" : "left" }}>
-              {i % 3 === 0 && <div aria-hidden="true" style={{ position: "absolute", inset: 0, ...tone(`${c.text}40`), maskImage: "linear-gradient(300deg, #000 8%, transparent 42%)", WebkitMaskImage: "linear-gradient(300deg, #000 8%, transparent 42%)" }} />}
+              {/* With no dark frame for the print, the first one has it. */}
+              {i === 0 && items.length < 3 && <div aria-hidden="true" data-testid="cloth-tone" style={{ position: "absolute", inset: 0, ...inkPrint(c.text), opacity: 0.22, maskImage: "linear-gradient(300deg, #000 14%, transparent 46%)", WebkitMaskImage: "linear-gradient(300deg, #000 14%, transparent 46%)" }} />}
+              {i % 3 === 0 && items.length > 2 && <div aria-hidden="true" style={{ position: "absolute", inset: 0, ...tone(`${c.text}40`), maskImage: "linear-gradient(300deg, #000 8%, transparent 42%)", WebkitMaskImage: "linear-gradient(300deg, #000 8%, transparent 42%)" }} />}
               {i % 3 === 2 && <div aria-hidden="true" data-testid="cloth-tone" style={{ position: "absolute", inset: 0, ...inkPrint(spotColour(c)), maskImage: `linear-gradient(${right ? 60 : 300}deg, #000 14%, transparent 46%)`, WebkitMaskImage: `linear-gradient(${right ? 60 : 300}deg, #000 14%, transparent 46%)` }} />}
               {i % 3 === 1 && <SpeedLines colour={INK} style={{ opacity: 0.16 }} />}
               <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start" }}>
