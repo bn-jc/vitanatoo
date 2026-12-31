@@ -5,12 +5,13 @@
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
-import { ACACIA, ANIMALS } from "../src/components/invite/trail/animals.ts";
+import { ACACIA, ANIMALS, EMBONDEIRO } from "../src/components/invite/trail/animals.ts";
 
 const OUT = process.env.OUT ?? "public/demo-art/safari";
 const [giraffe, elephant, lion, zebra] = ANIMALS;
 const face = (body, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
 const tree = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}">${ACACIA}</g>`;
+const baobab = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}">${EMBONDEIRO}</g>`;
 const grass = (w, y, h, fill, tall = 60) => `<path d="M0 ${y}${Array.from({ length: Math.ceil(w / 22) + 1 }, (_, i) => `L${i * 22 + 6} ${y - tall * (0.5 + ((i * 37) % 50) / 100)}L${i * 22 + 22} ${y}`).join("")}V${h}H0Z" fill="${fill}"/>`;
 
 /** Milton with his hat and binoculars. 0,0 is between the eyes; the face is about 400 wide. */
@@ -33,8 +34,8 @@ const milton = `
   <ellipse cx="-58" cy="546" rx="46" ry="16" fill="#7FB4C4"/><ellipse cx="58" cy="546" rx="46" ry="16" fill="#7FB4C4"/>`;
 
 const PICTURES = {
-  milton: `<rect width="1000" height="1000" fill="#FFC94A"/><circle cx="500" cy="440" r="430" fill="#FFDB7E"/>${tree(140, 800, 1.7, "#C98A2B")}${tree(880, 820, 1.4, "#C98A2B")}${grass(1000, 860, 1000, "#A9722A", 120)}${face(milton, 500, 440, 0.98)}${grass(1000, 1000, 1000, "#5F7A34", 150)}`,
-  leao: `<rect width="900" height="900" fill="#F5C66A"/><circle cx="700" cy="190" r="110" fill="#FFF0B8"/>${tree(140, 640, 1.8, "#8C6A2C")}<path d="M0 640Q450 580 900 650V900H0Z" fill="#D59A3E"/>${face(lion, 460, 500, 2.5)}${grass(900, 900, 900, "#B0752A", 190)}`,
+  milton: `<rect width="1000" height="1000" fill="#FFC94A"/><circle cx="500" cy="440" r="430" fill="#FFDB7E"/>${baobab(130, 820, 1.9, "#C98A2B")}${tree(880, 820, 1.4, "#C98A2B")}${grass(1000, 860, 1000, "#A9722A", 120)}${face(milton, 500, 440, 0.98)}${grass(1000, 1000, 1000, "#5F7A34", 150)}`,
+  leao: `<rect width="900" height="900" fill="#F5C66A"/><circle cx="700" cy="190" r="110" fill="#FFF0B8"/>${baobab(130, 650, 1.75, "#8C6A2C")}<path d="M0 640Q450 580 900 650V900H0Z" fill="#D59A3E"/>${face(lion, 460, 500, 2.5)}${grass(900, 900, 900, "#B0752A", 190)}`,
   elefante: `<rect width="900" height="900" fill="#BFE0DA"/><path d="M0 480Q450 420 900 480V900H0Z" fill="#8DB36B"/>${tree(760, 520, 1.6, "#5E8147")}${face(elephant, 450, 440, 2.5)}<path d="M0 730Q110 700 225 730T450 730T675 730T900 730V900H0Z" fill="#4E9DB3"/><path d="M80 800Q160 776 240 800M360 830Q450 804 540 830M660 790Q740 766 820 790" fill="none" stroke="#D5F0F2" stroke-width="12" stroke-linecap="round"/>${[[300, 640, 20], [250, 590, 14], [620, 640, 20], [670, 580, 14], [560, 690, 12], [350, 700, 12]].map(([x, y, r]) => `<path d="M${x} ${y - r * 1.8}Q${x + r * 1.3} ${y} ${x} ${y + r}Q${x - r * 1.3} ${y} ${x} ${y - r * 1.8}Z" fill="#E6F8FA"/>`).join("")}`,
   girafa: `<rect width="900" height="900" fill="#9ED3E6"/><path d="M90 200Q120 140 190 160Q250 110 300 170Q360 170 350 220H90Z" fill="#fff" opacity="0.9"/><path d="M378 560H542L580 900H340Z" fill="#F2B64C"/><path d="M400 640L450 620L470 690L410 700ZM500 700L550 690L556 770L506 780ZM400 760L450 750L460 830L396 840Z" fill="#8A4B1D"/>${face(giraffe, 460, 450, 2.6)}<path d="M0 900V690Q60 640 130 690Q170 620 260 680Q320 700 330 780Q340 860 320 900ZM900 900V720Q820 640 750 710Q660 690 640 790Q620 860 640 900Z" fill="#4E7A3A"/>`,
   zebra: `<rect width="900" height="900" fill="#F3A35C"/><circle cx="200" cy="230" r="120" fill="#FFE2A0"/>${tree(770, 660, 1.9, "#A6552A")}<path d="M0 660Q450 600 900 670V900H0Z" fill="#C06E30"/><path d="M330 620H590L640 900H270Z" fill="#fff"/><path d="M322 680L460 730L600 680V710L460 770L316 710ZM304 790L460 840L618 790V824L460 880L298 824Z" fill="#2B1D12"/>${face(zebra, 460, 460, 2.5)}`,

@@ -1,10 +1,11 @@
 /**
  * Draws the "Boneca" demo's pictures: public/demo-art/boneca/{name}.jpg.
  * A girl of our own and her things: never a brand's doll.
- *   node scripts/demo-boneca.mjs
+ *   npx tsx scripts/demo-boneca.mjs
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
+import { printPattern } from "../src/components/invite/cloth/prints.ts";
 
 const OUT = process.env.OUT ?? "public/demo-art/boneca";
 const PINK = "#CC1862", ROSE = "#F58DB8", SATIN = "#FFD3E4", WHITE = "#FFFFFF", PLUM = "#3A0B24", SKIN = "#8A5535", SHADE = "#6B3E25", HAIR = "#1C100C", GOLD = "#F2B53A";
@@ -34,19 +35,24 @@ const body = `
   <path d="M-128 330Q-196 420-206 640H-140L-104 400ZM128 330Q196 420 206 640H140L104 400Z" fill="${SKIN}"/>
   <path d="M-52 130V250Q0 296 52 250V130Z" fill="${SKIN}"/><path d="M-50 176Q0 226 50 176V206Q0 250-50 206Z" fill="${SHADE}"/>
   <path d="M-150 316Q-100 262-52 248Q0 300 52 248Q100 262 150 316L132 470H-132Z" fill="${SKIN}"/>
-  <path d="M-116 300Q-60 372 0 340Q60 372 116 300L130 470H-130Z" fill="${PINK}"/><path d="M-130 470H130Q250 560 262 700H-262Q-250 560-130 470Z" fill="${PINK}"/>
-  <path d="M-70 482Q-120 580-124 700M0 482V700M70 482Q120 580 124 700" stroke="${ROSE}" stroke-width="10" fill="none"/>
+  <path d="M-116 300Q-60 372 0 340Q60 372 116 300L130 470H-130Z" fill="${PINK}"/><path d="M-130 470H130Q250 560 262 700H-262Q-250 560-130 470Z" fill="url(#cloth)"/>
   <path d="M-164 322Q-190 262-132 262Q-84 268-104 330Q-134 350-164 322ZM164 322Q190 262 132 262Q84 268 104 330Q134 350 164 322Z" fill="${PINK}"/>
   ${at(0, 474, bow(WHITE, SATIN), 0.92)}
-  ${many(9, (i) => { const a = (i / 8 - 0.5) * 2; return `<circle cx="${(a * 66).toFixed(0)}" cy="${(284 - a * a * 32).toFixed(0)}" r="11" fill="${WHITE}"/>`; })}`;
+  ${many(9, (i) => { const a = (i / 8 - 0.5) * 2; return `<circle cx="${(a * 66).toFixed(0)}" cy="${(284 - a * a * 32).toFixed(0)}" r="12" fill="${[GOLD, WHITE, "#1F9E8F", WHITE][i % 4]}"/>`; })}`;
+
+/** The rag doll her grandmother sewed: wool plaits, buttons and capulana. */
+const plait = (f) => `<g transform="scale(${f} 1)">${many(5, (i) => `<ellipse cx="${112 + i * 7}" cy="${-150 + i * 42}" rx="25" ry="27" fill="${HAIR}"/>`)}<path d="M112 46H168" stroke="${GOLD}" stroke-width="16" stroke-linecap="round"/><ellipse cx="146" cy="70" rx="20" ry="24" fill="${HAIR}"/></g>`;
+const button = (x) => `<circle cx="${x}" cy="-140" r="17" fill="${PLUM}"/><path d="M${x - 6}-146L${x + 6}-134M${x + 6}-146L${x - 6}-134" stroke="${WHITE}" stroke-width="4"/>`;
+const ragdoll = `
+  <path d="M-62 190L-74 318M62 190L74 318" stroke="${SKIN}" stroke-width="50" stroke-linecap="round"/><path d="M-100 330H-46M46 330H100" stroke="${GOLD}" stroke-width="36" stroke-linecap="round"/>
+  <path d="M-70 10L-172 96M70 10L172 96" stroke="${SKIN}" stroke-width="44" stroke-linecap="round"/>
+  <path d="M-66-24H66L84 70L166 236H-166L-84 70Z" fill="url(#cloth)"/><path d="M-86 58H86V88H-86Z" fill="${GOLD}"/><path d="M-160 222H160" stroke="${WHITE}" stroke-width="6" stroke-dasharray="17 12"/>
+  ${plait(1)}${plait(-1)}<circle cy="-140" r="122" fill="${SKIN}"/><path d="M-122-148Q-128-268 0-268Q128-268 122-148Q74-216 0-216Q-74-216-122-148Z" fill="${HAIR}"/>
+  <path d="M-128-176Q-116-282 0-282Q116-282 128-176Q70-238 0-238Q-70-238-128-176Z" fill="url(#wrap)"/>${button(-44)}${button(44)}
+  <path d="M-38-96Q0-62 38-96" fill="none" stroke="#7A1436" stroke-width="9" stroke-linecap="round" stroke-dasharray="13 9"/><circle cx="-76" cy="-104" r="17" fill="${ROSE}" opacity=".6"/><circle cx="76" cy="-104" r="17" fill="${ROSE}" opacity=".6"/>`;
 
 const lens = (x) => at(x, 6, `<path d="${HEART}" fill="${PLUM}" stroke="${WHITE}" stroke-width="16" stroke-linejoin="round"/><path d="M-28-12Q-28-26-16-26" fill="none" stroke="${WHITE}" stroke-width="8" stroke-linecap="round"/>`, 1.24);
 const shades = `<path d="M-20-6Q0-20 20-6" fill="none" stroke="${WHITE}" stroke-width="13"/>${lens(-74)}${lens(74)}`;
-const skate = `
-  <path d="M-96-210H34Q38-90 60-50Q80-20 150-8Q196 4 196 60V84H-110Q-124-60-96-210Z" fill="${WHITE}"/><path d="M-96-210H34L36-166H-102Z" fill="${PINK}"/><path d="M-116 40H196V84H-110Z" fill="${PINK}"/>
-  ${many(4, (i) => `<path d="M${-10 + i * 12} ${-142 + i * 34}L${50 + i * 13} ${-128 + i * 32}" stroke="${ROSE}" stroke-width="12" stroke-linecap="round"/>`)}
-  ${at(-40, -60, `<path d="${HEART}" fill="${ROSE}"/>`, 0.8)}<path d="M-104 84H186L172 112H-92Z" fill="${PLUM}"/>
-  ${[-66, 146].map((x) => `<circle cx="${x}" cy="138" r="42" fill="${ROSE}"/><circle cx="${x}" cy="138" r="18" fill="${WHITE}"/>`).join("")}<path d="M176 84H214Q218 122 184 124Z" fill="${ROSE}"/>`;
 const drip = (w, h, colour) => { const s = w / 8; return `<path d="M${-w / 2} 0H${w / 2}V${h}${many(8, (i) => `v${i % 2 ? 34 : 12}a${s / 2} ${s / 2} 0 0 1${-s} 0v${i % 2 ? -34 : -12}`)}Z" fill="${colour}"/>`; };
 const cake = `
   <path d="M-300 330H300L250 380H-250Z" fill="${WHITE}"/><rect x="-250" y="130" width="500" height="206" rx="18" fill="${SATIN}"/>${at(0, 126, drip(500, 44, PINK))}
@@ -59,12 +65,12 @@ const balloon = (x, y, s, fill, r = 0) => at(x, y, `<path d="M0 150Q30 300-20 52
 const PICTURES = {
   kiara: [1000, 1250, (w, h) => `${rays(w, h, 500, 560, SATIN, "#FFC2DA")}${at(500, 560, body + head(), 1.16)}${sparkle(130, 640, 1)}${sparkle(880, 700, 1.3)}${sparkle(800, 130, 0.8)}`],
   oculos: [900, 900, (w, h) => `${rays(w, h, 450, 450, ROSE, "#F77FAF")}${at(450, 500, body + head(shades), 1.45)}${sparkle(110, 720, 1)}${sparkle(810, 760, 1.2)}`],
-  patins: [900, 900, (w, h) => `<rect width="${w}" height="${h}" fill="${SATIN}"/>${many(6, (i) => many(6, (j) => ((i + j) % 2 ? `<rect x="${i * 150}" y="${j * 150}" width="150" height="150" fill="#FFC2DA"/>` : "")))}${at(520, 380, skate, 1.05, -10)}${at(400, 620, skate, 1.2)}`],
+  pano: [900, 900, (w, h) => `<rect width="${w}" height="${h}" fill="${SATIN}"/>${many(6, (i) => many(6, (j) => ((i + j) % 2 ? `<rect x="${i * 150}" y="${j * 150}" width="150" height="150" fill="#FFC2DA"/>` : "")))}${at(450, 440, ragdoll, 1.16, -5)}`],
   bolo: [900, 900, (w, h) => `<rect width="${w}" height="${h}" fill="${PINK}"/><circle cx="450" cy="470" r="390" fill="#D93A7C"/>${at(450, 470, cake, 1.05)}${sparkle(130, 200, 1)}${sparkle(780, 260, 1.3)}`],
   baloes: [900, 900, (w, h) => `<rect width="${w}" height="${h}" fill="${ROSE}"/>${balloon(250, 470, 1.15, WHITE, -6)}${balloon(660, 520, 1.2, PINK, 7)}${balloon(450, 300, 1.35, SATIN)}${sparkle(120, 170, 1.1)}${sparkle(800, 180, 0.9)}`],
 };
 
 mkdirSync(OUT, { recursive: true });
 await Promise.all(Object.entries(PICTURES).map(([name, [w, h, draw]]) =>
-  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${draw(w, h)}</svg>`))
+  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${printPattern("cloth", 1, PINK, 0.95, [GOLD, WHITE, PLUM])}${printPattern("wrap", 0, "#1F9E8F", 0.7)}</defs>${draw(w, h)}</svg>`))
     .flatten({ background: "#fff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`)));

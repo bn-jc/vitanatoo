@@ -1,7 +1,7 @@
 import React from "react";
 import type { InviteColors } from "@/lib/invitations";
 import { boldColour, WHITE } from "../bold";
-import { ACACIA, ANIMALS, GIRAFFE } from "./animals";
+import { ACACIA, ANIMALS, EMBONDEIRO, GIRAFFE } from "./animals";
 
 /** What the trail layout ("Safari") is drawn with: the savanna at sunset, its animals, and wood. */
 
@@ -26,7 +26,7 @@ export function Savanna({ c, style }: { c: InviteColors; style?: React.CSSProper
         {[300, 240, 180].map((r) => <circle key={r} cx="200" cy="190" r={r} fill={warm ? SUN : WHITE} opacity={warm ? 0.17 : 0.1} />)}
         <path d="M-2000 330Q-300 290 60 326T600 316T2400 330V441H-2000Z" fill={EARTH} opacity="0.35" />
         <g fill={EARTH} color={EARTH}>
-          {[[-88, 372, 0.85], [-330, 376, 1.2], [492, 372, 0.8], [742, 374, 1.15]].map(([x, y, s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`} dangerouslySetInnerHTML={{ __html: ACACIA }} />)}
+          {([[-84, 374, 0.86, EMBONDEIRO], [-330, 376, 1.2, ACACIA], [492, 372, 0.8, ACACIA], [742, 374, 1.05, EMBONDEIRO]] as const).map(([x, y, s, tree]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`} dangerouslySetInnerHTML={{ __html: tree }} />)}
           <path d="M-2000 372Q-200 350 160 368T2400 360V441H-2000Z" />
         </g>
       </svg>

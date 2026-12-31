@@ -1069,6 +1069,11 @@ invitation, no signup funnel, no payments, no admin surface.
    are each a thing from their world, never the plain outlined card. A line round a card is
    `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
    closer (`closeUp()`, only with a focus point), never the same picture twice.
+   **They belong here**: every template says Mozambique and Africa in what it draws and in its
+   demo, as part of its idea and never as a flag or a stereotype: capulana skirts, a palm basket
+   and a grandmother's rag doll in `boneca`, embondeiros and our own parks in `safari`, tufo and
+   Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`. Real places and customs
+   have to be right. A `starter` only gets what's true for anyone.
    `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
    the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the
    savanna, a signpost says age and day, an animal waits at each moment, the answer is a

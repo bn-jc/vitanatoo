@@ -1357,7 +1357,7 @@ export const TEMPLATES: Template[] = [
       words: {
         splashIntro: 'O convite para a festa do ano',
         splashButton: 'Pôr a tocar',
-        message: 'Cada ano trouxe a sua música, e as melhores ouvem-se com amigos. Guardámos-lhe um lugar na pista.',
+        message: 'Cada ano trouxe a sua música, da marrabenta ao que toca hoje, e as melhores dançam-se com amigos. Guardámos-lhe um lugar na pista.',
         programTitle: 'O Alinhamento',
         galleryTitle: 'Os Grandes Êxitos',
         rsvpTitle: 'Dança connosco?'

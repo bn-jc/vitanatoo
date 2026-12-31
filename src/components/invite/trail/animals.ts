@@ -40,3 +40,5 @@ export const ANIMALS = [giraffe, elephant, lion, zebra];
 export const GIRAFFE = `<path d="M-52 0L-46-120Q-60-160-20-172Q24-178 44-196L84-286Q82-300 92-300L96-312L101-300Q112-300 116-288L140-274Q144-262 130-262L104-264L74-176Q70-140 60-122L62 0H48L42-104Q10-92-22-104L-36 0Z"/><path d="M-50-150Q-70-120-64-92" fill="none" stroke="currentColor" stroke-width="6"/>`;
 /** An acacia, in one colour, standing on 0,0. */
 export const ACACIA = `<path d="M-9 0Q-4-60-12-92L-64-142L-56-148L-6-108L10-150L20-146L6-96Q2-50 11 0Z"/><path d="M-130-142Q-126-172-84-172Q-66-200-18-196Q22-214 58-190Q108-190 116-160Q136-156 128-142Q0-130-130-142Z"/>`;
+/** An embondeiro (baobab), in one colour, standing on 0,0. */
+export const EMBONDEIRO = `<path d="M-46 4Q-30-50-38-112Q-50-142-96-158L-92-167Q-54-156-32-140Q-38-178-68-204L-61-211Q-26-186-16-148Q-14-190-8-226H4Q4-186 14-148Q28-184 62-206L68-199Q40-174 30-140Q52-156 94-166L97-157Q52-142 38-112Q30-50 48 4Z"/><g><ellipse cx="-98" cy="-168" rx="30" ry="13"/><ellipse cx="-68" cy="-214" rx="30" ry="14"/><ellipse cx="-2" cy="-234" rx="36" ry="15"/><ellipse cx="68" cy="-210" rx="30" ry="14"/><ellipse cx="100" cy="-168" rx="30" ry="13"/></g>`;

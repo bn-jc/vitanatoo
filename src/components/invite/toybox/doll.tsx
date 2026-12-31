@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useId } from "react";
 import type { InviteColors } from "@/lib/invitations";
+import { printPattern } from "../cloth/prints";
 import { deepForWhite, mixed } from "@/lib/contrast";
 
 /**
@@ -56,11 +57,12 @@ export const Shoes = ({ satin: SATIN, style }: { satin: string; style?: React.CS
   ))}
 </>);
 
+/** A palm basket, as they're woven in Inhambane. */
 export const Bag = ({ satin: SATIN, style }: { satin: string; style?: React.CSSProperties }) => svg("0 0 120 100", style, <>
-  <path d="M36 44C36 4 84 4 84 44" fill="none" stroke={SATIN} strokeWidth="8" strokeLinecap="round" />
-  <path d="M18 40H102L110 88Q110 94 104 94H16Q10 94 10 88Z" fill={WHITE} />
-  <path d="M18 40H102L104 54Q60 82 16 54Z" fill={SATIN} />
-  <circle cx="60" cy="66" r="8" fill={PLUM} />
+  <path d="M34 42C34 2 86 2 86 42" fill="none" stroke={SATIN} strokeWidth="7" strokeLinecap="round" />
+  <path d="M10 38H110L98 90Q97 95 92 95H28Q23 95 22 90Z" fill={WHITE} />
+  <path d="M14 52L22 44L30 52L38 44L46 52L54 44L62 52L70 44L78 52L86 44L94 52L102 44L107 50M20 76L28 68L36 76L44 68L52 76L60 68L68 76L76 68L84 76L92 68L100 76" fill="none" stroke={PLUM} strokeWidth="4" strokeLinejoin="round" />
+  <path d="M15 60H105" stroke={SATIN} strokeWidth="6" />
 </>);
 
 export const Glasses = ({ style }: { style?: React.CSSProperties }) => {
@@ -83,15 +85,19 @@ export const Ties = () => (
 /** The outfits on the rail, one per moment, in turn. */
 const HANGER = <path d="M60 6C60-4 74-2 72 7C71 13 60 12 60 20L20 38H100L60 20" fill="none" stroke={STEEL} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />;
 export function Outfit({ index, colour, satin: SATIN, style }: { index: number; colour: string; satin: string; style?: React.CSSProperties }) {
+  // Capulana prints of our own (cloth/prints.ts), dyed in the box's colour.
+  const id = useId();
+  const print = (i: number) => `url(#${id}${i})`;
+  const prints = [1, 2].map((i) => printPattern(id + i, i, colour, 0.34, [SATIN, WHITE, PLUM])).join("");
   const clothes = [
-    // A day dress.
-    <g key="dress"><path d="M34 32Q44 44 60 44Q76 44 86 32L94 40Q84 58 84 74H36Q36 58 26 40Z" fill={colour} /><path d="M36 74H84L106 144Q60 158 14 144Z" fill={colour} /><path d="M35 70H85V80H35Z" fill={WHITE} /><g fill={WHITE}>{[[40, 104], [62, 96], [84, 112], [54, 126], [76, 136], [32, 134]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" />)}</g></g>,
-    // A jacket and skirt to dance in.
-    <g key="jacket"><path d="M40 84H80L98 136H22Z" fill={STEEL} stroke={SATIN} strokeWidth="3" /><path d="M52 84L48 136M68 84L72 136" stroke={WHITE} strokeWidth="3" opacity="0.5" /><path d="M34 30L10 52L14 92H28L32 62V92H88V62L92 92H106L110 52L86 30L60 48Z" fill={SATIN} /><path d="M60 48V92" stroke={colour} strokeWidth="4" /><path d="M34 30L60 48L86 30L78 28L60 38L42 28Z" fill={colour} /></g>,
+    // A day dress, its skirt a capulana.
+    <g key="dress"><path d="M34 32Q44 44 60 44Q76 44 86 32L94 40Q84 58 84 74H36Q36 58 26 40Z" fill={colour} /><path d="M36 74H84L106 144Q60 158 14 144Z" fill={print(1)} /><path d="M35 70H85V80H35Z" fill={WHITE} /></g>,
+    // A jacket, and a capulana skirt to dance in.
+    <g key="jacket"><path d="M40 84H80L100 138H20Z" fill={print(2)} /><path d="M34 30L10 52L14 92H28L32 62V92H88V62L92 92H106L110 52L86 30L60 48Z" fill={SATIN} /><path d="M60 48V92" stroke={colour} strokeWidth="4" /><path d="M34 30L60 48L86 30L78 28L60 38L42 28Z" fill={colour} /></g>,
     // The gown, for the cake.
     <g key="gown"><path d="M42 34Q50 46 60 42Q70 46 78 34L82 76H38Z" fill={colour} /><path d="M38 76H82Q116 108 114 150Q60 162 6 150Q4 108 38 76Z" fill={colour} /><path d="M46 82Q26 114 26 153M60 82V156M74 82Q94 114 94 153" stroke={SATIN} strokeWidth="5" fill="none" /><path d="M60 70C44 58 34 66 38 74C42 82 56 80 60 74C64 80 78 82 82 74C86 66 76 58 60 70Z" fill={WHITE} /></g>,
     // Something soft, for afterwards.
     <g key="top"><path d="M34 30L8 46L16 78L32 70V96H88V70L104 78L112 46L86 30Q60 52 34 30Z" fill={WHITE} stroke={SATIN} strokeWidth="4" /><path d="M60 88C40 74 46 58 54 60Q59 61 60 66Q61 61 66 60C74 58 80 74 60 88Z" fill={colour} /><path d="M34 98H86L92 146H66L60 112L54 146H28Z" fill={colour} /></g>,
   ];
-  return <svg data-testid="outfit" aria-hidden="true" viewBox="0 -4 120 166" style={{ display: "block", overflow: "visible", ...style }}>{HANGER}{clothes[index % clothes.length]}</svg>;
+  return <svg data-testid="outfit" aria-hidden="true" viewBox="0 -4 120 166" style={{ display: "block", overflow: "visible", ...style }}><defs dangerouslySetInnerHTML={{ __html: prints }} />{HANGER}{clothes[index % clothes.length]}</svg>;
 }

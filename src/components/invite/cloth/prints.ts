@@ -36,8 +36,9 @@ export function print(i: number, ground: string, size?: number, quiet = false) {
 /** The print of the day's moment `i`: one loud, then two quiet, on the cloth's two grounds in turn. */
 export const momentPrint = (i: number, ground: string, size: number) => print(i + 1, i % 2 ? BRICK : ground, size, i % 3 !== 0);
 export const edgeImage = (ground: string) => uri(EDGE, ground);
-/** The same print as an SVG pattern, for a drawing. */
-export function printPattern(id: string, i: number, ground: string, scale = 1) {
-  const [w, h, body] = TILES[i % TILES.length];
+/** The same print as an SVG pattern, for a drawing, in other `inks` if it needs them. */
+export function printPattern(id: string, i: number, ground: string, scale = 1, inks: [string, string, string] = [SAFFRON, CREAM, BRICK]) {
+  const [w, h, tile] = TILES[i % TILES.length];
+  const body = tile.replaceAll(SAFFRON, inks[0]).replaceAll(CREAM, inks[1]).replaceAll(BRICK, inks[2]);
   return `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="scale(${scale})"><rect width="${w}" height="${h}" fill="${ground}"/>${body}</pattern>`;
 }

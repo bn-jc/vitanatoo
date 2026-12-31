@@ -53,7 +53,7 @@ export default function BoxWelcome({ inv, c, f, guest, formatDate, onSeeDetails 
               </>
             )}
           </Hollow>
-          <Hollow area="s"><Ties /><Shoes satin={satin(c)} style={{ width: "88%" }} /></Hollow>
+          <Hollow area="s"><Ties /><Bag satin={satin(c)} style={{ width: "78%", maxWidth: 170 }} /></Hollow>
           <Hollow area="d" style={{ minHeight: "7.5rem" }}>
             {grid ? (
               <>
@@ -69,7 +69,7 @@ export default function BoxWelcome({ inv, c, f, guest, formatDate, onSeeDetails 
                 <span style={{ fontSize: "min(4.6vw, 1.5rem)", fontWeight: 700, lineHeight: 1.2 }}>a partir das</span>
                 <span style={{ fontFamily: heading, fontSize: `min(${hour.length > 5 ? 7 : 11}vw, 4.8rem)`, lineHeight: 1.05, whiteSpace: hour.length > 5 ? "normal" : "nowrap" }}>{hour}</span>
               </>
-            ) : <><Ties /><Bag satin={satin(c)} style={{ width: "66%", maxWidth: 170 }} /></>}
+            ) : <><Ties /><Shoes satin={satin(c)} style={{ width: "72%", maxWidth: 190 }} /></>}
           </Hollow>
         </div>
       </div>
