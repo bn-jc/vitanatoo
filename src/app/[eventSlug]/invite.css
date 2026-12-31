@@ -882,7 +882,7 @@ body::-webkit-scrollbar {
   text-underline-offset: 0.3em;
 }
 .own-map-link:hover { text-decoration-thickness: 2px; }
-:is(.invite-thread, .invite-candles) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
+:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
 .invite-thread .couple-row { margin-bottom: 1.75rem; }
 /* Flat, like the rest of the page, and the only heart is the tied one. */
 .invite-thread .couple-heart { display: none; }
@@ -891,11 +891,11 @@ body::-webkit-scrollbar {
 .invite-candles #gallery * { box-shadow: none !important; }
 /* On the icing: a solid disc, or the crimson icon is lost on the crimson. */
 .invite-candles :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
-:is(.invite-thread, .invite-candles) .invite-hero p { font-style: normal !important; }
-:is(.invite-thread, .invite-candles) .invite-hero > button { display: none !important; }
-:is(.invite-thread, .invite-candles) #gallery { min-height: 0 !important; }
-:is(.invite-thread, .invite-candles) .rsvp-card { box-shadow: none !important; }
-:is(.invite-thread, .invite-candles) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
+:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero p { font-style: normal !important; }
+:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero > button { display: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels) #gallery { min-height: 0 !important; }
+:is(.invite-thread, .invite-candles, .invite-panels) .rsvp-card { box-shadow: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
 
 .thread-panel {
   min-height: 82vh;
@@ -945,6 +945,34 @@ body::-webkit-scrollbar {
   30% { opacity: 0.75; }
   100% { opacity: 0; transform: translateY(-22px); }
 }
+
+/* The panels layout ("Otaku"): ink frames, nothing rounded, nothing soft. */
+.invite-panels :is(#story, #program, #gallery, #rsvp, #messages, #registry) :is(form, input, textarea, button, a, div, img) { border-radius: 0 !important; }
+.invite-panels :is(#gallery, #messages, #registry) :is(div, img) { box-shadow: none !important; }
+.invite-panels #gallery { padding-inline: 0.9rem !important; }
+.invite-panels #program { padding-inline: 0.9rem !important; }
+.invite-panels .story-img { border: 4px solid var(--ink); box-shadow: none !important; }
+.invite-panels [data-testid="calendar-date"] { border: 4px solid var(--ink) !important; border-radius: 0 !important; background: var(--paper) !important; }
+.invite-panels .rsvp-card { position: relative; border: 4px solid var(--ink) !important; border-radius: 0 !important; overflow: visible !important; }
+.invite-panels .invite-hero-loc-btn { border: 2px solid var(--ink) !important; border-radius: 0 !important; background: var(--paper) !important; color: var(--ink) !important; }
+/* How a chapter ends. */
+.invite-panels .rsvp-card::after { content: "Continua…"; position: absolute; right: -4px; bottom: -2.35rem; padding: 0.35rem 1rem 0.45rem; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 1rem; line-height: 1.4; }
+.invite-panels #rsvp { padding-bottom: 5.5rem !important; }
+.manga-bubble { position: relative; margin: 1.5rem 0 1.75rem; padding: 1.35rem 1.4rem; border: 4px solid var(--ink); border-radius: 2.25rem; background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.6 !important; }
+.manga-bubble::before, .manga-bubble::after { content: ""; position: absolute; left: 3.1rem; bottom: -30px; width: 34px; height: 30px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 12% 100%); }
+.manga-bubble::after { left: calc(3.1rem + 5px); bottom: -19px; width: 22px; height: 23px; background: var(--paper); }
+.manga-yes { animation: manga-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; rotate: 9deg; }
+@keyframes manga-pop { 0% { transform: scale(0.2); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+.slash-volume { --u: 1vw; width: 100%; }
+@media (min-aspect-ratio: 9/10) and (min-height: 560px) { .slash-volume { --u: 0.66vh; width: 66vh; min-height: 0 !important; height: 92vh; margin: auto; border: 5px solid #111; } }
+.slash-top { clip-path: polygon(0 0, 100% 0, 100% 36%, 0 64%); animation: slash-up 0.8s 0.2s cubic-bezier(0.7, 0, 0.3, 1) both; }
+.slash-bottom { clip-path: polygon(0 64%, 100% 36%, 100% 100%, 0 100%); animation: slash-down 0.8s 0.2s cubic-bezier(0.7, 0, 0.3, 1) both; }
+@keyframes slash-up { to { transform: translate(-18%, -78%); } }
+@keyframes slash-down { to { transform: translate(18%, 78%); } }
+.slash-blade { position: absolute; inset: 0; background: #fff; clip-path: polygon(0 63.2%, 100% 35.2%, 100% 36.8%, 0 64.8%); animation: slash-blade 0.32s ease-out both; }
+@keyframes slash-blade { 0% { transform: translateX(-100%); opacity: 1; } 55% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .slash-top, .slash-bottom, .slash-blade, .manga-yes { animation: none; } .slash-bottom, .slash-blade { display: none; } .slash-top { clip-path: none; } }
 
 /* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,

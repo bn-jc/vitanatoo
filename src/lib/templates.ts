@@ -18,10 +18,10 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
  * it as their own settings and can change any of it afterwards.
  */
 export interface TemplateSetup {
-  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle';
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels';
   programStyle: 'list' | 'timeline';
 }
 
@@ -1020,6 +1020,68 @@ export const TEMPLATES: Template[] = [
         programItems: [
           { id: '1', time: '15:00', title: 'Chegada', location: '' },
           { id: '2', time: '16:00', title: 'Convívio', location: '' },
+          { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A manga of the guest of honour's own, for teenagers and grown-ups who
+    // grew up on them: ink on paper with one yellow. The cover is a volume cut
+    // in two, the pages are slanted frames (layout 'panels'). Our own drawing:
+    // no series' characters, and no Japanese lettering as decoration.
+    id: 'otaku',
+    name: 'Otaku',
+    about: 'Para otakus: um mangá com a capa cortada ao meio, as fotos em quadradinhos e a festa cena a cena.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Mangá',
+    colors: {
+      primary: '#111111', // Ink
+      secondary: '#4A4A4A',
+      bg: '#FFFFFF', // Paper
+      card: '#FFFFFF',
+      text: '#111111',
+      muted: '#4F4F4F',
+      accent: '#FFD400' // Spot Yellow
+    },
+    darkColors: {
+      primary: '#FFD400',
+      secondary: '#D9D9D9',
+      bg: '#0E0E0E',
+      card: '#1A1A1A',
+      text: '#FFFFFF',
+      muted: '#BDBDBD',
+      accent: '#FFD400',
+      onPrimary: '#111111',
+      onFill: '#111111',
+      splash: '#0E0E0E'
+    },
+    fonts: {
+      heading: 'Dela Gothic One',
+      body: 'M PLUS 1'
+    },
+    styles: {
+      photoShape: 'square',
+      layout: 'panels',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'slash', galleryLayout: 'panels', programStyle: 'list' },
+    starter: {
+      words: {
+        splashIntro: 'Edição especial de aniversário',
+        splashButton: 'Abrir o volume',
+        message: 'Nenhuma boa história se faz sozinho. Este capítulo começa quando chegarem os companheiros de sempre.',
+        programTitle: 'A Festa, Cena a Cena',
+        galleryTitle: 'Capítulos Anteriores',
+        rsvpTitle: 'Entra nesta história?'
+      },
+      fresh: {
+        showCountdown: false, // the calendar already counts the days
+        programItems: [
+          { id: '1', time: '15:00', title: 'Chegada', location: '' },
+          { id: '2', time: '16:00', title: 'Jogos e Convívio', location: '' },
           { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
         ]
       }

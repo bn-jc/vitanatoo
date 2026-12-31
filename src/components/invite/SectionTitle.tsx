@@ -53,6 +53,17 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     );
   }
 
+  if (layout === "panels") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.25rem", textAlign: "center", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', sans-serif`, fontWeight: 400, lineHeight: 1.15, letterSpacing: "-0.02em", textWrap: "balance", overflowWrap: "break-word", ...(compact
+          ? { fontSize: "clamp(1.55rem, 7vw, 2.2rem)", color: colors.text }
+          // A caption box, cut like the frames.
+          : { display: "inline-block", maxWidth: "100%", boxSizing: "border-box", padding: "0.7rem 1.9rem 0.8rem", fontSize: "clamp(1.5rem, 6.6vw, 2.5rem)", background: colors.text, color: colors.bg, clipPath: "polygon(1.1rem 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%)" }) }}>{title}</h2>
+      </div>
+    );
+  }
+
   if (layout === "card") {
     return (
       <div className="section-title" style={{ marginBottom, textAlign: "center" }}>

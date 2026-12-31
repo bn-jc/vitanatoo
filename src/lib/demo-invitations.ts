@@ -327,6 +327,30 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
     },
   ),
+
+  "demo-otaku": birthdayDemo(
+    { honoreeName: 'Yuran Sitoe', honoreePronoun: 'ele', honoreeAge: 18, honoreeRelation: 'proprio', templateId: 'otaku' },
+    {
+      id: 'demo-otaku',
+      title: 'Otaku Demo: Yuran',
+      eventDate: '2027-09-25T15:00:00.000Z',
+      location: 'Polana Caniço, Maputo',
+      splashImage: `${DEMO_ART}/otaku/heroi.jpg`,
+      splashFocus: '50% 52%',
+      programItems: [
+        { id: '1', time: '15:00', title: 'Chegada dos Companheiros', location: 'Quintal da Família Sitoe' },
+        { id: '2', time: '16:00', title: 'Torneio de Jogos', location: 'Sala Grande' },
+        { id: '3', time: '19:00', title: 'Bolo e Parabéns', location: 'Terraço' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/otaku/olhar.jpg`, caption: 'Quando ouviu que havia bolo' },
+        { url: `${DEMO_ART}/otaku/comando.jpg`, caption: 'Só mais uma partida' },
+        { url: `${DEMO_ART}/otaku/salto.jpg`, caption: 'Fim das aulas!' },
+        { url: `${DEMO_ART}/otaku/bolo.jpg`, caption: 'O grande final' },
+      ],
+    },
+  ),
 };
 
 /**

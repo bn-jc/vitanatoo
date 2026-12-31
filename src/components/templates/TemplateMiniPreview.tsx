@@ -7,6 +7,7 @@ import { patternBackground } from "@/lib/templatePatterns";
 import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import { TiedThread } from "@/components/invite/thread/thread";
+import { Burst, INK, SpeedLines, spotColour } from "@/components/invite/panels/manga";
 import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
@@ -68,6 +69,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
         {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
         {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
+        {l === "panels" && <Panels t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
       {t.setup?.splashStyle === "gatefold" && <OpenDoors t={t} />}
@@ -179,6 +181,22 @@ function Candles({ t, names, date }: PartProps) {
         <Drip colour={c.primary} style={{ position: "absolute", top: "100%", left: 0, right: 0, height: 22, backgroundSize: "90px 22px" }} />
       </div>
       <AgeCandles fill={c.primary} stripe={c.accent ?? c.card} still style={{ height: 74 }} />
+    </div>
+  );
+}
+
+function Panels({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center" }}>
+      <div style={{ alignSelf: "stretch", margin: "0 -300px", padding: "24px 0 30px", background: spotColour(c), color: INK, boxShadow: `0 -200px 0 200px ${spotColour(c)}`, clipPath: "polygon(0 -400px, 100% -400px, 100% calc(100% - 26px), 0 100%)" }}>
+        <div style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 32, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{names}</div>
+        <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 10, fontWeight: 700, marginTop: 5 }}>{date}</div>
+      </div>
+      <div style={{ position: "relative", flex: 1, alignSelf: "stretch", margin: "0 -40px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <SpeedLines colour={c.text} />
+        <Burst fill={spotColour(c)} line={INK} size="76px" style={{ color: INK }}><span style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 24, lineHeight: 1 }}>!!</span></Burst>
+      </div>
     </div>
   );
 }

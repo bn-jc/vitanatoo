@@ -24,6 +24,8 @@ describe("layoutFor", () => {
     expect(layoutFor("thread", true)).toBe("classic");
     expect(layoutFor("candles", true)).toBe("candles");
     expect(layoutFor("candles", false)).toBe("classic");
+    expect(layoutFor("panels", true)).toBe("panels");
+    expect(layoutFor("panels", false)).toBe("classic");
     expect(layoutFor("magazine", true)).toBe("editorial");
     expect(layoutFor("card", true)).toBe("card");
   });

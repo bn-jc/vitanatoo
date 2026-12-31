@@ -1033,6 +1033,14 @@ invitation, no signup funnel, no payments, no admin surface.
    fading (`GESTURE_MS`, `useSplashOpening()`), and large areas of the main colour
    under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is
    another, retired template.
+   `otaku` (birthdays) is a manga of the guest of honour's own (layout `panels`,
+   `src/components/invite/panels/`; cover `slash`, a volume the tap cuts in two;
+   gallery `panels`): ink frames cut at a slant, speed lines, one spot colour
+   (`accent`, the yellow, kept whatever main colour is chosen), nothing rounded
+   but the speech bubble. Its fonts are Dela Gothic One (bundled for the card
+   images too) and M PLUS 1. Never a series' characters or logos, nor Japanese
+   lettering as decoration; say "mangá" (a "manga" is a mango or a sleeve). Its
+   demo's drawings are `scripts/demo-otaku.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

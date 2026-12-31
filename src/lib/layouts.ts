@@ -20,8 +20,10 @@
  *   sections (weddings only).
  * - candles: a birthday cake — the name on icing that drips over the page, the
  *   age as number candles, the programme as the cake's tiers (birthdays only).
+ * - panels: a manga, everything in ink frames cut at a slant with one spot
+ *   colour, a frame to each moment of the programme (birthdays only).
  */
-export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles';
+export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles' | 'panels';
 
 export const LAYOUTS: { id: InviteLayout; label: string; description: string; /** Said instead for a birthday. */ birthdayDescription?: string; /** Only offered for a birthday (it is built around the birthday person's photo). */ birthdayOnly?: boolean; /** Only offered for a wedding. */ weddingOnly?: boolean }[] = [
   { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
@@ -31,6 +33,7 @@ export const LAYOUTS: { id: InviteLayout; label: string; description: string; /*
   { id: 'magazine', label: 'Revista', description: 'Capa, reportagem, programa em lista e cupão de resposta', weddingOnly: true },
   { id: 'thread', label: 'Fio', description: 'Um fio que dá o nó entre os nomes e segue pela página, de momento em momento', weddingOnly: true },
   { id: 'candles', label: 'Bolo', description: 'O nome sobre a cobertura de um bolo, a idade em velas e o programa em andares', birthdayOnly: true },
+  { id: 'panels', label: 'Mangá', description: 'Quadradinhos a tinta, com linhas de velocidade e a festa cena a cena', birthdayOnly: true },
 ];
 
 /**
@@ -46,6 +49,6 @@ export function resolveLayout(invitationLayout: string | null | undefined, templ
 /** The layout to draw for this kind of event: one made only for the other kind gives way to a plain one. */
 export function layoutFor(layout: InviteLayout, birthday: boolean): InviteLayout {
   if (birthday && layout === "magazine") return "editorial";
-  if (layout === (birthday ? "thread" : "candles")) return "classic";
+  if (birthday ? layout === "thread" : layout === "candles" || layout === "panels") return "classic";
   return layout;
 }

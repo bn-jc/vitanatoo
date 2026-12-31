@@ -4,6 +4,7 @@ import { AlertCircle, Clock, MapPin, Scissors, Check, X, Loader2, Minus, Plus } 
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
+import { Burst, INK, spotColour } from "./panels/manga";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -147,6 +148,11 @@ export default function RsvpSection({
           <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
             <Scissors size={22} />
           </span>
+        )}
+        {layout === "panels" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <Burst fill={spotColour(c)} line={INK} size="6.5rem" className="manga-yes" style={{ position: "absolute", top: "-4.1rem", right: "-0.6rem", color: INK }}>
+            <span aria-hidden="true" style={{ fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.35rem", lineHeight: 1 }}>Boa!</span>
+          </Burst>
         )}
         {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
           <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact tied={rsvpDone && rsvpStatus === "CONFIRMED"} />

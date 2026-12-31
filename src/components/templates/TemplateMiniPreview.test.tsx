@@ -24,6 +24,9 @@ describe("<TemplateMiniPreview />", () => {
     render(<TemplateMiniPreview template={getTemplate("vitana-aniversarios")} names="Nádia" date="" />);
     expect(screen.getByText("Nádia")).toBeInTheDocument();
     expect(screen.getByTestId("age-candles")).toBeInTheDocument();
+    render(<TemplateMiniPreview template={getTemplate("otaku")} names="Yuran" date="" />);
+    expect(screen.getByText("Yuran")).toBeInTheDocument();
+    expect(screen.getByTestId("speed-lines")).toBeInTheDocument();
   });
 
   it("lets an explicit layout override the template's", () => {

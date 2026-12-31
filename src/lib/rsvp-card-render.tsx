@@ -26,6 +26,7 @@ const FONT_FILES = [
   { name: "Bodoni Moda", file: "BodoniModa-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Bodoni Moda", file: "BodoniModa-Bold-latin.woff", weight: 700, style: "normal" },
   { name: "Bodoni Moda", file: "BodoniModa-Italic-latin.woff", weight: 400, style: "italic" },
+  { name: "Dela Gothic One", file: "DelaGothicOne-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Outfit", file: "Outfit-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Outfit", file: "Outfit-SemiBold-latin.woff", weight: 600, style: "normal" },
   { name: "Alex Brush", file: "AlexBrush-Regular-latin.woff", weight: 400, style: "normal" },
@@ -172,7 +173,7 @@ export interface Palette {
 }
 
 export function headingFamily(font: string): string {
-  return font === "Outfit" || font === "Bodoni Moda" ? font : SERIF;
+  return ["Outfit", "Bodoni Moda", "Dela Gothic One"].includes(font) ? font : SERIF;
 }
 
 /** Shrinks long guest names so "Augusto Condela e esposa e filhos" still fits. */

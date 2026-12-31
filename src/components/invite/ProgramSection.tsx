@@ -6,6 +6,7 @@ import DressCode from "./DressCode";
 import MagazineProgramme from "./magazine/MagazineProgramme";
 import ThreadProgramme from "./thread/ThreadProgramme";
 import CakeProgramme from "./candles/CakeProgramme";
+import ScenesProgramme from "./panels/ScenesProgramme";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
@@ -64,6 +65,8 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         <ThreadProgramme items={inv.programItems} c={c} f={f} />
       ) : layout === "candles" ? (
         <CakeProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "panels" ? (
+        <ScenesProgramme items={inv.programItems} c={c} f={f} />
       ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (

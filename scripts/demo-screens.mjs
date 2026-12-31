@@ -24,6 +24,7 @@ const SCREENS = {
   "demo-noite-de-festa": ["top", ["#hero", 0]],
   "demo-livro-de-historias": ["cover", ["#program", 0]],
   "demo-vitana-aniversarios": ["cover", ["#program", 0]],
+  "demo-otaku": ["cover", ["#program", 0]],
 };
 
 const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost" } : undefined });

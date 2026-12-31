@@ -34,7 +34,7 @@ describe("useSplashOpening", () => {
     expect(result.current.isOpened).toBe(true);
   });
 
-  it.each([["knot", 1500], ["candle", 1300]] as const)("lets the %s cover finish its gesture before it fades", (splashStyle, gesture) => {
+  it.each([["knot", 1500], ["candle", 1300], ["slash", 1000]] as const)("lets the %s cover finish its gesture before it fades", (splashStyle, gesture) => {
     const { result } = renderHook(() => useSplashOpening(inv({ splashStyle })));
     act(() => { result.current.openInvite(); result.current.openInvite(); });
     expect(result.current.envelopeState).toBe("opening");

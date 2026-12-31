@@ -122,7 +122,10 @@ export default function InviteHero({
   };
 
   const birthday = isBirthday(inv);
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
+  // In the panels layout it's said in a speech bubble, which needs no quote marks.
+  const bubble = layout === "panels";
   // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
@@ -267,10 +270,10 @@ export default function InviteHero({
             </a>
           )}
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
-          <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
-            &ldquo;
+          <p className={bubble ? "manga-bubble" : undefined} style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
+            {!bubble && <>&ldquo;</>}
             {message}
-            &rdquo;
+            {!bubble && <>&rdquo;</>}
           </p>
           {hosts && (
             <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>

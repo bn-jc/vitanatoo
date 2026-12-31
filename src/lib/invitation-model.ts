@@ -75,7 +75,7 @@ export interface Invitation {
   videoUrl?: string; // Generic video (YouTube/Vimeo)
   showGuestbook: boolean;
   showGallery?: boolean;
-  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string';
+  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels';
   galleryImages: GalleryImage[];
   showStory: boolean;
   storyTitle?: string;
@@ -167,7 +167,7 @@ export interface Invitation {
   /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
   inviteImageStyle?: 'card' | 'seal' | null;
   showSplash?: boolean;
-  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'regal' | 'knot' | 'candle';
+  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'regal' | 'knot' | 'candle' | 'slash';
   showParents?: boolean;
   /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
   nameOrder?: NameOrder | null;

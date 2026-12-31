@@ -22,7 +22,7 @@ function contrast(a: string, b: string) {
 
 describe("templates built around features", () => {
   it("each bring a different set, not just different colours", () => {
-    expect(FEATURED.map((t) => t.id)).toEqual(["revista", "portas-do-jardim", "album", "vitana-casamentos", "livro-de-historias", "vitana-aniversarios"]);
+    expect(FEATURED.map((t) => t.id)).toEqual(["revista", "portas-do-jardim", "album", "vitana-casamentos", "livro-de-historias", "vitana-aniversarios", "otaku"]);
     const looks = FEATURED.map((t) => JSON.stringify([t.setup, t.styles.layout]));
     expect(new Set(looks).size).toBe(FEATURED.length);
   });

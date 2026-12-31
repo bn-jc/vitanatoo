@@ -27,18 +27,20 @@ const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, con
  * nothing for a missing date — the caller shows the plain date line then.
  */
 export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
-  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
-  return <WeddingCalendar date={date} c={c} f={f} />;
+  const panels = useInviteLayout() === "panels";
+  if (birthday && !panels) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
+  return <WeddingCalendar date={date} c={c} f={f} birthday={birthday} />;
 }
 
-function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | "f">) {
-  // The thread layout keeps to its own two typefaces, with no handwriting.
-  const plain = useInviteLayout() === "thread";
+function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date" | "c" | "f" | "birthday">) {
+  // These layouts keep to their own two typefaces, with no handwriting.
+  const layout = useInviteLayout();
+  const plain = layout === "thread" || layout === "panels";
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const countdown = inBrowser ? countdownText(daysUntil(date)) : null;
+  const countdown = inBrowser ? countdownText(daysUntil(date), birthday) : null;
   if (!grid) return null;
 
   return (
