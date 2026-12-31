@@ -11,6 +11,13 @@ import { dayMark } from "./DayMark";
 import { boxColour } from "./toybox/doll";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
+/** The day itself is never smaller than the days around it, whatever its layout's title face. */
+const DAY_FACE: Record<string, (f: InviteFonts) => React.CSSProperties> = {
+  thread: () => ({ fontSize: "1.1rem", fontVariantNumeric: "lining-nums" }),
+  panels: () => ({ fontSize: "1rem", letterSpacing: "-0.03em" }),
+  pitch: (f) => ({ fontFamily: `'${f.body}', sans-serif`, fontSize: "1.1rem", fontWeight: 900, letterSpacing: "-0.02em" }),
+};
+
 const noSubscribe = () => () => {};
 
 interface CalendarDateProps {
@@ -85,7 +92,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
           <div key={w} role="row" style={{ display: "contents" }}>
             {week.map((day, i) =>
               day === grid.day ? (
-                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif`, ...(own ? { color: own.ink, fontWeight: own.heavy ? 800 : 400, ...(layout === "panels" ? { fontSize: "0.82rem" } : {}) } : {}) }}>
+                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif`, ...(own ? { color: own.ink, fontWeight: own.heavy ? 800 : 400, ...(DAY_FACE[layout ?? ""]?.(f) ?? {}) } : {}) }}>
                   {own && (
                     <svg data-testid="day-mark" width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", overflow: "visible", pointerEvents: "none" }}>{own.mark}</svg>
                   )}

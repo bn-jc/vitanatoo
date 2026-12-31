@@ -55,6 +55,18 @@ interface RsvpSectionProps {
 }
 
 /** What is stuck on the answer's card once the guest confirms. */
+/** The title once the guest said yes, where the layout has words of its own: the question would still be asking. */
+const ANSWERED: Record<string, string> = {
+  thread: "Contamos consigo!",
+  candles: "A sua fatia está guardada!",
+  panels: "Já entrou na história!",
+  pitch: "Já está na equipa!",
+  toybox: "Já está na lista!",
+  trail: "Lugar marcado na aventura!",
+  cloth: "Contamos consigo!",
+  vinyl: "Até à festa!",
+};
+
 const STAMPS: Record<string, string> = { trail: "A bordo!", cloth: "Estamos juntos!", vinyl: "Na pista!" };
 
 export default function RsvpSection({
@@ -150,6 +162,7 @@ export default function RsvpSection({
         id="rsvp-card"
         tabIndex={-1}
         className="rsvp-card"
+        data-answer={rsvpDone ? rsvpStatus : undefined}
         style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden", outline: "none", ...(layout === "pitch" ? grass(56) : {}) }}
       >
         <p role="status" className="sr-only">
@@ -178,7 +191,7 @@ export default function RsvpSection({
           </Burst>
         )}
         {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
-          <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact tied={rsvpDone && rsvpStatus === "CONFIRMED"} />
+          <SectionTitle title={rsvpDone && ANSWERED[layout ?? ""] ? (rsvpStatus === "CONFIRMED" ? ANSWERED[layout ?? ""] : "Vamos sentir a sua falta") : inv.rsvpTitle} colors={c} fonts={f} compact tied={rsvpDone && rsvpStatus === "CONFIRMED"} />
         )}
 
         <AnimatePresence mode="wait">

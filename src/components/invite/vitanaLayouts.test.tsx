@@ -8,6 +8,8 @@ import SectionTitle from "./SectionTitle";
 import CakeProgramme from "./candles/CakeProgramme";
 import ScenesProgramme from "./panels/ScenesProgramme";
 import PitchWelcome from "./pitch/PitchWelcome";
+import RsvpSection from "./RsvpSection";
+import type { InviteLayout } from "@/lib/layouts";
 import RsvpProps from "./RsvpProps";
 import ThreadProgramme from "./thread/ThreadProgramme";
 import { creamColour, iceColour } from "./candles/cake";
@@ -77,5 +79,37 @@ describe("Vitana's own layouts", () => {
     expect(seen(<ScenesProgramme items={items.slice(0, 1)} c={c} f={f} />, "cloth-tone")).toBe(1);
     const pitch = { inv: DEMO_INVITATIONS["demo-futebol"], c, f, welcomeText: "", formatDate: () => "" };
     expect(seen(<PitchWelcome {...(pitch as unknown as ComponentProps<typeof PitchWelcome>)} />, "supporters")).toBe(1);
+  });
+
+  it("answers back in the card's title once the guest did, and leaves every older layout's as it was", () => {
+    const title = (layout: InviteLayout, rsvpDone: boolean, rsvpStatus: "CONFIRMED" | "DECLINED" | null) => {
+      const props = { inv: { ...birthday, rsvpTitle: "Podemos contar consigo?" }, c, f, rsvpDone, rsvpStatus, setRsvpDone: vi.fn(), handleRSVP: vi.fn(), isRsvpDeadlinePassed: () => false, getRsvpDeadlineText: () => "", renderScrollButton: () => null };
+      const { container } = render(<InviteLayoutContext.Provider value={layout}><RsvpSection {...(props as unknown as ComponentProps<typeof RsvpSection>)} /></InviteLayoutContext.Provider>);
+      const card = container.querySelector("#rsvp-card")!;
+      return [card.querySelector("h2")!.textContent, card.getAttribute("data-answer")];
+    };
+    for (const layout of ["thread", "candles", "panels", "pitch", "toybox", "trail", "cloth", "vinyl"] as const) {
+      expect(title(layout, false, null)[0], layout).toBe("Podemos contar consigo?");
+      expect(title(layout, true, "CONFIRMED")[0], layout).not.toMatch(/\?|falta/);
+      expect(title(layout, true, "DECLINED"), layout).toEqual(["Vamos sentir a sua falta", "DECLINED"]);
+    }
+    for (const layout of ["classic", "card", "regal", "magazine"] as const) expect(title(layout, true, "DECLINED")[0], layout).toBe("Podemos contar consigo?");
+  });
+
+  it("says in words how old they turn, next to the number on the shirt", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const turns = (honoreeAge: number | null) => {
+      const props = { inv: { ...DEMO_INVITATIONS["demo-futebol"], honoreeAge }, c, f, welcomeText: "", formatDate: () => "" };
+      return render(<PitchWelcome {...(props as unknown as ComponentProps<typeof PitchWelcome>)} />).container.querySelector("[data-testid=turns]")?.textContent;
+    };
+    expect(turns(8)).toBe("Faz 8 anos");
+    expect(turns(1)).toBe("Faz 1 ano");
+    expect(turns(null)).toBeUndefined();
+  });
+
+  it("keeps the guest's slice, with a flag in it once they confirm", () => {
+    const flag = (confirmed: boolean) => render(<InviteLayoutContext.Provider value="candles"><RsvpProps c={c} confirmed={confirmed} /></InviteLayoutContext.Provider>).container.querySelector(".slice-flag");
+    expect(flag(false)).toBeNull();
+    expect(flag(true)).not.toBeNull();
   });
 });

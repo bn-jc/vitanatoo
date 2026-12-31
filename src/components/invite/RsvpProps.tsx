@@ -3,6 +3,7 @@ import React from "react";
 import type { InviteColors } from "@/lib/invitations";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { boldColour } from "./bold";
+import { CakeSlice } from "./candles/cake";
 import { Bow, boxColour, satin } from "./toybox/doll";
 import { EARTH, WOOD } from "./trail/Safari";
 import { GoalAndBall } from "./pitch/football";
@@ -12,13 +13,14 @@ import { SpinningDisc } from "./vinyl/SpinningDisc";
 /**
  * What makes the answer's card a thing from its layout's world: the tent's
  * poles, flaps and ground, the bow its tag hangs from, the record on its way
- * out, the goal the guest scores in, the ink of the big scene. Behind the card's words (its z-index is under them, `.rsvp-card` isolates).
+ * out, the guest's slice of the cake, the goal they score in, the ink of the big scene. Behind the card's words (its z-index is under them, `.rsvp-card` isolates).
  */
 export default function RsvpProps({ c, confirmed = false }: { c: InviteColors; confirmed?: boolean }) {
   const layout = useInviteLayout();
   if (layout === "toybox") {
     return <Bow colour={boxColour(c)} fold={satin(c)} style={{ position: "absolute", zIndex: 1, left: "50%", bottom: "calc(100% + 0.6rem)", width: 132, marginLeft: -66 }} />;
   }
+  if (layout === "candles") return <CakeSlice c={c} saved={confirmed} />;
   if (layout === "pitch") return <GoalAndBall scored={confirmed} />;
   if (layout === "panels") {
     return (

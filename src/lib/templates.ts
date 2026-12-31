@@ -604,7 +604,7 @@ export const TEMPLATES: Template[] = [
     starter: {
       words: {
         splashButton: 'Dar o nó',
-        message: 'Cada um de nós trouxe a sua ponta do fio. Venham ver-nos dar o nó, com toda a nossa gente à volta.',
+        message: 'Queremos viver este dia com quem nos viu chegar até aqui. Venham, que a festa também é vossa.',
         coupleTitle: 'Vamos Dar o Nó',
         coupleSubtitle: 'Duas pontas, um só fio',
         storyTitle: 'O Fio da História',

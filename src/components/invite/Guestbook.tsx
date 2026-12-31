@@ -324,7 +324,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               title={`Inserir ${emoji}`}
               aria-label={`Inserir ${emoji}`}
             >
-              {emoji}
+              <span>{emoji}</span>
             </button>
           ))}
         </div>

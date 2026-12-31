@@ -915,31 +915,37 @@ body::-webkit-scrollbar {
 /* The form is pegged to the thread like the photos; each message is a bead further down it. */
 .invite-thread .guestbook-form { margin-top: 1.5rem; border: 2px solid var(--own-primary) !important; border-radius: 1.25rem !important; background: var(--paper) !important; padding: 2.4rem 1.25rem 1.5rem !important; }
 .invite-thread .guestbook-form::before { content: ""; position: absolute; top: -14px; left: calc(50% - 50vw); width: 100vw; height: 2.5px; background: var(--own-primary); }
-.invite-thread .guestbook-form::after { content: ""; position: absolute; top: -26px; left: 14%; right: 14%; height: 34px; pointer-events: none; background: linear-gradient(var(--own-primary), var(--own-primary)) left / 12px 100% no-repeat, linear-gradient(var(--own-primary), var(--own-primary)) right / 12px 100% no-repeat; }
+.invite-thread .guestbook-form::after { content: ""; position: absolute; top: -26px; left: 14%; right: 14%; height: 34px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.12) 2px, rgba(255,255,255,0.5) 2px 4px, transparent 4px 12px) left / 12px 100% no-repeat, linear-gradient(90deg, rgba(255,255,255,0.12) 2px, rgba(255,255,255,0.5) 2px 4px, transparent 4px 12px) right / 12px 100% no-repeat, linear-gradient(transparent 15px, rgba(0,0,0,0.45) 15px 17px, transparent 17px) left / 12px 100% no-repeat, linear-gradient(transparent 15px, rgba(0,0,0,0.45) 15px 17px, transparent 17px) right / 12px 100% no-repeat, linear-gradient(var(--own-primary), var(--own-primary)) left / 12px 100% no-repeat, linear-gradient(var(--own-primary), var(--own-primary)) right / 12px 100% no-repeat; }
 .invite-thread .guestbook-card { position: relative; border: none !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 0.9rem 0.25rem 1.4rem 0.5rem !important; }
 .invite-thread .guestbook-card::before { content: ""; position: absolute; left: calc(0.5rem + 18px); top: -1rem; bottom: 0; width: 2.5px; background: var(--own-primary); }
+/* It leaves the form and is knotted off under the last message. */
+.invite-thread .guestbook-card:first-child::before { top: -3rem; }
+.invite-thread .guestbook-card:last-child { padding-bottom: 3.4rem !important; }
+.invite-thread .guestbook-card:last-child::before { bottom: 1.6rem; }
+.invite-thread .guestbook-card:last-child::after { content: ""; position: absolute; left: calc(0.5rem + 5px); bottom: 0; width: 28px; height: 32px; background: var(--own-primary); --knot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 32'%3E%3Cellipse cx='14' cy='8' rx='7' ry='8'/%3E%3Cpath d='M13 14C12 21 9 25 4 30M15 14C16 20 19 23 23 26' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); -webkit-mask: var(--knot) center / contain no-repeat; mask: var(--knot) center / contain no-repeat; }
 .invite-thread .guestbook-avatar { position: relative; height: 44px !important; border-radius: 50% !important; box-shadow: 0 0 0 4px var(--paper); }
 
-/* The month in icing, dripping over its days. */
+/* The icing and the lit candles are for the cover, the cake and the day: the rest is the table it's served on. */
 .invite-candles [data-testid="calendar-date"] { border: none !important; overflow: hidden; }
-.invite-candles [data-testid="calendar-date"] > div:first-child { position: relative; margin-bottom: 1.6rem !important; }
-.invite-candles [data-testid="calendar-date"] > div:first-child::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 44px; background: var(--icing) center top repeat-x; pointer-events: none; }
-.invite-candles [data-testid="calendar-date"] [role="table"] { padding-top: 0.9rem; row-gap: 0.45rem !important; }
+.invite-candles [data-testid="calendar-date"] > div:first-child { margin-bottom: 0.35rem !important; }
+.invite-candles [data-testid="calendar-date"] [role="table"] { row-gap: 0.45rem !important; }
 .invite-candles .invite-hero-loc-btn { border: none !important; background: var(--ice) !important; color: #fff !important; }
 .invite-candles .invite-hero-loc-btn * { color: #fff !important; }
 .invite-candles .invite-hero-loc-btn svg { stroke: currentColor; }
-/* Somewhere to write under three candles, and one lit by each guest who wrote. */
-.invite-candles .guestbook-form { margin-top: 6.25rem; border: none !important; border-radius: 1.5rem !important; background: linear-gradient(var(--ice), var(--ice)) top / 100% 1.4rem no-repeat, var(--own-card) !important; padding: 3rem 1.25rem 1.5rem !important; }
-.invite-candles .guestbook-form::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - 1px); width: 118px; height: 64px; margin-left: -59px; background: var(--candle) 0 10px / 26px 64px no-repeat, var(--candle) center top / 26px 64px no-repeat, var(--candle) 100% 10px / 26px 64px no-repeat; }
-.invite-candles .guestbook-card { position: relative; margin-left: 2.5rem; border: none !important; border-radius: 1.25rem !important; background: var(--own-card) !important; }
-.invite-candles .guestbook-card::before { content: ""; position: absolute; left: -2.4rem; bottom: 0; width: 26px; height: 64px; background: var(--candle) center / contain no-repeat; }
-.invite-candles .guestbook-avatar { background: var(--ice) !important; color: #fff !important; }
+/* The form is a card with a doily's edge, and whoever wrote has a plate at the table. */
+.invite-candles .guestbook-form { margin-top: 2.5rem; border: none !important; border-radius: 0 0 1.5rem 1.5rem !important; background: radial-gradient(circle 2.6px at 50% 50%, var(--ice) 92%, transparent) center top / 20px 22px round no-repeat, linear-gradient(var(--cream), var(--cream)) top / 100% 22px no-repeat, var(--own-card) !important; padding: 2.9rem 1.25rem 1.5rem !important; }
+.invite-candles .guestbook-form::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 10px; background: radial-gradient(circle 10px at 50% 100%, var(--cream) 96%, transparent) center bottom / 20px 10px round no-repeat; }
+.invite-candles .guestbook-card { border: none !important; border-radius: 1.25rem !important; background: var(--own-card) !important; }
+.invite-candles .guestbook-avatar { background: var(--ice) !important; color: #fff !important; box-shadow: 0 0 0 3px var(--own-card), 0 0 0 7px var(--cream) !important; margin: 7px 0.35rem 0 7px; }
 .plates-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; width: 100%; max-width: 640px; }
 .plates-item { min-width: 0; }
 .plates-item:first-child:nth-last-child(odd) { grid-column: 1 / -1; width: min(100%, 420px); justify-self: center; }
 
-/* Icing over the top of the answer's card, as over everything else. */
-.invite-candles .rsvp-card { border: none !important; padding-top: 5rem; background-image: var(--icing) !important; background-repeat: repeat-x !important; background-position: center top !important; }
+/* The answer is a slice kept for the guest (CakeSlice), half over the card's edge. */
+.invite-candles .rsvp-card { position: relative; border: none !important; overflow: visible !important; margin-top: 5.5rem; padding-top: 5.25rem; }
+.slice-flag { animation: slice-flag 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes slice-flag { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slice-flag { animation: none; } }
 
 .string-gallery { display: flex; flex-wrap: wrap; width: 100vw; row-gap: 2.75rem; }
 .string-gallery-item { position: relative; flex: 1 1 44%; min-width: 0; box-sizing: border-box; padding: 34px 0.65rem 0; display: flex; justify-content: center; }
@@ -979,22 +985,30 @@ body::-webkit-scrollbar {
 .invite-panels #gallery { padding-inline: 0.9rem !important; }
 .invite-panels #program { padding-inline: 0.9rem !important; }
 .invite-panels .story-img { border: 4px solid var(--ink); box-shadow: none !important; }
-.invite-panels [data-testid="calendar-date"] { border: 4px solid var(--ink) !important; border-radius: 0 !important; background: var(--paper) !important; }
+/* Cut at a slant like every other frame: the ink, and the paper laid 4px inside it. */
+.invite-panels :is([data-testid="calendar-date"], #messages .guestbook-form) { position: relative; isolation: isolate; border: none !important; border-radius: 0 !important; background: var(--ink) !important; }
+.invite-panels :is([data-testid="calendar-date"], #messages .guestbook-form)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--paper); }
+.invite-panels [data-testid="calendar-date"] { padding: 2.1rem 1.35rem 1.3rem !important; clip-path: polygon(0 0, 100% 16px, 100% 100%, 0 calc(100% - 10px)); }
+.invite-panels [data-testid="calendar-date"]::before { clip-path: polygon(4px 4.2px, calc(100% - 4px) 19.9px, calc(100% - 4px) calc(100% - 4.1px), 4px calc(100% - 13.9px)); }
 .invite-panels .rsvp-card { position: relative; isolation: isolate; border: none !important; border-radius: 0 !important; background: none !important; overflow: visible !important; padding: 5.5rem 1.75rem 5rem !important; }
 /* Every frame as wide as the next. */
 .invite-panels #hero > div { padding-inline: 0 !important; }
 .invite-panels :is(#hero, #rsvp, #messages) { padding-inline: 0.9rem !important; }
-.invite-panels .invite-hero-loc-btn { border: 2px solid var(--ink) !important; border-radius: 0 !important; background: var(--paper) !important; color: var(--ink) !important; }
-/* How a chapter ends. */
-.invite-panels .rsvp-card::after { content: "Continua…"; position: absolute; right: 0; bottom: -1.2rem; padding: 0.35rem 1rem 0.45rem; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 1rem; line-height: 1.4; }
+.invite-panels .invite-hero-loc-btn { border: none !important; border-radius: 0 !important; background: var(--ink) !important; color: var(--paper) !important; clip-path: polygon(0.9rem 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); outline-offset: -5px !important; }
+.invite-panels .invite-hero-loc-btn * { color: inherit !important; }
+.invite-panels .invite-hero-loc-btn svg { stroke: currentColor; }
+/* How a chapter ends, unless it ends here for this guest. */
+.invite-panels .rsvp-card:not([data-answer="DECLINED"])::after { content: "Continua…"; position: absolute; right: 0; bottom: -1.2rem; padding: 0.35rem 1rem 0.45rem; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 1rem; line-height: 1.4; }
 .invite-panels #rsvp { padding-bottom: 5.5rem !important; }
 /* Ink to the last page: the form, and each message a speech bubble from whoever wrote it. */
 .invite-panels .rsvp-decline-btn { border: 3px solid #fff !important; background: #111 !important; }
-.invite-panels #messages .guestbook-form { border: 4px solid var(--ink) !important; background: var(--paper) !important; padding: 1.5rem 1.25rem !important; }
+.invite-panels #messages .guestbook-form { padding: 2.4rem 1.35rem 2.3rem !important; clip-path: polygon(0 18px, 100% 0, 100% calc(100% - 18px), 0 100%); }
+.invite-panels #messages .guestbook-form::before { clip-path: polygon(4px 21.8px, calc(100% - 4px) 4.2px, calc(100% - 4px) calc(100% - 21.8px), 4px calc(100% - 4.2px)); }
 .invite-panels .guestbook-form :is(input, textarea) { border: 2px solid var(--ink) !important; }
 .invite-panels .guestbook-form button[type="button"] { border: 2px solid var(--ink) !important; background: var(--paper) !important; }
 /* One spot colour: the faces to add are printed in ink too. */
-.invite-panels .guestbook-form button[type="button"] { background: #fff !important; filter: grayscale(1) brightness(0.72) contrast(1.6); }
+.invite-panels .guestbook-form button[type="button"] { background: #fff !important; }
+.invite-panels .guestbook-form button[type="button"] > span { filter: grayscale(1) brightness(0.42) contrast(1.6); }
 .invite-panels #messages .guestbook-card { position: relative; margin-left: 14px; border: 3px solid var(--ink) !important; border-radius: 1.6rem !important; background: var(--paper) !important; }
 .invite-panels .guestbook-card::before, .invite-panels .guestbook-card::after { content: ""; position: absolute; top: 1.7rem; left: -20px; width: 20px; height: 24px; background: var(--ink); clip-path: polygon(100% 0, 100% 100%, 0 8%); }
 .invite-panels .guestbook-card::after { top: calc(1.7rem + 3px); left: -11px; width: 14px; height: 15px; background: var(--paper); }

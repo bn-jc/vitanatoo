@@ -85,7 +85,7 @@ export function Shirt({ name, number, colour, font, style }: { name: string; num
 }
 
 /** A sticker for the album: the photo in a thick white border, the name on a band below. */
-export function Sticker({ children, label, number, colour, body, heading, style }: { children: React.ReactNode; label?: string; number?: string; colour: string; body: string; heading: string; style?: React.CSSProperties }) {
+export function Sticker({ children, label, number, colour, body, heading, star = false, style }: { children: React.ReactNode; label?: string; /** The album's star: the name across the strip, as large as it fits. */ star?: boolean; number?: string; colour: string; body: string; heading: string; style?: React.CSSProperties }) {
   return (
     <div style={{ boxSizing: "border-box", width: "100%", padding: 7, background: WHITE, borderRadius: 10, border: "1px solid rgba(20, 22, 31, 0.16)", ...style }}>
       <div style={{ position: "relative", overflow: "hidden", borderRadius: 5, background: colour }}>
@@ -93,7 +93,7 @@ export function Sticker({ children, label, number, colour, body, heading, style 
         {(label || number) && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minHeight: 44, boxSizing: "border-box", padding: "0.4rem 0.6rem", background: colour, color: onShirt(colour), textAlign: "left" }}>
             {number && <span aria-hidden="true" style={{ fontFamily: `'${heading}', sans-serif`, fontWeight: 900, fontSize: "1.7rem", lineHeight: 1 }}>{number}</span>}
-            {label && <span style={{ fontFamily: `'${body}', sans-serif`, fontWeight: 600, fontSize: "0.95rem", lineHeight: 1.25, overflowWrap: "anywhere", minWidth: 0 }}>{label}</span>}
+            {label && <span style={{ fontFamily: `'${star ? heading : body}', sans-serif`, ...(star ? { flex: 1, textAlign: "center", textTransform: "uppercase", fontWeight: 900, fontSize: label.length > 14 ? "1.7rem" : "2.6rem", lineHeight: 1 } : { fontWeight: 600, fontSize: "0.95rem", lineHeight: 1.25 }), overflowWrap: "anywhere", minWidth: 0 }}>{label}</span>}
           </div>
         )}
       </div>

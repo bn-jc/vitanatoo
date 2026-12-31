@@ -47,6 +47,8 @@ export default function Supporters({ team }: { team: string }) {
       <svg width={width} height="188" viewBox={`0 0 ${width} 188`} style={{ flexShrink: 0, display: "block" }}>
         <defs dangerouslySetInnerHTML={{ __html: prints }} />
         {Array.from({ length: SEATS }, (_, i) => <Supporter key={i} i={i} team={team} ink={ink} cloth={`url(#${id}${i % 4})`} />)}
+        {/* The wall the rail stands on, down to where the page begins. */}
+        <path d={`M0 106H${width}V188H0Z`} fill={mixed(team, "#000000", 0.32)} />
         <path d={`M0 108H${width}`} stroke="#14161F" strokeWidth="9" />
         {Array.from({ length: cloths }, (_, i) => {
           const x = i * each, w = each - 9, drop = [172, 180, 168, 177][i % 4];

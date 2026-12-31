@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
+import { contrastRatio, mixed } from "@/lib/contrast";
 import { momentMapUrl } from "@/lib/first-moment";
 import { AgeCandles, CRUMB, ClothBand, Drip, creamColour, iceColour } from "./cake";
 
@@ -9,6 +10,8 @@ import { AgeCandles, CRUMB, ClothBand, Drip, creamColour, iceColour } from "./ca
 export default function CakeProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
   const ice = iceColour(c);
   const cream = creamColour(c);
+  // Dark enough to stand on a pale page, pale on a dark one; never plain black.
+  const stand = contrastRatio(c.text, "#FFFFFF") > 4.5 ? mixed(ice, "#000000", 0.6) : cream;
   const narrowest = items.length > 1 ? 76 : 100;
   return (
     <div style={{ width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -33,7 +36,7 @@ export default function CakeProgramme({ items, c, f }: { items: ProgramItem[]; c
         })}
       </ol>
       {/* The plate. */}
-      <div aria-hidden="true" style={{ width: "108%", maxWidth: "calc(100vw - 1.5rem)", height: 14, borderRadius: "4px 4px 999px 999px", background: c.text }} />
+      <div aria-hidden="true" style={{ width: "108%", maxWidth: "calc(100vw - 1.5rem)", height: 14, borderRadius: "4px 4px 999px 999px", background: stand }} />
     </div>
   );
 }

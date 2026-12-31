@@ -4,7 +4,7 @@ import type { InviteColors } from "@/lib/invitations";
 import { isHonoreeAge } from "@/lib/invitation-types";
 import { deepForWhite, mixed } from "@/lib/contrast";
 
-/** The candles layout's pieces (src/lib/layouts.ts "candles"): icing, number candles, the candle that stands on a card. */
+/** The candles layout's pieces (src/lib/layouts.ts "candles"): icing, number candles, the slice kept for the guest. */
 
 /** The icing: the invitation's main colour, deep enough for white to read on it. */
 export const iceColour = (c: Pick<InviteColors, "primary">) => deepForWhite(c.primary);
@@ -13,14 +13,8 @@ export const creamColour = (c: Pick<InviteColors, "primary">) => mixed(iceColour
 /** What reads on the cream. */
 export const CRUMB = "#2B0812";
 
-/** One lit candle, as a CSS image (26×64). */
-export function candleImage(colour: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="64" viewBox="0 0 26 64"><path d="M13 27V20" stroke="#3A1A20" stroke-width="2.5"/><path d="M13 0C19 9 20 13 18 17A6 6 0 0 1 8 17C6 13 7 9 13 0Z" fill="#FFB52E"/><path d="M13 9C16 14 16 16 15 18A2.6 2.6 0 0 1 11 18C10 16 10 14 13 9Z" fill="#FFF3C4"/><path d="M6 64V30Q6 26 10 26H16Q20 26 20 30V64Z" fill="${colour}"/><path d="M6 42L20 33V39L6 48ZM6 56L20 47V53L6 62Z" fill="#FFFFFF" opacity=".75"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
 /** One repeat of icing dripping from an edge, as a CSS image to tile across (180×44). */
-export function dripTile(colour: string): string {
+function dripTile(colour: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="44" viewBox="0 0 180 44"><path fill="${colour}" d="M0 0H180V12C174 12 172 15 172 20V24A9 9 0 0 1 154 24V20C154 15 151 13 146 13S138 15 138 20V34A10 10 0 0 1 118 34V20C118 15 115 12 109 12S100 15 100 19A9 9 0 0 1 82 19C82 15 79 13 74 13S66 16 66 21V28A9.5 9.5 0 0 1 47 28V20C47 15 44 12 38 12S30 14 30 18A8 8 0 0 1 14 18C14 14 9 12 0 12Z"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
@@ -34,6 +28,23 @@ export function Drip({ colour, className, style }: { colour: string; className?:
 export function ClothBand({ colour, inner }: { colour: string; inner: string }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="30" viewBox="0 0 28 30"><path d="M0 1.5H28M0 28.5H28" stroke="${colour}" stroke-width="3"/><path d="M0 26L14 5L28 26Z" fill="${colour}"/><path d="M8 26L14 17L20 26Z" fill="${inner}"/></svg>`;
   return <div data-testid="cloth-band" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 9, height: 30, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, backgroundPosition: "center", pointerEvents: "none" }} />;
+}
+
+/** The guest's slice, on its plate: a flag goes in it once they say they're coming. */
+export function CakeSlice({ c, saved }: { c: Pick<InviteColors, "primary">; saved: boolean }) {
+  const ice = iceColour(c), cream = creamColour(c);
+  return (
+    <svg data-testid="cake-slice" aria-hidden="true" viewBox="0 0 200 150" style={{ position: "absolute", zIndex: 1, left: "50%", bottom: "calc(100% - 3.6rem)", width: 190, marginLeft: -95, overflow: "visible" }}>
+      <ellipse cx="100" cy="134" rx="96" ry="14" fill={cream} />
+      <ellipse cx="100" cy="131" rx="78" ry="9" fill="#FFFFFF" />
+      <path d="M22 62L168 34L178 62V130H22Z" fill={cream} />
+      <path d="M22 62H178V130H22Z" fill={cream} />
+      <path d="M22 88H178V102H22Z" fill={ice} />
+      <path d="M22 62L166 32Q176 31 178 42V66C178 72 176 84 169 84S161 74 156 74 150 80 150 82A7 7 0 0 1 136 82C136 76 134 73 128 73S120 78 120 84V90A8 8 0 0 1 104 90V82C104 76 101 73 95 73S88 78 88 81A7 7 0 0 1 74 81C74 76 71 73 66 73S59 77 59 83A7 7 0 0 1 45 83C45 77 41 74 36 74Q22 74 22 62Z" fill={ice} />
+      <path d="M22 62L166 32Q176 31 178 42V62Z" fill="#FFFFFF" opacity="0.16" />
+      {saved && <g className="slice-flag"><path d="M132 48V-14" stroke="#7A4A2E" strokeWidth="4" strokeLinecap="round" /><path d="M132-14L176 0L132 14Z" fill="#FFB52E" /></g>}
+    </svg>
+  );
 }
 
 /** How wide a digit's candle is, and how far from its middle the wick stands (some digits peak off-centre). */

@@ -1027,11 +1027,15 @@ invitation, no signup funnel, no payments, no admin surface.
    (cover `candle`; three plain candles without an age), icing dripping down the
    page, the programme as its tiers, the photos on plates (gallery `plates`). The cake keeps its colours in the
    dark (`iceColour()`, `creamColour()`). Blown out on the cover, the candles stay out
-   (`AgeCandles out`); only the programme's cake is lit. Its confetti is sprinkles
+   (`AgeCandles out`); only the programme's cake is lit. Icing and lit candles are for the cover, the
+   welcome, the cake and the calendar's day, nowhere else: the answer is a slice kept for the guest
+   (`CakeSlice`, a flag in it on a yes), the form a card with a doily's edge. Its confetti is sprinkles
    let go once (`CakeSprinkles`). Both start without the answer's countdown: the
    calendar already counts the days. `layoutFor()` keeps each layout to its kind
    of event, as `Splash` does the covers. Both covers finish their gesture before
-   fading (`GESTURE_MS`, `useSplashOpening()`), and large areas of the main colour
+   fading (`GESTURE_MS`, `useSplashOpening()`), and in all eight of these templates the page already
+   stands behind the cover as it fades, never an empty screen between (`shown`, `InviteClient`; older
+   layouts keep their own arrival), and large areas of the main colour
    under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is
    another, retired template.
    `otaku` (birthdays) is a manga of the guest of honour's own (layout `panels`,
@@ -1066,8 +1070,8 @@ invitation, no signup funnel, no payments, no admin surface.
    (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
    add a new one there instead of growing chains of `layout === …`. That goes for the shared
    parts too, in all eight of these templates: the calendar's day (`dayMark()`), the answer's card
-   (`RsvpProps`: tent, bow, record, a goal the ball goes into on a yes, `otaku`'s big scene in ink) and
-   the message form (`invite.css`: note pad, envelope, cassette, clipboard, a card with candles, one pegged to the thread)
+   (its title answers back once the guest did, `ANSWERED` in `RsvpSection`; `RsvpProps`: slice, tent, bow, record, a goal the ball goes into on a yes, `otaku`'s big scene in ink) and
+   the message form (`invite.css`: note pad, envelope, cassette, clipboard, a card with a doily's edge, one pegged to the thread, which ends in a knot under the last message)
    are each a thing from their world, never the plain outlined card. A line round a card is
    `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
    closer (`closeUp()`, only with a focus point), never the same picture twice.

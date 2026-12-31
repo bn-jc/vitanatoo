@@ -47,7 +47,7 @@ import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
 import ThreadPanel from "@/components/invite/thread/ThreadPanel";
-import { candleImage, dripTile, iceColour } from "@/components/invite/candles/cake";
+import { creamColour, iceColour } from "@/components/invite/candles/cake";
 import CakeSprinkles from "@/components/invite/candles/CakeSprinkles";
 import { layoutFor, resolveLayout, isWorld } from "@/lib/layouts";
 import { invitationType, noteLabel } from "@/lib/invitation-types";
@@ -134,6 +134,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const hasParentsDisplay = parentRows(inv).length > 0;
   const layout = layoutFor(resolveLayout(inv.layout, tmpl.styles.layout), birthday);
   const magazine = layout === "magazine";
+  // These are already standing behind the cover as it fades; the older layouts
+  // keep their own arrival, after it.
+  const world = layout === "thread" || isWorld(layout);
+  const shown = isOpened || (world && splash.isClosing);
   const sectionPadding = magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "3rem 1.5rem";
 
   const sections = orderedInviteSections(inv);
@@ -169,7 +173,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
     <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", layout === "toybox" && "invite-toybox", layout === "trail" && "invite-trail", layout === "cloth" && "invite-cloth", layout === "vinyl" && "invite-vinyl", isWorld(layout) && "invite-world", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c), "--line": lineColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c), "--satin": satin(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--ice": iceColour(c), "--icing": dripTile(iceColour(c)), "--candle": candleImage(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+      ...(layout === "thread" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c), "--line": lineColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c), "--satin": satin(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--ice": iceColour(c), "--cream": creamColour(c) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
@@ -227,7 +231,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       )}
 
       {/* Main Content */}
-      <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>
+      <div className={world ? undefined : "anim-up"} style={{ display: shown ? "block" : "none", opacity: shown ? 1 : 0, ...(world ? {} : { transition: "opacity 0.5s" }) }}>
         {/* Back button - Only show for the invite owner */}
         {isOwner && (
           <div style={{ position: "fixed", top: "1.5rem", left: "1.5rem", zIndex: 50 }}>
