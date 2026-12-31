@@ -2,7 +2,7 @@
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
-import { Outfit, boxColour } from "./doll";
+import { Outfit, boxColour, satin } from "./doll";
 
 /** The party as a wardrobe: an outfit on the rail for each moment. */
 export default function WardrobeProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
@@ -15,8 +15,8 @@ export default function WardrobeProgramme({ items, c, f }: { items: ProgramItem[
         const href = momentMapUrl(item);
         return (
           <li key={item.id} style={{ position: "relative", borderTop: i ? `9px solid ${box}` : undefined, padding: "1.15rem 1.1rem 1.4rem", display: "flex", flexDirection: right ? "row-reverse" : "row", alignItems: "flex-start", gap: "1rem", textAlign: right ? "right" : "left" }}>
-            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: "1.15rem", height: 7, background: "linear-gradient(180deg, #EEF2F7, #A9B4C4)" }} />
-            <Outfit index={i} colour={box} style={{ position: "relative", flexShrink: 0, width: "min(31vw, 150px)" }} />
+            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: "1.15rem", height: 7, background: "linear-gradient(180deg, #AEBACB, #7F8DA3)" }} />
+            <Outfit index={i} colour={box} satin={satin(c)} style={{ position: "relative", flexShrink: 0, width: "min(31vw, 150px)" }} />
             <div style={{ minWidth: 0, flex: 1, paddingTop: "2rem", display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start" }}>
               {item.time && <p style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(2.5rem, 12vw, 3.75rem)", lineHeight: 1, color: c.primary, fontVariantNumeric: "lining-nums" }}>{item.time}</p>}
               <h3 style={{ margin: "0.35rem 0 0", fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere" }}>{item.title}</h3>

@@ -6,6 +6,7 @@ import { useInviteLayout } from "./InviteLayoutContext";
 import { onShirt, shirtColour } from "./pitch/football";
 import { isWorld } from "@/lib/layouts";
 import { boldColour } from "./bold";
+import { dayMark } from "./DayMark";
 import { boxColour } from "./toybox/doll";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
@@ -43,6 +44,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
   // On these two it's as wide as the page's other blocks, with bigger letters.
   const wide = isWorld(layout);
   const band = layout === "pitch" ? shirtColour(c) : layout === "toybox" ? boxColour(c) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? boldColour(c) : null;
+  const own = dayMark(layout, c);
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
@@ -82,11 +84,14 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
           <div key={w} role="row" style={{ display: "contents" }}>
             {week.map((day, i) =>
               day === grid.day ? (
-                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif` }}>
-                  {day}
-                  <svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}>
+                <span key={i} role="cell" aria-current="date" style={{ position: "relative", lineHeight: "1.9rem", fontWeight: 800, color: c.primary, fontFamily: `'${f.heading}', serif`, ...(own ? { color: own.ink, fontWeight: 400 } : {}) }}>
+                  {own && (
+                    <svg data-testid="day-mark" width="52" height="52" viewBox="-26 -26 52 52" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", overflow: "visible", pointerEvents: "none" }}>{own.mark}</svg>
+                  )}
+                  {own ? <span style={{ position: "relative" }}>{day}</span> : day}
+                  {!own && <svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", pointerEvents: "none" }}>
                     <path d="M6 20C4 9 18 3 28 6C37 9 37 23 28 29C19 34 6 31 5 21C4 15 9 10 15 8" fill="none" stroke={c.primary} strokeWidth="1.6" strokeLinecap="round" />
-                  </svg>
+                  </svg>}
                 </span>
               ) : (
                 <span key={i} role="cell" style={{ lineHeight: "1.9rem" }}>{day ?? ""}</span>

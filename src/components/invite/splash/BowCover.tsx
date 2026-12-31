@@ -3,7 +3,7 @@ import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
 import { defaultSplashIntro, invitationType, isHonoreeAge } from "@/lib/invitation-types";
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import { fitName } from "../thread/thread";
-import { Bow, PLUM, WHITE, boxColour } from "../toybox/doll";
+import { Bow, PLUM, WHITE, boxColour, plastic, satin } from "../toybox/doll";
 
 /**
  * The "bow" cover (birthdays): a toy box with her in its window, tied with
@@ -27,7 +27,7 @@ export default function BowCover({ inv, c, f, addressee, partySize, firstName, h
         <p style={{ margin: 0, padding: "clamp(0.5rem, 1.8vh, 1.1rem) 1.25rem clamp(0.6rem, 2vh, 1.25rem)", fontSize: "1.1rem", fontWeight: 600, lineHeight: 1.4 }}>{sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}</p>
 
         <div style={{ position: "relative", flex: "1 1 auto", minHeight: addressee ? 130 : "min(190px, 34vh)", width: "min(84%, 56vh, 560px)" }}>
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "min(38vw, 25vh, 240px) min(38vw, 25vh, 240px) 0 0", background: "#FFE4EE", boxShadow: `0 0 0 6px ${WHITE}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "min(38vw, 25vh, 240px) min(38vw, 25vh, 240px) 0 0", background: plastic(c), boxShadow: `0 0 0 6px ${WHITE}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {inv.splashImage
               ? <img src={inv.splashImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }} />
               : <span aria-hidden="true" style={{ fontFamily: heading, fontSize: "min(46vw, 26vh)", lineHeight: 1, color: boxColour(c), paddingBottom: "6%" }}>{name.charAt(0)}</span>}
@@ -44,9 +44,9 @@ export default function BowCover({ inv, c, f, addressee, partySize, firstName, h
 
         <div aria-hidden="true" style={{ position: "relative", zIndex: 1, flexShrink: 0, width: "100%", height: 24 }}>
           {(["left", "right"] as const).map((side) => (
-            <span key={side} className={untying ? `ribbon-${side}` : undefined} style={{ position: "absolute", [side]: 0, top: 0, width: "50.2%", height: "100%", background: `linear-gradient(180deg, ${WHITE} 0 72%, #FFD3E4 72%)` }} />
+            <span key={side} className={untying ? `ribbon-${side}` : undefined} style={{ position: "absolute", [side]: 0, top: 0, width: "50.2%", height: "100%", background: `linear-gradient(180deg, ${WHITE} 0 72%, ${satin(c)} 72%)` }} />
           ))}
-          <Bow className={untying ? "bow-off" : undefined} style={{ position: "absolute", left: "50%", top: "calc(12px - min(6.6vw, 5.3vh, 48px))", width: "min(36vw, 22vh, 200px)", marginLeft: "calc(min(36vw, 22vh, 200px) / -2)" }} />
+          <Bow fold={satin(c)} className={untying ? "bow-off" : undefined} style={{ position: "absolute", left: "50%", top: "calc(12px - min(6.6vw, 5.3vh, 48px))", width: "min(36vw, 22vh, 200px)", marginLeft: "calc(min(36vw, 22vh, 200px) / -2)" }} />
         </div>
 
         <div style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.7rem", padding: `min(${addressee ? 6.5 : 8}vh, 4rem) 1.25rem calc(clamp(1rem, 4vh, 2.5rem) + env(safe-area-inset-bottom, 0px))` }}>

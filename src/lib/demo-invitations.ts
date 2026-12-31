@@ -459,7 +459,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     eventDate: '2027-08-28T10:00:00.000Z',
     location: 'Ilha de Moçambique',
     ...couplePhotos('capulana', 'historia'),
-    galleryImages: coupleGallery('capulana', 'O segundo pedido', undefined, 'Alianças prontas', undefined),
+    galleryImages: coupleGallery('capulana', 'Dividida ao meio', undefined, 'Alianças prontas', undefined),
     storyContent: 'Ela procurava um pano no mercado e ele já o tinha na mão. Discutiram o preço, dividiram a capulana ao meio e nunca mais se largaram.',
     programItems: [
       { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Igreja da Misericórdia' },

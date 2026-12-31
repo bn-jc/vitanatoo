@@ -4,6 +4,7 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import { isWorld } from "@/lib/layouts";
 import { useInviteLayout } from "./InviteLayoutContext";
 import MagazineHero from "./magazine/MagazineHero";
 import { resolveLayout } from "@/lib/layouts";
@@ -156,6 +157,9 @@ export default function InviteHero({
     </div>
   );
 
+  // The cloth layout has just said their names, right above: under the photos only when there's more to say.
+  const namedAbove = layout === "cloth" && ![inv.groomName, inv.brideName].some((n) => n.trim().includes(" "));
+
   /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
   const couplePhotos = (
     <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
@@ -173,7 +177,7 @@ export default function InviteHero({
             {personPhoto(inv.groomImage, inv.groomFocus, inv.groomName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.groomName}
           </div>
@@ -198,7 +202,7 @@ export default function InviteHero({
             {personPhoto(inv.brideImage, inv.brideFocus, inv.brideName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.brideName}
           </div>
@@ -281,7 +285,7 @@ export default function InviteHero({
             </p>
           )}
           {hosts && (
-            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>
+            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line", ...(isWorld(layout) ? { fontFamily: `'${f.body}', sans-serif`, fontWeight: 700, textWrap: "balance" } : {}) }}>
               {/* Written on several lines, the names start on their own, under "Com carinho,". */}
               Com carinho,{hosts.includes("\n") ? "\n" : " "}{hosts}
             </p>

@@ -47,6 +47,12 @@ export function readableOn(colour: string, other: string, min: number): string {
   return toHex([target, target, target]);
 }
 
+/** `colour` with only `share` of it left in `other`: a tint over white, a shade over black. As it is when either isn't #rrggbb. */
+export function mixed(colour: string, other: string, share: number): string {
+  const c = parseHex(colour), o = parseHex(other);
+  return c && o ? toHex(c.map((v, i) => o[i] + (v - o[i]) * share)) : colour;
+}
+
 /** What to write on a filled `colour`: white, or the same colour taken nearly to black when white can't be read on it. */
 export function inkOn(colour: string): string {
   const c = parseHex(colour);

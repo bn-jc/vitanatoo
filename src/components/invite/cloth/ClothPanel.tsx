@@ -12,7 +12,7 @@ export default function ClothPanel({ title, subtitle, c, f }: { title?: string; 
     <section id="couple-intro" className="own-bleed" style={{ margin: "3.5rem 0", display: "flex", alignItems: "center", justifyContent: "center", padding: "5rem 1rem" }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex" }}>
         <div style={{ flex: 1, ...print(0, ground), backgroundPosition: "right center" }} />
-        <div style={{ flex: 1, ...print(3, BRICK), backgroundPosition: "left center" }} />
+        <div style={{ flex: 1, ...print(3, BRICK, undefined, true), backgroundPosition: "left center" }} />
         {/* The seam. */}
         <svg width="28" height="100%" style={{ position: "absolute", left: "calc(50% - 14px)", top: 0 }}>
           <pattern id="seam" width="28" height="22" patternUnits="userSpaceOnUse"><path d="M3 4L25 15" stroke={WHITE} strokeWidth="4.5" strokeLinecap="round" /></pattern>

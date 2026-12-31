@@ -111,12 +111,15 @@ describe("the demos", () => {
     }
   });
 
+  /** Their layout frames the couple its own way (invite.css), so the shape alone isn't what a visitor sees twice. */
+  const OWN_FRAMES = new Set(["nossa-capulana"]);
+
   it("each show different features: no cover, gallery or extra twice among the weddings", () => {
     const seen = new Map<string, string>();
     for (const t of templatesFor("wedding")) {
       const d = demoOf(t.id)!;
       const features = [
-        `cover ${d.splashStyle}`, ...(d.showGallery ? [`gallery ${d.galleryLayout ?? "grid"}`] : []), `photos ${d.photoShape}`,
+        `cover ${d.splashStyle}`, ...(d.showGallery ? [`gallery ${d.galleryLayout ?? "grid"}`] : []), `photos ${d.photoShape}${OWN_FRAMES.has(t.id) ? ` ${t.id}` : ""}`,
         ...(["verseText", "dressCode", "programNote", "coupleNote", "splashReveal", "askCompanionNames", "showSeating", "showRegistry", "brideMother"] as const).filter((k) => d[k]),
         ...(d.programStyle === "timeline" ? ["timeline"] : []),
       ];

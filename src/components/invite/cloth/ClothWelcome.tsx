@@ -39,7 +39,7 @@ export default function ClothWelcome({ inv, c, f, guest, hasParentsDisplay, welc
             </div>
           </div>
         </div>
-        <h1 style={{ position: "relative", margin: "-1.6rem 0 0", padding: "1.35rem 1rem 1.6rem", background: ground, color: WHITE, borderTop: `8px solid ${SAFFRON}`, fontFamily: heading, fontWeight: 400, fontSize: `min(${size}vw, 6rem)`, lineHeight: 1.04, letterSpacing: "-0.02em" }}>
+        <h1 style={{ position: "relative", margin: "1.1rem 0 0", padding: "1.35rem 1rem 1.6rem", background: ground, color: WHITE, borderTop: `8px solid ${SAFFRON}`, fontFamily: heading, fontWeight: 400, fontSize: `min(${size}vw, 6rem)`, lineHeight: 1.04, letterSpacing: "-0.02em" }}>
           <span style={{ display: "block" }}>{first}</span>
           <span className="sr-only"> & </span>
           <span style={{ display: "block" }}><span aria-hidden="true" style={{ color: SAFFRON }}>& </span>{second}</span>

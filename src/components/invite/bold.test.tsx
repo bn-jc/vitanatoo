@@ -7,7 +7,10 @@ import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import type { InviteFonts } from "@/lib/invitations";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { getTemplate } from "@/lib/templates";
-import { WHITE, boldColour, onBold } from "./bold";
+import { InviteLayoutContext } from "./InviteLayoutContext";
+import { dayMark } from "./DayMark";
+import RsvpProps from "./RsvpProps";
+import { WHITE, boldColour, lineColour, onBold } from "./bold";
 import ClothProgramme from "./cloth/ClothProgramme";
 import ClothWelcome from "./cloth/ClothWelcome";
 import PatchworkGallery from "./cloth/PatchworkGallery";
@@ -71,6 +74,30 @@ describe("Safari, Capulana and Disco de Ouro", () => {
     render(<TracklistProgramme items={items(5)} c={c} f={f} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
     expect(screen.getByRole("region", { name: "Lado B" })).toHaveTextContent("4Momento 3");
+  });
+
+  it("leaves each animal's own tracks to the next stop", () => {
+    const tmpl = getTemplate("safari");
+    render(<TrailProgramme items={items(4)} c={resolveInviteColors(DEMO_INVITATIONS["demo-safari"], tmpl, "light")} f={tmpl.fonts as InviteFonts} />);
+    expect(new Set(screen.getAllByTestId("tracks").map((t) => t.innerHTML.replace(/transform="[^"]*"/g, ""))).size).toBe(3);
+  });
+
+  it("comes closer on the opening screen, but not on a photo whose face we don't know", () => {
+    expect(draw("safari", TrailWelcome).container.querySelector("img")!.style.transform).toBe("scale(1.5)");
+    cleanup();
+    expect(draw("safari", TrailWelcome, { splashFocus: null }).container.querySelector("img")!.style.transform).toBe("");
+  });
+
+  it("marks the day, draws the lines and frames the answer with each world's own things", () => {
+    for (const [id, layout] of [["safari", "trail"], ["nossa-capulana", "cloth"], ["disco-de-ouro", "vinyl"], ["boneca", "toybox"]] as const) for (const theme of ["light", "dark"] as const) {
+      const c = resolveInviteColors(DEMO_INVITATIONS[`demo-${id}`], getTemplate(id), theme);
+      expect(dayMark(layout, c), id).not.toBeNull();
+      expect(contrastRatio(lineColour(c), c.card), `${id} ${theme}`).toBeGreaterThanOrEqual(3);
+      const { container } = render(<InviteLayoutContext.Provider value={layout}><RsvpProps c={c} /></InviteLayoutContext.Provider>);
+      expect(container.childElementCount, id).toBe(layout === "cloth" ? 0 : 1);
+      cleanup();
+    }
+    expect(dayMark("classic", getTemplate("safari").colors)).toBeNull();
   });
 
   it("unfolds both cloths, and names the couple once", () => {

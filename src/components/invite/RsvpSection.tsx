@@ -6,7 +6,8 @@ import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
 import { Burst, INK, spotColour } from "./panels/manga";
 import { onBold } from "./bold";
-import { PLUM, SATIN, onBox } from "./toybox/doll";
+import { PLUM, satin, onBox } from "./toybox/doll";
+import RsvpProps from "./RsvpProps";
 import { WHITE, grass, onGrass, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
@@ -153,6 +154,7 @@ export default function RsvpSection({
         <p role="status" className="sr-only">
           {rsvpDone ? (rsvpStatus === "DECLINED" ? "Resposta guardada: não vai poder ir." : "Presença confirmada.") : ""}
         </p>
+        <RsvpProps c={page} />
         {coupon && (
           <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
             <Scissors size={22} />
@@ -165,7 +167,7 @@ export default function RsvpSection({
           <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", zIndex: 1, top: "-1.4rem", right: "0.4rem", padding: "0.5rem 1rem", background: page.accent, color: "#1B1712", border: `4px solid ${WHITE}`, borderRadius: layout === "cloth" ? 4 : "999px", fontFamily: `'${f.heading}', serif`, fontSize: "1.2rem", lineHeight: 1.1 }}>{STAMPS[layout ?? ""]}</span>
         )}
         {layout === "toybox" && rsvpDone && rsvpStatus === "CONFIRMED" && (
-          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.1rem", right: "-0.3rem", width: "5.6rem", height: "5.6rem", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: SATIN, color: PLUM, border: `4px solid ${WHITE}` }}>
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.1rem", right: "-0.3rem", width: "5.6rem", height: "5.6rem", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: satin(page), color: PLUM, border: `4px solid ${WHITE}` }}>
             <span style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.9rem", lineHeight: 1 }}>VIP</span>
           </span>
         )}

@@ -29,7 +29,7 @@ export default function RecordCover({ inv, c, f, addressee, partySize, firstName
         {age !== null && <p style={{ margin: 0, fontSize: "clamp(1.25rem, 5.6vw, 1.7rem)", fontWeight: 600, lineHeight: 1.2, color: "#FFDC8A" }}>faz {age} {age === 1 ? "ano" : "anos"}</p>}
       </div>
 
-      <div style={{ position: "relative", flexShrink: 0, width: `min(84vw, ${addressee ? 41 : 50}vh, 560px)` }}>
+      <div style={{ position: "relative", flexShrink: 0, marginRight: "min(5vw, 1.5rem)", width: `min(84vw, ${addressee ? 43 : 54}vh, 580px)` }}>
         {/* The platter. */}
         <div aria-hidden="true" style={{ position: "absolute", inset: "-3.5%", borderRadius: "50%", background: "rgba(0,0,0,0.34)" }} />
         <Disc className={playing ? "record-playing" : undefined} label={0.5} hole={false} labelColour={INK} style={{ width: "100%" }}>

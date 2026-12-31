@@ -2,7 +2,10 @@
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
-import { Animal, Paws, SUN } from "./Safari";
+import { Animal, SUN, Tracks } from "./Safari";
+
+/** Behind each animal, in their own order: none is lost on a ground of its own colour. */
+const GROUNDS = ["#BFE0DA", SUN, "#D5E3A6", SUN];
 
 /** The party as a trail: an animal waits at each stop, and its tracks lead to the next. */
 export default function TrailProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
@@ -14,9 +17,9 @@ export default function TrailProgramme({ items, c, f }: { items: ProgramItem[]; 
         const href = momentMapUrl(item);
         return (
           <li key={item.id}>
-            {i > 0 && <Paws flip={!right} colour={c.primary} />}
+            {i > 0 && <Tracks index={i - 1} flip={!right} colour={c.primary} />}
             <div style={{ display: "flex", flexDirection: right ? "row-reverse" : "row", alignItems: "center", gap: "1rem", textAlign: right ? "right" : "left" }}>
-              <span aria-hidden="true" style={{ flexShrink: 0, width: "min(36vw, 190px)", aspectRatio: "1", borderRadius: "50%", background: SUN, display: "flex", alignItems: "center", justifyContent: "center" }}><Animal index={i} style={{ width: "94%" }} /></span>
+              <span aria-hidden="true" style={{ flexShrink: 0, width: "min(36vw, 190px)", aspectRatio: "1", borderRadius: "50%", background: GROUNDS[i % GROUNDS.length], display: "flex", alignItems: "center", justifyContent: "center" }}><Animal index={i} style={{ width: "94%" }} /></span>
               <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", alignItems: right ? "flex-end" : "flex-start" }}>
                 {item.time && <p style={{ margin: 0, fontFamily: `'${f.heading}', sans-serif`, fontSize: "clamp(1.75rem, 8.4vw, 2.9rem)", lineHeight: 1.1, color: c.primary }}>{item.time}</p>}
                 <h3 style={{ margin: "0.3rem 0 0", fontSize: "1.25rem", fontWeight: 800, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere" }}>{item.title}</h3>

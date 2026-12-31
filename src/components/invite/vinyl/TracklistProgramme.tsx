@@ -3,7 +3,8 @@ import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
 import { WHITE, boldColour } from "../bold";
-import { Disc, GOLD } from "./Disc";
+import { GOLD } from "./Disc";
+import { SpinningDisc } from "./SpinningDisc";
 
 /** The party as the back of the sleeve: the tracks, on side A and, when there are many, side B. */
 export default function TracklistProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
@@ -12,9 +13,9 @@ export default function TracklistProgramme({ items, c, f }: { items: ProgramItem
   const turn = items.length > 3 ? Math.ceil(items.length / 2) : items.length;
   return (
     <div data-testid="tracklist-programme" style={{ position: "relative", width: "100%", maxWidth: 640, boxSizing: "border-box", overflow: "hidden", background: boldColour(c), color: WHITE, padding: "1.5rem 1.25rem 1rem" }}>
-      <Disc tone="black" labelColour={GOLD} style={{ position: "absolute", width: "min(58%, 270px)", right: "-3.4rem", top: "-3.4rem" }} />
+      <SpinningDisc tone="black" labelColour={GOLD} style={{ position: "absolute", width: "min(46%, 200px)", right: "-3.4rem", top: "-3.4rem" }} />
       {[items.slice(0, turn), items.slice(turn)].map((side, s) => side.length > 0 && (
-        <section key={s} aria-label={s ? "Lado B" : "Lado A"} style={{ position: "relative", paddingTop: s ? "1.5rem" : "min(17vw, 6.5rem)" }}>
+        <section key={s} aria-label={s ? "Lado B" : "Lado A"} style={{ position: "relative", paddingTop: s ? "1.5rem" : "min(13vw, 5rem)" }}>
           <p aria-hidden="true" style={{ margin: "0 0 0.4rem", fontFamily: heading, fontSize: "1.5rem", lineHeight: 1.2, color: "#FFDC8A" }}>{s ? "Lado B" : "Lado A"}</p>
           <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {side.map((item, i) => {

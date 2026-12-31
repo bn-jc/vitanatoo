@@ -1,6 +1,6 @@
 import React from "react";
 import type { InviteColors } from "@/lib/invitations";
-import { deepForWhite } from "@/lib/contrast";
+import { deepForWhite, mixed } from "@/lib/contrast";
 
 /**
  * What the toybox layout ("Boneca") is drawn with: the box's cardboard, a satin
@@ -9,12 +9,18 @@ import { deepForWhite } from "@/lib/contrast";
  */
 
 export const WHITE = "#FFFFFF";
-export const SATIN = "#FFD3E4";
 export const PLUM = "#3A0B24";
-const SILVER = "#D5DCE6";
+/** The steel of rails and hangers, seen on a light page and a dark one. */
+export const STEEL = "#7F8DA3";
+export const SILVER = "linear-gradient(135deg, #F4F7FB, #AEBACB 42%, #E9EEF5 58%, #93A1B5)";
 
 /** The box: the invitation's main colour, deep enough for white to read on it. */
 export const boxColour = (c: Pick<InviteColors, "primary">) => deepForWhite(c.primary);
+
+/** The ribbon, and whatever else is a pale version of the box: a blue box isn't tied in pink. */
+export const satin = (c: Pick<InviteColors, "primary">) => mixed(boxColour(c), WHITE, 0.2);
+/** Where a photo will be: the plastic of the window. */
+export const plastic = (c: Pick<InviteColors, "primary">) => { const pale = mixed(boxColour(c), WHITE, 0.13); return `linear-gradient(115deg, ${pale} 30%, #FFFFFF 30% 42%, ${pale} 42% 48%, #FFFFFF 48% 52%, ${pale} 52%)`; };
 
 /** The invitation's colours for something printed on the box itself, the same in both themes. */
 export function onBox(c: InviteColors): InviteColors {
@@ -23,15 +29,15 @@ export function onBox(c: InviteColors): InviteColors {
 }
 
 /** A satin bow, 200 by 130, its knot at 100,48. */
-export function Bow({ className, style }: { className?: string; style?: React.CSSProperties }) {
+export function Bow({ colour = WHITE, fold, className, style }: { colour?: string; fold: string; className?: string; style?: React.CSSProperties }) {
   return (
     <svg data-testid="bow" aria-hidden="true" viewBox="0 0 200 130" className={className} style={{ display: "block", overflow: "visible", ...style }}>
-      <path d="M92 52L52 126L74 114L86 128L106 58ZM108 52L148 126L126 114L114 128L94 58Z" fill={WHITE} />
-      <path d="M92 52L74 114L86 128L106 58ZM108 52L126 114L114 128L94 58Z" fill={SATIN} />
-      <path d="M100 48C70 0 14-6 6 22C-2 58 56 74 100 48ZM100 48C130 0 186-6 194 22C202 58 144 74 100 48Z" fill={WHITE} />
-      <path d="M96 48C70 26 38 18 24 32C40 56 72 58 96 48ZM104 48C130 26 162 18 176 32C160 56 128 58 104 48Z" fill={SATIN} />
-      <rect x="82" y="30" width="36" height="38" rx="12" fill={WHITE} />
-      <path d="M92 34Q96 48 92 64M107 34Q103 48 107 64" stroke={SATIN} strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path d="M92 52L52 126L74 114L86 128L106 58ZM108 52L148 126L126 114L114 128L94 58Z" fill={colour} />
+      <path d="M92 52L74 114L86 128L106 58ZM108 52L126 114L114 128L94 58Z" fill={fold} />
+      <path d="M100 48C70 0 14-6 6 22C-2 58 56 74 100 48ZM100 48C130 0 186-6 194 22C202 58 144 74 100 48Z" fill={colour} />
+      <path d="M96 48C70 26 38 18 24 32C40 56 72 58 96 48ZM104 48C130 26 162 18 176 32C160 56 128 58 104 48Z" fill={fold} />
+      <rect x="82" y="30" width="36" height="38" rx="12" fill={colour} />
+      <path d="M92 34Q96 48 92 64M107 34Q103 48 107 64" stroke={fold} strokeWidth="4" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
@@ -40,7 +46,7 @@ const svg = (viewBox: string, style: React.CSSProperties | undefined, children: 
   <svg aria-hidden="true" viewBox={viewBox} style={{ display: "block", ...style }}>{children}</svg>
 );
 
-export const Shoes = ({ style }: { style?: React.CSSProperties }) => svg("0 0 120 100", style, <>
+export const Shoes = ({ satin: SATIN, style }: { satin: string; style?: React.CSSProperties }) => svg("0 0 120 100", style, <>
   {[0, 1].map((i) => (
     <g key={i} transform={i ? "translate(22 34)" : "translate(2 2)"}>
       <path d="M6 8C20 6 30 18 44 30C56 40 74 40 84 46C92 51 92 58 84 58H60C42 58 32 44 18 36L16 60H8Z" fill={i ? WHITE : SATIN} />
@@ -50,7 +56,7 @@ export const Shoes = ({ style }: { style?: React.CSSProperties }) => svg("0 0 12
   ))}
 </>);
 
-export const Bag = ({ style }: { style?: React.CSSProperties }) => svg("0 0 120 100", style, <>
+export const Bag = ({ satin: SATIN, style }: { satin: string; style?: React.CSSProperties }) => svg("0 0 120 100", style, <>
   <path d="M36 44C36 4 84 4 84 44" fill="none" stroke={SATIN} strokeWidth="8" strokeLinecap="round" />
   <path d="M18 40H102L110 88Q110 94 104 94H16Q10 94 10 88Z" fill={WHITE} />
   <path d="M18 40H102L104 54Q60 82 16 54Z" fill={SATIN} />
@@ -75,13 +81,13 @@ export const Ties = () => (
 );
 
 /** The outfits on the rail, one per moment, in turn. */
-const HANGER = <path d="M60 6C60-4 74-2 72 7C71 13 60 12 60 20L20 38H100L60 20" fill="none" stroke={SILVER} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />;
-export function Outfit({ index, colour, style }: { index: number; colour: string; style?: React.CSSProperties }) {
+const HANGER = <path d="M60 6C60-4 74-2 72 7C71 13 60 12 60 20L20 38H100L60 20" fill="none" stroke={STEEL} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />;
+export function Outfit({ index, colour, satin: SATIN, style }: { index: number; colour: string; satin: string; style?: React.CSSProperties }) {
   const clothes = [
     // A day dress.
-    <g key="dress"><path d="M34 32Q44 44 60 44Q76 44 86 32L94 40Q84 58 84 74H36Q36 58 26 40Z" fill={colour} /><path d="M36 74H84L106 144Q60 158 14 144Z" fill={colour} /><path d="M35 70H85V80H35Z" fill={PLUM} /><g fill={WHITE}>{[[40, 104], [62, 96], [84, 112], [54, 126], [76, 136], [32, 134]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" />)}</g></g>,
+    <g key="dress"><path d="M34 32Q44 44 60 44Q76 44 86 32L94 40Q84 58 84 74H36Q36 58 26 40Z" fill={colour} /><path d="M36 74H84L106 144Q60 158 14 144Z" fill={colour} /><path d="M35 70H85V80H35Z" fill={WHITE} /><g fill={WHITE}>{[[40, 104], [62, 96], [84, 112], [54, 126], [76, 136], [32, 134]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" />)}</g></g>,
     // A jacket and skirt to dance in.
-    <g key="jacket"><path d="M40 84H80L98 136H22Z" fill={PLUM} stroke={SATIN} strokeWidth="3" /><path d="M52 84L48 136M68 84L72 136" stroke={WHITE} strokeWidth="3" opacity="0.5" /><path d="M34 30L10 52L14 92H28L32 62V92H88V62L92 92H106L110 52L86 30L60 48Z" fill={SATIN} /><path d="M60 48V92" stroke={colour} strokeWidth="4" /><path d="M34 30L60 48L86 30L78 28L60 38L42 28Z" fill={colour} /></g>,
+    <g key="jacket"><path d="M40 84H80L98 136H22Z" fill={STEEL} stroke={SATIN} strokeWidth="3" /><path d="M52 84L48 136M68 84L72 136" stroke={WHITE} strokeWidth="3" opacity="0.5" /><path d="M34 30L10 52L14 92H28L32 62V92H88V62L92 92H106L110 52L86 30L60 48Z" fill={SATIN} /><path d="M60 48V92" stroke={colour} strokeWidth="4" /><path d="M34 30L60 48L86 30L78 28L60 38L42 28Z" fill={colour} /></g>,
     // The gown, for the cake.
     <g key="gown"><path d="M42 34Q50 46 60 42Q70 46 78 34L82 76H38Z" fill={colour} /><path d="M38 76H82Q116 108 114 150Q60 162 6 150Q4 108 38 76Z" fill={colour} /><path d="M46 82Q26 114 26 153M60 82V156M74 82Q94 114 94 153" stroke={SATIN} strokeWidth="5" fill="none" /><path d="M60 70C44 58 34 66 38 74C42 82 56 80 60 74C64 80 78 82 82 74C86 66 76 58 60 70Z" fill={WHITE} /></g>,
     // Something soft, for afterwards.

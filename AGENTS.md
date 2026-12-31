@@ -1053,27 +1053,34 @@ invitation, no signup funnel, no payments, no admin surface.
    player. Its demo's drawings are `scripts/demo-futebol.mjs`.
    `boneca` (birthdays, a girl's or a grown-up's pink party) is a toy box of our own
    (layout `toybox`, `src/components/invite/toybox/`; cover `bow`, the tap pulls it and the
-   front swings open; gallery `booth`): she is in the window, then in the hand mirror of the
-   tray inside, whose hollows also hold the age, the day and the place; the programme is a
+   front swings open; gallery `booth`): she is in the window, then closer in the hand mirror of the
+   tray inside, whose hollows also hold the age, the day and the hour; the programme is a
    wardrobe, the answer the box's tag, printed in white on the box in either theme
-   (`onBox()`). Never a brand's name, logo, lettering or doll. Its demo's drawings are
+   (`onBox()`). Everything pale is made from the main colour (`satin()`, `Template.tintedPage`), so a
+   blue box has no pink in it. Never a brand's name, logo, lettering or doll. Its demo's drawings are
    `scripts/demo-boneca.mjs`.
    `safari`, `nossa-capulana` and `disco-de-ouro` share `bold.ts`: `boldColour()` is their
    one colour for large areas (the main colour, dark enough for white, the same in both
    themes; `--bold` in `invite.css`) and `onBold()` the answer's card on it. `isWorld()`
    (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
-   add a new one there instead of growing chains of `layout === …`.
+   add a new one there instead of growing chains of `layout === …`. That goes for the shared
+   parts too, in these three and `boneca`: the calendar's day (`dayMark()`), the answer's card
+   (`RsvpProps`: tent, bow, record) and the message form (`invite.css`: note pad, envelope, cassette)
+   are each a thing from their world, never the plain outlined card. A line round a card is
+   `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
+   closer (`closeUp()`, only with a focus point), never the same picture twice.
    `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
    the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the
    savanna, a signpost says age and day, an animal waits at each moment, the answer is a
    tent. Its animals (`trail/animals.ts`) are also the demo's (`scripts/demo-safari.mjs`).
    `nossa-capulana` (weddings, a lobolo too, layout `cloth`, `src/components/invite/cloth/`;
    cover `wrap`, two cloths unfold; gallery `patchwork`): the prints (`cloth/prints.ts`) are
-   our own, never a maker's, and take the main colour as their ground; `ClothPanel`
+   our own, never a maker's, and take the main colour as their ground, one loud to every two woven
+   in their ground's own shades (`momentPrint()`); the couple are in diamonds with a woven border; `ClothPanel`
    replaces the drawn couple. The id `capulana` is another, retired template.
    `disco-de-ouro` (birthdays, from the teens up, layout `vinyl`,
    `src/components/invite/vinyl/`; cover `record`, the tap puts the needle down as the music
-   starts; gallery `sleeves`): the photo and a gold record framed with an engraved plate,
+   starts; gallery `sleeves`): the photo pressed in gold into a framed record with an engraved plate,
    the programme as sides A and B (B only from four moments). Never an artist's or a
    label's name. Its demo's drawings are `scripts/demo-disco.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by

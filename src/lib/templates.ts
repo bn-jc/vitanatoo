@@ -105,6 +105,8 @@ export interface Template {
    * gets readable colours without touching the live invitations on it.
    */
   openThemeColors?: Partial<Record<'light' | 'dark', Partial<Template['colors']>>>;
+  /** The page itself is a pale (or, in the dark, a deep) version of the main colour, and follows it when the owner picks another. */
+  tintedPage?: boolean;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
   fonts: {
@@ -1157,6 +1159,7 @@ export const TEMPLATES: Template[] = [
     // and finds the tray inside (layout 'toybox'). A doll of our own: never a
     // brand's name, lettering, logo or exact pink.
     id: 'boneca',
+    tintedPage: true,
     name: 'Boneca',
     about: 'Uma caixa de brinquedo com um laço para puxar, os acessórios lá dentro e a festa num guarda-roupa.',
     forType: 'birthday',
@@ -1199,7 +1202,7 @@ export const TEMPLATES: Template[] = [
         splashIntro: 'Edição única',
         splashButton: 'Puxar o laço',
         message: 'A caixa está aberta e só falta o melhor: as pessoas com quem mais gostamos de brincar, dançar e cantar os parabéns.',
-        programTitle: 'Um Look para Cada Momento',
+        programTitle: 'Peça a Peça',
         galleryTitle: 'A Sessão de Fotos',
         rsvpTitle: 'Vem brincar connosco?'
       },
@@ -1298,7 +1301,7 @@ export const TEMPLATES: Template[] = [
       splash: '#11132A'
     },
     fonts: { heading: 'Young Serif', body: 'Albert Sans' },
-    styles: { photoShape: 'heart', layout: 'cloth', borderStyle: 'none', specialEffect: 'none' },
+    styles: { photoShape: 'diamond', layout: 'cloth', borderStyle: 'none', specialEffect: 'none' },
     setup: { splashStyle: 'wrap', galleryLayout: 'patchwork', programStyle: 'list' },
     starter: {
       words: {

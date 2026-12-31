@@ -13,7 +13,7 @@ import { boldColour } from "@/components/invite/bold";
 import { Savanna } from "@/components/invite/trail/Safari";
 import { print } from "@/components/invite/cloth/prints";
 import { Disc } from "@/components/invite/vinyl/Disc";
-import { Bow, boxColour } from "@/components/invite/toybox/doll";
+import { Bow, boxColour, satin } from "@/components/invite/toybox/doll";
 import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
@@ -233,7 +233,7 @@ function Toybox({ t, names, date }: PartProps) {
       <div style={{ position: "absolute", inset: "-200px -300px", background: boxColour(c) }} />
       <div style={{ position: "relative", width: 104, height: 96, borderRadius: "52px 52px 0 0", background: c.bg, boxShadow: `0 0 0 4px ${WHITE}` }} />
       <div style={{ position: "absolute", left: -300, right: -300, top: "calc(50% + 14px)", height: 10, background: WHITE }} />
-      <Bow style={{ position: "relative", width: 78, marginTop: -20 }} />
+      <Bow fold={satin(c)} style={{ position: "relative", width: 78, marginTop: -20 }} />
       <span style={{ position: "relative", marginTop: -4, fontFamily: `'${t.fonts.heading}', serif`, fontSize: 26, lineHeight: 1.1 }}>{names}</span>
       <span className="sr-only">{date}</span>
     </div>

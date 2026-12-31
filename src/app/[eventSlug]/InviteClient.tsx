@@ -34,10 +34,10 @@ import VideoSection from "@/components/invite/VideoSection";
 import DemoTemplateCta from "@/components/invite/DemoTemplateCta";
 import ScrollNextButton from "@/components/invite/ScrollNextButton";
 import { onShirt, shirtColour } from "@/components/invite/pitch/football";
-import { boldColour } from "@/components/invite/bold";
+import { boldColour, lineColour } from "@/components/invite/bold";
 import ClothPanel from "@/components/invite/cloth/ClothPanel";
 import { edgeImage } from "@/components/invite/cloth/prints";
-import { boxColour } from "@/components/invite/toybox/doll";
+import { boxColour, satin } from "@/components/invite/toybox/doll";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
@@ -169,7 +169,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
     <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", layout === "toybox" && "invite-toybox", layout === "trail" && "invite-trail", layout === "cloth" && "invite-cloth", layout === "vinyl" && "invite-vinyl", isWorld(layout) && "invite-world", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || layout === "candles" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+      ...(layout === "thread" || layout === "candles" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c), "--line": lineColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c), "--satin": satin(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",

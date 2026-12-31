@@ -2,7 +2,7 @@
 import React from "react";
 import { GuestGreeting, type WelcomeHeaderProps } from "../WelcomeHeader";
 import { honoreeName, isHonoreeAge } from "@/lib/invitation-types";
-import { coverPhotoPosition } from "@/lib/cover-focus";
+import { closeUp, coverPhotoPosition } from "@/lib/cover-focus";
 import { fitName } from "../thread/thread";
 import { WHITE } from "../bold";
 import { Animal, EARTH, Giraffe, Plank, SUN, Savanna, WOOD } from "./Safari";
@@ -24,12 +24,12 @@ export default function TrailWelcome({ inv, c, f, guest, formatDate, onSeeDetail
         <div style={{ position: "relative", width: "min(70vw, 400px)", marginRight: "min(9vw, 40px)" }}>
           <div style={{ position: "relative", aspectRatio: "1", borderRadius: "50%", background: SUN, overflow: "hidden", boxShadow: `0 0 0 10px ${SUN}` }}>
           {!inv.splashImage && <Animal index={2} style={{ position: "absolute", inset: "14%", width: "72%" }} />}
-          {inv.splashImage && <img src={inv.splashImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }} />}
+          {inv.splashImage && <img src={inv.splashImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv), ...closeUp(inv) }} />}
           </div>
           <Giraffe style={{ position: "absolute", width: "39%", right: "-24%", bottom: "-31%" }} />
         </div>
         {/* The post, with its foot in the ground. */}
-        <div style={{ position: "relative", width: "min(80%, 330px)", marginTop: "-2.4rem", paddingBottom: "2.6rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+        <div style={{ position: "relative", width: "min(80%, 330px)", marginTop: "-1.4rem", paddingBottom: "2.6rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
           <span aria-hidden="true" style={{ position: "absolute", left: "calc(50% - 9px)", top: "-0.7rem", bottom: 0, width: 18, background: WOOD, boxShadow: "inset -6px 0 0 rgba(0,0,0,0.2)" }} />
           {age !== null && <Plank left style={{ width: "72%", fontSize: "1.45rem" }}>{age} {age === 1 ? "ano" : "anos"}</Plank>}
           {day && <Plank style={{ width: "88%", alignSelf: "flex-end" }}>{day}</Plank>}

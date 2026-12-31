@@ -24,12 +24,17 @@ const uri = ([w, h, body]: [number, number, string], ground: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${ground}"/>${body}</svg>`)}")`;
 
 export const PRINTS = TILES.length;
+/** A print woven in its ground's own shades, for where the loud ones need a rest. */
+const quietly = ([w, h, body]: [number, number, string]): [number, number, string] => [w, h, body.replaceAll(SAFFRON, "rgba(255,255,255,0.16)").replaceAll(CREAM, "rgba(255,255,255,0.22)").replaceAll(BRICK, "rgba(0,0,0,0.2)")];
 /** Print `i` as a CSS background, `size` px wide per tile (its own size by default). */
-export function print(i: number, ground: string, size?: number) {
-  const tile = TILES[i % TILES.length];
+export function print(i: number, ground: string, size?: number, quiet = false) {
+  const own = TILES[i % TILES.length];
+  const tile = quiet ? quietly(own) : own;
   const w = size ?? tile[0];
   return { backgroundColor: ground, backgroundImage: uri(tile, ground), backgroundSize: `${w}px ${(w * tile[1]) / tile[0]}px` };
 }
+/** The print of the day's moment `i`: one loud, then two quiet, on the cloth's two grounds in turn. */
+export const momentPrint = (i: number, ground: string, size: number) => print(i + 1, i % 2 ? BRICK : ground, size, i % 3 !== 0);
 export const edgeImage = (ground: string) => uri(EDGE, ground);
 /** The same print as an SVG pattern, for a drawing. */
 export function printPattern(id: string, i: number, ground: string, scale = 1) {

@@ -11,7 +11,7 @@ import BowCover from "../splash/BowCover";
 import BoothGallery from "./BoothGallery";
 import BoxWelcome from "./BoxWelcome";
 import WardrobeProgramme from "./WardrobeProgramme";
-import { WHITE, boxColour, onBox } from "./doll";
+import { WHITE, boxColour, onBox, satin } from "./doll";
 
 const inv = DEMO_INVITATIONS["demo-boneca"];
 const tmpl = getTemplate("boneca");
@@ -54,19 +54,20 @@ describe("the Boneca template", () => {
   });
 
   it("says nothing it doesn't know, without a photo, an age, a date or a place", () => {
-    const { container } = welcome({ splashImage: "", honoreeAge: null, eventDate: "", location: "" });
+    const { container } = welcome({ splashImage: "", honoreeAge: null, eventDate: "", location: "", programItems: [] });
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toBe("KiaraÉ dia de festa!");
+    expect(container.textContent).toBe("KiaraKÉ dia de festa!");
     cleanup();
     cover({ splashImage: "", honoreeAge: null });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Kiara$/);
   });
 
-  it("puts the age, the day and the place in the tray", () => {
+  it("puts the age, the day and the hour in the tray, and leaves the place to its own button", () => {
     const { container } = welcome({});
     expect(container).toHaveTextContent("7anos");
     expect(container).toHaveTextContent("21de agosto");
-    expect(container).toHaveTextContent("Sommerschield, Maputo");
+    expect(container).toHaveTextContent("a partir das15:00");
+    expect(container).not.toHaveTextContent("Sommerschield");
   });
 
   it("hangs an outfit for every moment, however many", () => {
@@ -74,6 +75,13 @@ describe("the Boneca template", () => {
     render(<WardrobeProgramme items={items} c={c} f={f} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
     expect(screen.getAllByTestId("outfit")).toHaveLength(6);
+  });
+
+  it("is all of the colour chosen: a blue box has no pink left in it", () => {
+    const blue = resolveInviteColors({ ...inv, customColors: { primary: "#1546B0" } }, tmpl, "light");
+    for (const pale of [satin(blue), blue.bg]) expect(parseInt(pale.slice(5, 7), 16)).toBeGreaterThan(parseInt(pale.slice(1, 3), 16));
+    expect(resolveInviteColors(inv, tmpl, "light").bg).toBe(tmpl.colors.bg);
+    expect(resolveInviteColors({ ...inv, customColors: { primary: "#1546B0", bg: "#FFFFFF" } }, tmpl, "light").bg).toBe("#FFFFFF");
   });
 
   it("reads the photo strips across, and gives one photo one strip", () => {

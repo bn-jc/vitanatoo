@@ -2,8 +2,8 @@
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
-import { boldColour } from "../bold";
-import { print } from "./prints";
+import { boldColour, lineColour } from "../bold";
+import { momentPrint } from "./prints";
 
 /** The day as a pile of folded capulanas, a print for each moment. */
 export default function ClothProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
@@ -14,9 +14,9 @@ export default function ClothProgramme({ items, c, f }: { items: ProgramItem[]; 
       {items.map((item, i) => {
         const href = momentMapUrl(item);
         return (
-          <li key={item.id} style={{ display: "flex", alignItems: "stretch", overflow: "hidden", minHeight: "10rem", borderRadius: "2.4rem 0.4rem 0.4rem 2.4rem", background: c.card, boxShadow: `inset 0 0 0 3px ${ground}` }}>
+          <li key={item.id} style={{ display: "flex", alignItems: "stretch", overflow: "hidden", minHeight: "10rem", borderRadius: "2.4rem 0.4rem 0.4rem 2.4rem", background: c.card, boxShadow: `inset 0 0 0 3px ${lineColour(c)}` }}>
             {/* The fold. */}
-            <span data-testid="print" aria-hidden="true" style={{ flexShrink: 0, width: "min(31vw, 180px)", ...print(i + 1, ground, 78), boxShadow: "inset 14px 0 14px -8px rgba(0,0,0,0.35), inset -5px 0 0 rgba(0,0,0,0.18)" }} />
+            <span data-testid="print" aria-hidden="true" style={{ flexShrink: 0, width: "min(31vw, 180px)", ...momentPrint(i, ground, 78), boxShadow: "inset 14px 0 14px -8px rgba(0,0,0,0.3)" }} />
             <div style={{ minWidth: 0, flex: 1, padding: "1.2rem 1rem 0.9rem 1.2rem", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start", textAlign: "left" }}>
               {item.time && <p style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(2.3rem, 10.6vw, 3.4rem)", lineHeight: 1, letterSpacing: "-0.02em", color: c.primary }}>{item.time}</p>}
               <h3 style={{ margin: "0.4rem 0 0", fontSize: "1.2rem", fontWeight: 700, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere" }}>{item.title}</h3>
