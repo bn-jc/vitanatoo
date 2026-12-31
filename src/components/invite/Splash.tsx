@@ -12,6 +12,14 @@ import GatefoldCover from "./splash/GatefoldCover";
 import HeroCover from "./splash/HeroCover";
 import SealCover from "./splash/SealCover";
 import RegalCover from "./splash/RegalCover";
+import KnotCover from "./splash/KnotCover";
+import CandleCover from "./splash/CandleCover";
+import SlashCover from "./splash/SlashCover";
+import BinocularsCover from "./splash/BinocularsCover";
+import RecordCover from "./splash/RecordCover";
+import WrapCover from "./splash/WrapCover";
+import BowCover from "./splash/BowCover";
+import PenaltyCover from "./splash/PenaltyCover";
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import type { CoverProps, EnvelopeState } from "./splash/shared";
 
@@ -73,6 +81,17 @@ export default function Splash({
     formatDate
   };
 
+  // Each made for one kind of event: two names to tie, one age to blow out.
+  const knot = inv.splashStyle === "knot" && !isBirthday(inv);
+  const candle = inv.splashStyle === "candle" && isBirthday(inv);
+  const slash = inv.splashStyle === "slash" && isBirthday(inv);
+  const penalty = inv.splashStyle === "penalty" && isBirthday(inv);
+  const bow = inv.splashStyle === "bow" && isBirthday(inv);
+  const binoculars = inv.splashStyle === "binoculars" && isBirthday(inv);
+  const record = inv.splashStyle === "record" && isBirthday(inv);
+  const wrap = inv.splashStyle === "wrap" && !isBirthday(inv);
+  const gesturing = envelopeState !== "closed";
+
   return (
     <div
       style={{
@@ -99,10 +118,10 @@ export default function Splash({
     >
       {/* A phone on its side is too short for some covers: let the splash
           scroll then, so the open button can always be reached. */}
-      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } } .invite-splash:has([data-testid=\"seal-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
+      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } } .invite-splash:has([data-testid=\"seal-cover\"], [data-testid=\"knot-cover\"], [data-testid=\"candle-cover\"], [data-testid=\"slash-cover\"], [data-testid=\"penalty-cover\"], [data-testid=\"bow-cover\"], [data-testid=\"binoculars-cover\"], [data-testid=\"record-cover\"], [data-testid=\"wrap-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
       {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
       {/* Fixed, not absolute: it stays put behind the cover when the splash scrolls (see above). */}
-      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && inv.splashStyle !== "regal" && (
+      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && inv.splashStyle !== "regal" && !knot && !candle && !slash && !penalty && !bow && !binoculars && !record && !wrap && (
         inv.splashImage ? (
           <>
             <img
@@ -144,14 +163,30 @@ export default function Splash({
         )
       )}
 
-      {decoration === "flowers" && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+      {decoration === "flowers" && !candle && !slash && !penalty && !bow && !binoculars && !record && !wrap && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         <FloralCorners primary={c.primary} theme={theme} />
       )}
-      {decoration === "balloons" && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+      {decoration === "balloons" && !candle && !slash && !penalty && !bow && !binoculars && !record && !wrap && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         <FloatingBalloons primary={c.primary} secondary={c.secondary} />
       )}
       {/* Each cover style draws itself; see ./splash. */}
-      {inv.splashStyle === "seal" ? (
+      {knot ? (
+        <KnotCover {...cover} tying={gesturing} />
+      ) : candle ? (
+        <CandleCover {...cover} blowing={gesturing} />
+      ) : slash ? (
+        <SlashCover {...cover} cutting={gesturing} />
+      ) : penalty ? (
+        <PenaltyCover {...cover} shooting={gesturing} />
+      ) : bow ? (
+        <BowCover {...cover} untying={gesturing} />
+      ) : binoculars ? (
+        <BinocularsCover {...cover} focusing={gesturing} />
+      ) : record ? (
+        <RecordCover {...cover} playing={gesturing} />
+      ) : wrap ? (
+        <WrapCover {...cover} unfolding={gesturing} />
+      ) : inv.splashStyle === "seal" ? (
         <SealCover {...cover} />
       ) : inv.splashStyle === "regal" ? (
         <RegalCover {...cover} />

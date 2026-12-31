@@ -5,7 +5,7 @@ import { birthdayInvitationDefaults } from "@/lib/invitation-types";
 import { newInvitationDefaults } from "@/lib/invitations";
 import { templateStart } from "@/lib/template-setup";
 import { templatesFor } from "@/lib/templates";
-import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
+import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, despiteReloads, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
 
 // A real invitation the e2e owner creates, its guest pages in every layout
 // and with every extra, its photos' crops, and every dashboard page. The
@@ -286,49 +286,53 @@ test.describe("owner's invitation", () => {
     const page = await photoSettings(browser, 360, "sections#couple");
     for (const [width, height] of [[360, 676], [320, 568]]) {
       await page.setViewportSize({ width, height });
-      await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
-      const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
-      await expect(dialog).toBeVisible();
-      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
-      for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
-        await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
-      }
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: `test-results/crop-${width}.png` });
-      const photo = dialog.getByRole("group").locator("img");
-      const left = () => photo.evaluate((el) => parseFloat(el.style.left));
-      expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
-      // Dragged far to the right, it stops at its own edge.
-      const box = (await dialog.getByRole("group").boundingBox())!;
-      await page.mouse.move(box.x + 30, box.y + 30);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
-      await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
-      await page.mouse.up();
-      expect(Math.abs(await left())).toBeLessThan(1);
-      await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
-      await expect(dialog).toHaveCount(0);
+      await despiteReloads(page, async () => {
+        await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
+        const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
+        for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
+          await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
+        }
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `test-results/crop-${width}.png` });
+        const photo = dialog.getByRole("group").locator("img");
+        const left = () => photo.evaluate((el) => parseFloat(el.style.left));
+        expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
+        // Dragged far to the right, it stops at its own edge.
+        const box = (await dialog.getByRole("group").boundingBox())!;
+        await page.mouse.move(box.x + 30, box.y + 30);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
+        await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
+        await page.mouse.up();
+        expect(Math.abs(await left())).toBeLessThan(1);
+        await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
+        await expect(dialog).toHaveCount(0);
+      });
     }
     await page.context().close();
   });
 
   test("a cover photo is framed on its faces, and dragging moves it", async ({ browser }) => {
     const page = await photoSettings(browser, 360, "media#cover");
-    await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
-    const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
-    await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
-    const position = () => phone.getAttribute("aria-valuetext");
-    const framed = await position();
-    expect(framed).not.toBe("50% da esquerda, 25% do topo");
-    await phone.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: "test-results/focus-360.png" });
-    const box = (await phone.boundingBox())!;
-    await page.mouse.move(box.x + 30, box.y + 60);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
-    await page.mouse.up();
-    expect(await position()).not.toBe(framed);
+    await despiteReloads(page, async () => {
+      await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
+      const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
+      await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
+      const position = () => phone.getAttribute("aria-valuetext");
+      const framed = await position();
+      expect(framed).not.toBe("50% da esquerda, 25% do topo");
+      await phone.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: "test-results/focus-360.png" });
+      const box = (await phone.boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
+      await page.mouse.up();
+      expect(await position()).not.toBe(framed);
+    });
     await expectNoOverflow(page);
     await page.context().close();
   });

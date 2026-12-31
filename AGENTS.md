@@ -936,7 +936,8 @@ invitation, no signup funnel, no payments, no admin surface.
    templates always have white (the clean cover's button, the timeline's last
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
-   `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
+   `portas-do-jardim`, `album`, `vitana-casamentos`, `nossa-capulana`, and `livro-de-historias`,
+   `vitana-aniversarios`, `otaku`, `futebol`, `boneca`, `safari` and `disco-de-ouro` for birthdays) also
    choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
@@ -1013,6 +1014,90 @@ invitation, no signup funnel, no payments, no admin surface.
    in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
    are Bodoni Moda (bundled in `public/fonts` for the card images too) and
    Archivo. It ignores `programAlignment`.
+   **Vitana's own two** wear the brand's colours (crimson `#CA1640`, white, ink;
+   `#F5708F` in the dark), each with a layout and a cover of its own, one idea
+   from start to end. `vitana-casamentos` is one thread ("dar o nó", layout
+   `thread`, `src/components/invite/thread/`): the guest ties it into a heart
+   (cover `knot`), it runs from the screen's edge through the programme's knots,
+   photos hang from it (gallery `string`) and it ends as the outline of the
+   answer's card, whose loose heart is tied when the guest confirms. The heart is
+   only for those two places; no thread under titles, no shadows, and its calendar
+   uses the template's own two fonts. `vitana-aniversarios` is the cake (layout `candles`,
+   `src/components/invite/candles/`): the age as number candles the guest blows out
+   (cover `candle`; three plain candles without an age), icing dripping down the
+   page, the programme as its tiers, the photos on plates (gallery `plates`). The cake keeps its colours in the
+   dark (`iceColour()`, `creamColour()`). Blown out on the cover, the candles stay out
+   (`AgeCandles out`); only the programme's cake is lit. Icing and lit candles are for the cover, the
+   welcome, the cake and the calendar's day, nowhere else: the answer is a slice kept for the guest
+   (`CakeSlice`, a flag in it on a yes), the form a card with a doily's edge. Its confetti is sprinkles
+   let go once (`CakeSprinkles`). Both start without the answer's countdown: the
+   calendar already counts the days. `layoutFor()` keeps each layout to its kind
+   of event, as `Splash` does the covers. Both covers finish their gesture before
+   fading (`GESTURE_MS`, `useSplashOpening()`), and in all eight of these templates the page already
+   stands behind the cover as it fades, never an empty screen between (`shown`, `InviteClient`; older
+   layouts keep their own arrival), and large areas of the main colour
+   under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is
+   another, retired template.
+   `otaku` (birthdays) is a manga of the guest of honour's own (layout `panels`,
+   `src/components/invite/panels/`; cover `slash`, a volume the tap cuts in two;
+   gallery `panels`): ink frames cut at a slant, speed lines, one spot colour
+   (`accent`, the yellow, kept whatever main colour is chosen), nothing rounded
+   but the speech bubbles (the hosts' words, and each mural message). It opens on a
+   close-up of the cover photo, never the cover again. Its fonts are Dela Gothic One (bundled for the card
+   images too) and M PLUS 1. Never a series' characters or logos, nor Japanese
+   lettering as decoration; say "mangá" (a "manga" is a mango or a sleeve). Its
+   demo's drawings are `scripts/demo-otaku.mjs`.
+   `futebol` (birthdays, a child's or a grown-up's) is a match (layout `pitch`,
+   `src/components/invite/pitch/`; cover `penalty`, the tap scores and "GOLO!"
+   fills the screen; gallery `stickers`): the name and age on the back of a shirt
+   on the centre circle, the programme on the tactics board. The main colour is the
+   team's: `resolveInviteColors()` keeps it as picked in `team` (only a template
+   with `colors.team` gets it) for filled areas, with lettering from `onShirt()`,
+   while `primary` is still corrected for text. The answer's card is grass too, in
+   chalk white (`onGrass()`). Never a club's name, crest or
+   player. Its demo's drawings are `scripts/demo-futebol.mjs`.
+   `boneca` (birthdays, a girl's or a grown-up's pink party) is a toy box of our own
+   (layout `toybox`, `src/components/invite/toybox/`; cover `bow`, the tap pulls it and the
+   front swings open; gallery `booth`): she is in the window, then closer in the hand mirror of the
+   tray inside, whose hollows also hold the age, the day and the hour; the programme is a
+   wardrobe, the answer the box's tag, printed in white on the box in either theme
+   (`onBox()`). Everything pale is made from the main colour (`satin()`, `Template.tintedPage`), so a
+   blue box has no pink in it. Never a brand's name, logo, lettering or doll. Its demo's drawings are
+   `scripts/demo-boneca.mjs`.
+   `safari`, `nossa-capulana` and `disco-de-ouro` share `bold.ts`: `boldColour()` is their
+   one colour for large areas (the main colour, dark enough for white, the same in both
+   themes; `--bold` in `invite.css`) and `onBold()` the answer's card on it. `isWorld()`
+   (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
+   add a new one there instead of growing chains of `layout === …`. That goes for the shared
+   parts too, in all eight of these templates: the calendar's day (`dayMark()`), the answer's card
+   (its title answers back once the guest did, `ANSWERED` in `RsvpSection`; `RsvpProps`: slice, tent, bow, record, a goal the ball goes into on a yes, `otaku`'s big scene in ink) and
+   the message form (`invite.css`: note pad, envelope, cassette, clipboard, a card with a doily's edge, one pegged to the thread, which ends in a knot under the last message)
+   are each a thing from their world, never the plain outlined card. A line round a card is
+   `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
+   closer (`closeUp()`, only with a focus point), never the same picture twice.
+   **They belong here**: every template says Mozambique and Africa in what it draws and in its
+   demo, as part of its idea and never as a flag or a stereotype: capulana skirts, a palm basket
+   and a grandmother's rag doll in `boneca`, embondeiros and our own parks in `safari`, tufo and
+   Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`,
+   missangas on the thread in `vitana-casamentos` (at each moment, on the day, beside each message), a
+   capulana's border round the cake's tiers in `vitana-aniversarios`, its print as the screentone in
+   `otaku` (and a chapa and the last badjia in the demo), the supporters at the rail with their
+   capulanas in the team's colour in `futebol` (`Supporters.tsx`) (and a xingufo, the ball made of rags). Real places and customs
+   have to be right. A `starter` only gets what's true for anyone.
+   `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
+   the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the
+   savanna, a signpost says age and day, an animal waits at each moment, the answer is a
+   tent. Its animals (`trail/animals.ts`) are also the demo's (`scripts/demo-safari.mjs`).
+   `nossa-capulana` (weddings, a lobolo too, layout `cloth`, `src/components/invite/cloth/`;
+   cover `wrap`, two cloths unfold; gallery `patchwork`): the prints (`cloth/prints.ts`) are
+   our own, never a maker's, and take the main colour as their ground, one loud to every two woven
+   in their ground's own shades (`momentPrint()`); the couple are in diamonds with a woven border; `ClothPanel`
+   replaces the drawn couple. The id `capulana` is another, retired template.
+   `disco-de-ouro` (birthdays, from the teens up, layout `vinyl`,
+   `src/components/invite/vinyl/`; cover `record`, the tap puts the needle down as the music
+   starts; gallery `sleeves`): the photo pressed in gold into a framed record with an engraved plate,
+   the programme as sides A and B (B only from four moments). Never an artist's or a
+   label's name. Its demo's drawings are `scripts/demo-disco.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

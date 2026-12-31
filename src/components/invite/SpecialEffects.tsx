@@ -4,7 +4,7 @@ import { useIsClient } from "@/hooks/useIsClient";
 /** "balloons" is drawn by RisingBalloons (behind the content, let go on opening); this draws petals and confetti. */
 export type SpecialEffect = "petals" | "confetti" | "balloons" | "none";
 
-interface Particle {
+export interface Particle {
   id: number;
   x: number;
   y: number;
@@ -38,7 +38,7 @@ export function edgePosition(p: Pick<Particle, "id" | "x" | "size">): React.CSSP
   return p.id % 2 ? { right: offset } : { left: offset };
 }
 
-function makeParticles(type: 'petals' | 'confetti'): Particle[] {
+export function makeParticles(type: 'petals' | 'confetti'): Particle[] {
   const random = seededRandom(type === 'petals' ? 1 : 2);
   const count = PARTICLE_COUNTS[type] || 20;
   return Array.from({ length: count }).map((_, i) => ({

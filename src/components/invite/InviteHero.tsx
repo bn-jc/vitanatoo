@@ -4,6 +4,7 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import { isWorld } from "@/lib/layouts";
 import { useInviteLayout } from "./InviteLayoutContext";
 import MagazineHero from "./magazine/MagazineHero";
 import { resolveLayout } from "@/lib/layouts";
@@ -53,6 +54,11 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
       <BirthdayAge age={inv.honoreeAge} f={f} c={c} />
     </div>
   );
+}
+
+/** What the hosts say: the guest's own message, the invitation's, or the usual words. */
+export function heroMessage(inv: Invitation, guest: Guest | null | undefined, c: InviteColors) {
+  return renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
 }
 
 interface InviteHeroProps {
@@ -122,7 +128,10 @@ export default function InviteHero({
   };
 
   const birthday = isBirthday(inv);
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
+  // In the panels layout the person says it themselves, on the opening page (PanelsWelcome).
+  const saidAlready = layout === "panels";
   // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
@@ -148,6 +157,9 @@ export default function InviteHero({
     </div>
   );
 
+  // The cloth layout has just said their names, right above: under the photos only when there's more to say.
+  const namedAbove = layout === "cloth" && ![inv.groomName, inv.brideName].some((n) => n.trim().includes(" "));
+
   /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
   const couplePhotos = (
     <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
@@ -165,7 +177,7 @@ export default function InviteHero({
             {personPhoto(inv.groomImage, inv.groomFocus, inv.groomName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.groomName}
           </div>
@@ -190,7 +202,7 @@ export default function InviteHero({
             {personPhoto(inv.brideImage, inv.brideFocus, inv.brideName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.brideName}
           </div>
@@ -201,7 +213,7 @@ export default function InviteHero({
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
     ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
-  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+  const message = heroMessage(inv, guest, c);
   const hosts = birthday ? inv.hostsLine?.trim() : "";
 
   if (magazine) {
@@ -267,13 +279,13 @@ export default function InviteHero({
             </a>
           )}
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
-          <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
-            &ldquo;
-            {message}
-            &rdquo;
-          </p>
+          {!saidAlready && (
+            <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
+              &ldquo;{message}&rdquo;
+            </p>
+          )}
           {hosts && (
-            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>
+            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line", ...(isWorld(layout) ? { fontFamily: `'${f.body}', sans-serif`, fontWeight: 700, textWrap: "balance" } : {}) }}>
               {/* Written on several lines, the names start on their own, under "Com carinho,". */}
               Com carinho,{hosts.includes("\n") ? "\n" : " "}{hosts}
             </p>

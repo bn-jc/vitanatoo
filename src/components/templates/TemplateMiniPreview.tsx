@@ -6,6 +6,15 @@ import type { InviteLayout } from "@/lib/layouts";
 import { patternBackground } from "@/lib/templatePatterns";
 import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
+import { TiedThread } from "@/components/invite/thread/thread";
+import { Burst, INK, SpeedLines, spotColour } from "@/components/invite/panels/manga";
+import { Shirt, WHITE, grass, shirtColour } from "@/components/invite/pitch/football";
+import { boldColour } from "@/components/invite/bold";
+import { Savanna } from "@/components/invite/trail/Safari";
+import { print } from "@/components/invite/cloth/prints";
+import { Disc } from "@/components/invite/vinyl/Disc";
+import { Bow, boxColour, satin } from "@/components/invite/toybox/doll";
+import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
   template: Template;
@@ -28,7 +37,7 @@ const H = 190;
 
 /**
  * A miniature of a template's opening screen — its layout (classic,
- * editorial or card, see src/lib/layouts.ts), colors, fonts, photo shape
+ * editorial, card…, see src/lib/layouts.ts), colors, fonts, photo shape
  * background pattern, corner flowers and opening doors — for template pickers and demo cards. Fills its
  * parent; plain markup with no hooks, so it renders on the server too.
  */
@@ -64,6 +73,12 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "magazine" && <Magazine t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
+        {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
+        {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
+        {l === "panels" && <Panels t={t} names={names} date={date} title={title} />}
+        {(l === "trail" || l === "cloth" || l === "vinyl") && <Bold t={t} names={names} date={date} title={title} />}
+        {l === "toybox" && <Toybox t={t} names={names} date={date} title={title} />}
+        {l === "pitch" && <Pitch t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
       {t.setup?.splashStyle === "gatefold" && <OpenDoors t={t} />}
@@ -145,6 +160,96 @@ function Magazine({ t, names, date, title }: PartProps) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 9, paddingTop: 6, borderTop: "1px solid rgba(255,255,255,0.65)", fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 8.5, fontWeight: 600 }}>
         <span>{date}</span><span>{title}</span>
       </div>
+    </div>
+  );
+}
+
+/** The names either side of the thread, tied into a heart between them. */
+function Thread({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const [first, second] = names.split(" & ");
+  const name: React.CSSProperties = { fontFamily: `'${t.fonts.heading}', serif`, color: c.text, fontSize: 36, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.03em" };
+  return (
+    <div style={{ width: "100%", padding: "0 18px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      <div style={name}>{first}</div>
+      <TiedThread color={c.primary} strokeWidth={5} ends filled style={{ width: 82, margin: "3px auto 6px" }} />
+      {second && <div style={{ ...name, textAlign: "right" }}>{second}</div>}
+      <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 10, textAlign: "center", marginTop: 12 }}>{date}</div>
+    </div>
+  );
+}
+
+/** The name on icing dripping from the top, over the candles. */
+function Candles({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center" }}>
+      <div style={{ position: "relative", alignSelf: "stretch", margin: "0 -300px", padding: "26px 0 8px", background: c.primary, color: "#fff", boxShadow: `0 -200px 0 200px ${c.primary}`, clipPath: "inset(-400px 0 -44px)" }}>
+        <div style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 34, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.04em" }}>{names}</div>
+        <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 10, marginTop: 7 }}>{date}</div>
+        <Drip colour={c.primary} style={{ position: "absolute", top: "100%", left: 0, right: 0, height: 22, backgroundSize: "90px 22px" }} />
+      </div>
+      <AgeCandles fill={c.primary} stripe={c.accent ?? c.card} still style={{ height: 74 }} />
+    </div>
+  );
+}
+
+function Panels({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center" }}>
+      <div style={{ alignSelf: "stretch", margin: "0 -300px", padding: "24px 0 30px", background: spotColour(c), color: INK, boxShadow: `0 -200px 0 200px ${spotColour(c)}`, clipPath: "polygon(0 -400px, 100% -400px, 100% calc(100% - 26px), 0 100%)" }}>
+        <div style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 32, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{names}</div>
+        <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 10, fontWeight: 700, marginTop: 5 }}>{date}</div>
+      </div>
+      <div style={{ position: "relative", flex: 1, alignSelf: "stretch", margin: "0 -40px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <SpeedLines colour={c.text} />
+        <Burst fill={spotColour(c)} line={INK} size="76px" style={{ color: INK }}><span style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 24, lineHeight: 1 }}>!!</span></Burst>
+      </div>
+    </div>
+  );
+}
+
+/** Safari, Capulana and Disco de Ouro: their first screen's one picture, with the name on it. */
+function Bold({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const bold = boldColour(c);
+  const name = <span style={{ position: "relative", padding: "0 6px", fontFamily: `'${t.fonts.heading}', serif`, fontSize: 22, lineHeight: 1.1 }}>{names}</span>;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: WHITE, textAlign: "center" }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", ...(t.styles.layout === "cloth" ? print(1, bold, 42) : { background: bold }) }}>{t.styles.layout === "trail" && <div style={{ position: "absolute", inset: 200 }}><Savanna c={c} /></div>}</div>
+      {t.styles.layout === "trail" && <>{name}<div style={{ position: "relative", width: 104, height: 104, borderRadius: "50%", background: c.accent }} /></>}
+      {t.styles.layout === "vinyl" && <>{name}<Disc labelColour={c.text} style={{ width: 124 }} /></>}
+      {t.styles.layout === "cloth" && <div style={{ position: "relative", padding: "16px 12px", background: bold, border: `4px solid ${c.accent}` }}>{name}</div>}
+      <span className="sr-only">{date}</span>
+    </div>
+  );
+}
+
+function Toybox({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: WHITE }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", background: boxColour(c) }} />
+      <div style={{ position: "relative", width: 104, height: 96, borderRadius: "52px 52px 0 0", background: c.bg, boxShadow: `0 0 0 4px ${WHITE}` }} />
+      <div style={{ position: "absolute", left: -300, right: -300, top: "calc(50% + 14px)", height: 10, background: WHITE }} />
+      <Bow fold={satin(c)} style={{ position: "relative", width: 78, marginTop: -20 }} />
+      <span style={{ position: "relative", marginTop: -4, fontFamily: `'${t.fonts.heading}', serif`, fontSize: 26, lineHeight: 1.1 }}>{names}</span>
+      <span className="sr-only">{date}</span>
+    </div>
+  );
+}
+
+function Pitch({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const line = `3px solid ${WHITE}`;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, color: WHITE }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", ...grass(26) }} />
+      <div style={{ position: "absolute", left: -300, right: -300, top: "50%", borderTop: line }} />
+      <div style={{ position: "absolute", left: "50%", top: "50%", width: 172, height: 172, transform: "translate(-50%, -50%)", boxSizing: "border-box", border: line, borderRadius: "50%" }} />
+      <Shirt name={names} number={null} colour={shirtColour(c)} font={t.fonts.heading} style={{ width: 128 }} />
+      <span className="sr-only">{date}</span>
     </div>
   );
 }

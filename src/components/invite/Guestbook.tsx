@@ -219,6 +219,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
       )}
 
       <form
+        className="guestbook-form"
         onSubmit={handleSubmit}
         style={{
           background: c.card,
@@ -323,7 +324,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               title={`Inserir ${emoji}`}
               aria-label={`Inserir ${emoji}`}
             >
-              {emoji}
+              <span>{emoji}</span>
             </button>
           ))}
         </div>
@@ -455,6 +456,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           {pageMsgs.map(m => (
             <motion.div
               key={m.id}
+              className="guestbook-card"
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}

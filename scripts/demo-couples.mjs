@@ -8,6 +8,7 @@
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
+import { printPattern } from "../src/components/invite/cloth/prints.ts";
 
 const OUT = "public/demo-art/casais";
 
@@ -18,6 +19,10 @@ const COUPLES = {
   portas: { skin: "#8A5A3C", skin2: "#7A4B31", hair: "#1E1512", suit: "#8A9A86", lapel: "#74856F", tie: "#2F4F6B", dress: "#FFFFFF", trim: "#CFE0CF", veil: null, updo: "afro", beard: true, flowers: ["#F7C9CF", "#FFFFFF", "#E88F9B"], leaf: "#4F7F4C" },
   album: { skin: "#75452C", skin2: "#8B5639", hair: "#1B1311", suit: "#8FA3B8", lapel: "#7A8FA6", tie: "#F2E6D2", dress: "#FFF8F0", trim: "#E7CDB4", veil: "#FFF8F0", updo: "long", beard: false, flowers: ["#F0A07C", "#FBE3C8", "#E9765B"], leaf: "#6E8F78" },
   revista: { skin: "#603722", skin2: "#75452C", hair: "#140D0B", suit: "#6E1F2C", lapel: "#571722", tie: "#1C1214", dress: "#FBF3EC", trim: "#E3C9BC", veil: null, updo: "short", beard: false, flowers: ["#A62B3B", "#E9B9A9", "#F6E4D8"], leaf: "#5D6A4B" },
+  // Vitana's own templates: the brand's crimson, blush and white.
+  vitana: { skin: "#6E422B", skin2: "#84522F", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#FFFFFF", trim: "#F3C3CF", veil: null, updo: "bun", beard: true, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
+  capulana: { skin: "#6A3D27", skin2: "#7A4A2E", hair: "#17100E", suit: "#27318B", lapel: "#1B2266", tie: "#F4A91F", dress: "#F4A91F", trim: "#C93A1C", veil: null, updo: "crown", beard: true, flowers: ["#C93A1C", "#FFF6E3", "#F4A91F"], leaf: "#5B7A3E" },
+  festa: { skin: "#6E422B", skin2: "#75452C", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#CA1640", trim: "#FBE3E9", veil: null, updo: "afro", beard: false, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
 };
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -31,6 +36,10 @@ const gradient = (stops, vertical = true) => {
   const id = `g${ids++}`;
   return [`<linearGradient id="${id}" x1="0" y1="0" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>`, `url(#${id})`];
 };
+/** A capulana to dress in, in other inks: its pattern and its fill. */
+const inked = (i, ground, scale, inks) => { const id = `c${ids++}`; return [printPattern(id, i, ground, scale, inks), `url(#${id})`]; };
+/** Quiet enough for a caption over it. */
+const DEEP = ["#8F1130", "#E8637F", "#8F1130"];
 const sky = (w, h, ...stops) => { const [def, url] = gradient(stops); return `${def}<rect width="${w}" height="${h}" fill="${url}"/>`; };
 const glow = (x, y, r, color, o = 0.6) => { const id = `r${ids++}`; return `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${o}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`; };
 
@@ -73,7 +82,7 @@ const backOfHead = (skin, hair) => `<path d="M-42 80V180H42V80Z" fill="${skin}"/
 
 function bride(c, { back, tilt = 0, full, flowers = true } = {}) {
   const [behind, cap] = HAIR[c.updo];
-  const [dressDef, dress] = gradient([c.dress, c.dress, c.trim]);
+  const [dressDef, dress] = c.cloth ? inked(c.cloth, c.dress, 0.8, c.inks ?? [c.flowers[1], "#FFFFFF", "#8F1130"]) : gradient([c.dress, c.dress, c.trim]);
   const veil = c.veil ? `<path d="M-70-130C-190 60-230 ${full ? 700 : 400}-${full ? 330 : 250} ${full ? 1150 : 700}H${full ? 330 : 250}C230 ${full ? 700 : 400} 190 60 70-130Z" fill="${c.veil}" opacity="${back ? 0.62 : 0.42}"/>` : "";
   const skirt = full ? `<path d="M-84 440C-150 640-260 960-300 1180Q0 1230 300 1180C260 960 150 640 84 440Z" fill="${dress}"/><path d="M-40 480Q-110 820-140 1190M30 480Q80 820 100 1196M70 470Q170 800 220 1186" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="6"/>` : "";
   const head = back
@@ -113,9 +122,26 @@ const lagoon = (w, h) => `${sky(w, h, "#BFE1E8", "#FBE6CC", "#F9CFA8")}<circle c
 const sunset = (w, h) => `${sky(w, h, "#3B1220", "#8E2C36", "#E0785A", "#F3BE93")}<circle cx="${w * 0.5}" cy="${h * 0.56}" r="${w * 0.17}" fill="#FCE3BF"/>${glow(w * 0.5, h * 0.56, w * 0.45, "#FCE3BF", 0.6)}<rect y="${h * 0.64}" width="${w}" height="${h * 0.12}" fill="#5B1B2A"/>${many(9, (i) => `<rect x="${w * (0.36 + (i % 3) * 0.05)}" y="${h * (0.65 + i * 0.011)}" width="${w * 0.18}" height="4" rx="2" fill="#F6C79B" opacity=".6"/>`)}<rect y="${h * 0.75}" width="${w}" height="${h * 0.25}" fill="#2A0D17"/>`;
 const shade = (w, h, from, to, color, o) => `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="${from}" stop-color="${color}" stop-opacity="0"/><stop offset="${to}" stop-color="${color}" stop-opacity="${o}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#shade)"/>`;
 const plain = (w, h, a, b, light) => `${sky(w, h, a, b)}${glow(w / 2, h * 0.36, w * 0.62, light, 0.75)}`;
+const blush = (w, h) => plain(w, h, "#FDEEF1", "#F4B9C6", "#FFFFFF");
+const balloon = (x, y, r, color) => `<path d="M${x} ${y + r * 1.2}q${r * 0.3} ${r * 1.4} 0 ${r * 3}" fill="none" stroke="#8F1130" stroke-opacity=".45" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.18}" fill="${color}"/><path d="M${x - 9} ${y + r * 1.3}L${x} ${y + r * 1.13}L${x + 9} ${y + r * 1.3}Z" fill="${color}"/><ellipse cx="${x - r * 0.35}" cy="${y - r * 0.45}" rx="${r * 0.16}" ry="${r * 0.3}" fill="#fff" opacity=".45" transform="rotate(24 ${x - r * 0.35} ${y - r * 0.45})"/>`;
+const balloons = (w, h) => balloon(w * 0.1, h * 0.2, w * 0.1, "#CA1640") + balloon(w * 0.23, h * 0.09, w * 0.08, "#FFFFFF") + balloon(w * 0.9, h * 0.17, w * 0.11, "#CA1640") + balloon(w * 0.77, h * 0.08, w * 0.075, "#F48BA3");
+/** A capulana hung behind them. */
+const cloth = (w, h, i, ground, scale = 2) => { const id = `p${ids++}`; return `${printPattern(id, i, ground, scale)}<rect width="${w}" height="${h}" fill="url(#${id})"/>`; };
+const disc = (w, h, color) => `<circle cx="${w / 2}" cy="${h * 0.46}" r="${w * 0.46}" fill="${color}"/>`;
 const person = (draw) => (w, h, c) => at(w / 2, h * 0.36, draw(c), { s: w / 560 });
 
-const { mpingo, marfim, portas, album, revista } = COUPLES;
+/** A Mozambican chapa from the side, a garland along it and tins on a string behind. */
+const chapa = at(450, 600, `<path d="M-330 226Q-400 250-420 246" fill="none" stroke="#5B1B2A" stroke-width="5"/>${[[-352, 240], [-392, 252], [-424, 246]].map(([x, y], i) => `<rect x="${x - 13}" y="${y - 12}" width="26" height="30" rx="4" fill="${i % 2 ? "#CA1640" : "#FFFFFF"}" stroke="#5B1B2A" stroke-width="4" transform="rotate(${i * 25 - 20} ${x} ${y})"/>`).join("")}
+<path d="M-330 210V-120Q-330-176-272-176H150Q196-176 226-138L306-18Q350-6 356 46V210Q356 226 340 226H-314Q-330 226-330 210Z" fill="#FFFFFF" stroke="#5B1B2A" stroke-width="10" stroke-linejoin="round"/>
+<path d="M-330 60H354V118H-330Z" fill="#CA1640"/><path d="M-330 118H356V128H-330Z" fill="#F7B6C5"/>
+${[[-292, 118], [-160, 118], [-28, 118]].map(([x, wd]) => `<rect x="${x}" y="-134" width="${wd}" height="126" rx="12" fill="#23242C"/><path d="M${x + 22} -14L${x + 62}-130H${x + 86}L${x + 46} -14Z" fill="#FFFFFF" opacity=".2"/>`).join("")}
+<path d="M106-134H150Q172-134 190-108L250-18Q254-8 242-8H118Q106-8 106-20Z" fill="#23242C"/><path d="M98-140V216" stroke="#5B1B2A" stroke-width="5"/><path d="M62 24H88" stroke="#5B1B2A" stroke-width="8" stroke-linecap="round"/>
+<circle cx="178" cy="-62" r="25" fill="#6E422B"/><path d="M150-8Q152-36 178-36T206-8Z" fill="#F7B6C5"/><path d="M152-66Q152-92 178-92T204-66Z" fill="#CA1640"/>
+${[[-232, -78, 0], [-100, -76, 1], [32, -78, 2]].map(([x, y, i]) => `<circle cx="${x}" cy="${y + 14}" r="25" fill="${["#84522F", "#6E422B", "#7A4A2E"][i]}"/>${i === 1 ? `<path d="M${x - 26} ${y + 12}Q${x} ${y - 34} ${x + 26} ${y + 12}Q${x} ${y - 10} ${x - 26} ${y + 12}Z" fill="#17100E"/>` : `<path d="M${x - 27} ${y + 10}Q${x - 28} ${y - 28} ${x} ${y - 28}T${x + 27} ${y + 10}Q${x} ${y - 14} ${x - 27} ${y + 10}Z" fill="${i ? "#F48BA3" : "#17100E"}"/>`}`).join("")}
+<rect x="336" y="42" width="26" height="40" rx="8" fill="#FFE3A3" stroke="#5B1B2A" stroke-width="5"/><rect x="318" y="180" width="50" height="34" rx="9" fill="#5B1B2A"/>
+<rect x="-176" y="-232" width="250" height="60" rx="10" fill="#CA1640" stroke="#5B1B2A" stroke-width="7"/><text x="-51" y="-189" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="800" font-size="40" letter-spacing="5" fill="#FFFFFF">MATOLA</text>
+${[-206, 214].map((x) => `<circle cx="${x}" cy="222" r="62" fill="#23242C"/><circle cx="${x}" cy="222" r="28" fill="#F3C3CF"/><circle cx="${x}" cy="222" r="9" fill="#5B1B2A"/>`).join("")}`) + garland(COUPLES.vitana, Array.from({ length: 13 }, (_, i) => [138 + i * 40, 474 + Math.sin(((i % 4) / 4) * Math.PI) * 26]), 20);
+const { mpingo, marfim, portas, album, revista, vitana, festa, capulana } = COUPLES;
 const PICTURES = {
   "mpingo-capa": [1000, 1146, (w, h) => night(w, h) + lights(w, 60, 60, "#F5CB6B") + glow(w / 2, 440, 620, "#E0AE48", 0.7) + close(mpingo, w / 2, 470, 1.3)],
   "mpingo-noiva": [700, 870, (w, h) => plain(w, h, "#17130F", "#4A3717", "#B98A2C") + person(bride)(w, h, mpingo)],
@@ -145,6 +171,33 @@ const PICTURES = {
   "album-2": [1000, 750, (w, h) => lagoon(w, h) + palm(890, 640, 0.9, "#4E7467", -70) + together(album, 460, 715, 0.45, { back: true })],
   "album-3": [800, 1120, (w, h) => plain(w, h, "#F7D6BC", "#E79C7A", "#FFF4E2") + `<ellipse cx="400" cy="850" rx="290" ry="30" fill="#000" opacity=".16"/><rect x="170" y="230" width="460" height="380" rx="46" fill="#8E3B34"/><rect x="198" y="258" width="404" height="350" rx="30" fill="#F6E1C4"/><rect x="198" y="258" width="404" height="60" rx="30" fill="#000" opacity=".06"/>` + ring(400, 560, 104, true) + `<path d="M150 600H650L628 820Q624 846 598 846H202Q176 846 172 820Z" fill="#A8483F"/><path d="M176 600Q400 560 624 600V626H176Z" fill="#FFF3DF"/><path d="M150 616H650L647 650H153Z" fill="#C15A4E"/><rect x="374" y="634" width="52" height="34" rx="10" fill="#F0CF7C"/>`],
   "album-4": [900, 959, (w, h) => lagoon(w, h) + palm(70, 760, 0.95, "#4E7467", 50) + close(album, w / 2 + 20, 400, 1.08)],
+
+  "vitana-capa": [1000, 1250, (w, h) => blush(w, h) + garland(vitana, archPoints(500, h, 440, 60, 34), 42) + close(vitana, w / 2, 540, 1.2)],
+  "vitana-noiva": [700, 875, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + person(bride)(w, h, vitana)],
+  "vitana-noivo": [700, 875, (w, h) => plain(w, h, "#D93A5E", "#A81036", "#F0708C") + person(groom)(w, h, vitana)],
+  // The loose button of their story, sewn back on.
+  "vitana-historia": [1000, 800, (w, h) => { const [def, fill] = inked(1, "#CA1640", 2.4, ["#F7B6C5", "#FFFFFF", "#8F1130"]); return plain(w, h, "#FFFFFF", "#F9D3DC", "#FFFFFF") + `<g transform="translate(0 -230)">${def}<path d="M0 0H330V1250H0Z" fill="${fill}"/><path d="M330 0H640V1250H330Z" fill="#FFFFFF"/><path d="M330 0V1250M640 0V1250" stroke="#E7A9B8" stroke-width="5"/><path d="M356 0V1250M614 0V1250" stroke="#E7A9B8" stroke-width="5" stroke-dasharray="24 16"/>${[200, 1060].map((y) => `<circle cx="485" cy="${y}" r="74" fill="#F9D3DC" stroke="#C98593" stroke-width="6"/><circle cx="485" cy="${y}" r="52" fill="none" stroke="#C98593" stroke-width="4"/><path d="M462 ${y - 22}L508 ${y + 22}M508 ${y - 22}L462 ${y + 22}" stroke="#C98593" stroke-width="9" stroke-linecap="round"/>`).join("")}<ellipse cx="497" cy="648" rx="172" ry="166" fill="#000" opacity=".1"/><circle cx="485" cy="630" r="166" fill="#CA1640"/><circle cx="485" cy="630" r="166" fill="none" stroke="#8F1130" stroke-width="8"/><circle cx="485" cy="630" r="118" fill="none" stroke="#8F1130" stroke-width="7"/><path d="M372 540A146 146 0 0 1 470 484" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity=".5"/>${[[445, 590], [525, 590], [445, 670], [525, 670]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="#5B0A1F"/>`).join("")}<path d="M445 590L525 670M525 590L445 670" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/><path d="M525 670C600 760 480 860 560 940S760 940 740 820 600 760 640 660 760 520 806 468" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/><path d="M525 670C600 760 480 860 560 940S760 940 740 820 600 760 640 660 760 520 806 468" fill="none" stroke="#CA1640" stroke-width="12" stroke-linecap="round"/><path d="M786 492L938 262Q952 248 944 270L816 510Q796 528 786 492Z" fill="#B9BEC9" stroke="#6C7280" stroke-width="5" stroke-linejoin="round"/><path d="M800 494L826 456" stroke="#4B505C" stroke-width="8" stroke-linecap="round"/></g>`; }],
+  "vitana-1": [900, 1125, (w, h) => blush(w, h) + `<path d="M0 1000H${w}V${h}H0Z" fill="#F0A9B9"/>` + garland(vitana, archPoints(450, 1020, 340, 70, 36), 36) + together(vitana, w / 2, 1050, 0.68, { back: true })],
+  "vitana-2": [900, 1125, (w, h) => { const [def, fill] = inked(1, "#CA1640", 2.1, ["#F7B6C5", "#FFFFFF", "#8F1130"]); return `${def}<rect width="${w}" height="${h}" fill="${fill}"/><circle cx="470" cy="560" r="350" fill="#FFF4F6"/>` + ring(385, 590, 150) + ring(560, 615, 132, true); }],
+  "vitana-3": [900, 1125, (w, h) => blush(w, h) + bouquet(vitana, 450, 500, 2.9)],
+  // The chapa of their story, dressed for the day.
+  "vitana-4": [900, 1125, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + `<path d="M0 850H${w}V${h}H0Z" fill="#C98593"/><path d="M0 850H${w}V868H0Z" fill="#FFFFFF" opacity=".7"/><path d="M40 990H210M365 990H535M690 990H860" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity=".7"/>` + chapa],
+
+  "capulana-capa": [1000, 1000, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + close(capulana, w / 2, 430, 1.15)],
+  "capulana-noiva": [700, 875, (w, h) => cloth(w, h, 0, "#27318B") + disc(w, h, "#F8CE7C") + person(bride)(w, h, capulana)],
+  "capulana-noivo": [700, 875, (w, h) => cloth(w, h, 1, "#C93A1C") + disc(w, h, "#F8CE7C") + person(groom)(w, h, capulana)],
+  "capulana-historia": [1000, 1250, (w, h) => lagoon(w, h) + palm(120, 960, 1.15, "#3F6B5C", 60) + together(capulana, 560, 1190, 0.78)],
+  "capulana-1": [900, 900, (w, h) => plain(w, h, "#F7D79A", "#E9A948", "#FFF3D6") + `<path d="M0 690H${w}V${h}H0Z" fill="#8A4B25"/><path d="M0 690H${w}V716H0Z" fill="#6E3819"/>` + [["#C93A1C", 1], ["#27318B", 2], ["#F4A91F", -1], ["#C93A1C", 3], ["#27318B", 0]].map(([ground, i], k) => { const id = `f${ids++}`, y = 590 - k * 100, x = [120, 150, 132, 164, 140][k]; return `${i < 0 ? "" : printPattern(id, i, ground, 1.1)}<rect x="${x}" y="${y}" width="620" height="100" rx="50" fill="${ground}"/>${i < 0 ? "" : `<rect x="${x}" y="${y}" width="620" height="100" rx="50" fill="url(#${id})"/>`}<path d="M${x + 60} ${y + 50}H${x + 620}" stroke="#000" stroke-opacity=".28" stroke-width="7"/><path d="M${x + 50} ${y + 97}H${x + 580}" stroke="#000" stroke-opacity=".3" stroke-width="6"/>`; }).join("")],
+  "capulana-2": [900, 900, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + bouquet(capulana, 450, 380, 2.4)],
+  "capulana-3": [900, 900, (w, h) => cloth(w, h, 2, "#27318B", 2.4) + `<circle cx="450" cy="450" r="330" fill="#FFF6E3"/>` + ring(385, 470, 130) + ring(545, 490, 115, true)],
+  "capulana-4": [900, 900, (w, h) => { const id = `f${ids++}`; return lagoon(w, h) + `${printPattern(id, 0, "#27318B", 0.9)}<path d="M452 130Q720 300 700 520L330 545Q440 360 452 130Z" fill="url(#${id})"/><path d="M452 110L330 600" stroke="#5B3014" stroke-width="13" stroke-linecap="round"/><path d="M190 575Q450 625 740 560Q700 690 600 700H330Q240 690 190 575Z" fill="#7A3A17"/><path d="M190 575Q450 625 740 560L730 590Q450 652 202 604Z" fill="#F4A91F"/><path d="M130 712Q290 690 450 712T790 708" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/>` + palm(90, 880, 1.05, "#3F6B5C", 60); }],
+
+  "public/demo-art/chamucas": [900, 900, (w, h) => { const [def, fill] = inked(2, "#CA1640", 1.7, DEEP); const chamuca = (x, y, r, s = 1) => at(x, y, `<path d="M0-112Q8-112 14-102L112 66Q118 82 100 84H-100Q-118 82-112 66L-14-102Q-8-112 0-112Z" fill="#D98B33" stroke="#9A5416" stroke-width="7" stroke-linejoin="round"/><path d="M-70 58L0-62L70 58" fill="none" stroke="#F0B765" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-30" cy="42" r="6" fill="#9A5416" opacity=".6"/><circle cx="26" cy="22" r="8" fill="#9A5416" opacity=".5"/><circle cx="4" cy="52" r="5" fill="#9A5416" opacity=".6"/>`, { r, s }); return `${def}<rect width="${w}" height="${h}" fill="${fill}"/><circle cx="460" cy="470" r="392" fill="#000" opacity=".18"/><circle cx="450" cy="450" r="392" fill="#FFFFFF"/><circle cx="450" cy="450" r="306" fill="#FDF1F3" stroke="#F3C3CF" stroke-width="6"/>` + chamuca(320, 330, -24) + chamuca(560, 320, 32) + chamuca(290, 545, 74) + chamuca(600, 555, -66) + chamuca(445, 470, 6, 1.12) + `<ellipse cx="450" cy="668" rx="92" ry="62" fill="#FFFFFF" stroke="#F3C3CF" stroke-width="6"/><ellipse cx="450" cy="664" rx="70" ry="44" fill="#CA1640"/><path d="M412 654Q440 634 478 648" fill="none" stroke="#F48BA3" stroke-width="8" stroke-linecap="round"/>`; }],
+
+  // Vitana Aniversários' demo: someone's birthday, no one's wedding.
+  "public/demo-art/aniversariante": [1000, 1000, (w, h) => blush(w, h) + balloons(w, h) + at(w / 2, 440, bride({ ...festa, cloth: 2, inks: DEEP }, { flowers: false, tilt: -4 }), { s: 1.45 })],
+  "public/demo-art/bolo-velas": [900, 1125, (w, h) => plain(w, h, "#CA1640", "#8F1130", "#F0607F") + candle(400, 460, 90, "#FFFFFF") + candle(450, 460, 120, "#F9DCE3") + candle(500, 460, 90, "#FFFFFF") + cake(festa, 450, 880, 1.05) + ((([def, fill]) => `${def}<path d="M0 985H${w}V${h}H0Z" fill="${fill}"/><path d="M0 985H${w}" stroke="#FFFFFF" stroke-width="8"/>`)(inked(2, "#CA1640", 1.5, DEEP)))],
+  "public/demo-art/baloes": [900, 1125, (w, h) => blush(w, h) + balloon(250, 420, 150, "#CA1640") + balloon(640, 340, 165, "#F48BA3") + balloon(450, 620, 160, "#8F1130") + balloon(740, 700, 110, "#CA1640") + balloon(170, 760, 100, "#F7B6C5")],
 
   // The photo cover of a real invitation without a photo (HeroCover): a wedding or a birthday, so nobody and nothing of either.
   "public/demo-art/luzes": [1200, 1600, (w, h) => sky(w, h, "#1C1520", "#4A2D33", "#8A5440", "#C98B5E") + stars(w, h * 0.45, 60, "#F8E3B8") + glow(w / 2, h, w * 0.8, "#F6C58A", 0.55) + `<path d="M0 1330Q300 1220 620 1310T1200 1270V1600H0Z" fill="#3A2329"/><path d="M0 1430Q360 1340 740 1420T1200 1390V1600H0Z" fill="#26171D"/>` + many(5, (i) => lights(w, 110 + i * 190, i % 2 ? 40 : 70, "#FFD58A"))],

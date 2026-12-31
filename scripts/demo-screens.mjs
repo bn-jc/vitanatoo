@@ -18,10 +18,18 @@ const SCREENS = {
   "demo-revista": ["top", ["#rsvp", 140]],
   "demo-portas-do-jardim": ["cover", ["#program", 0]],
   "demo-album": ["cover", ["#gallery", 130]],
+  "demo-vitana-casamentos": ["cover", ["#program", 0]],
   "demo-princesa": ["top", ["#gallery", 0]],
   "demo-princesa-de-deus": ["top", ["#program", 0]],
   "demo-noite-de-festa": ["top", ["#hero", 0]],
   "demo-livro-de-historias": ["cover", ["#program", 0]],
+  "demo-vitana-aniversarios": ["cover", ["#program", 0]],
+  "demo-otaku": ["cover", ["#program", 0]],
+  "demo-safari": ["cover", ["#program", 0]],
+  "demo-nossa-capulana": ["cover", ["#program", 0]],
+  "demo-disco-de-ouro": ["cover", ["#program", 0]],
+  "demo-boneca": ["cover", ["#program", 0]],
+  "demo-futebol": ["cover", ["#program", 0]],
 };
 
 const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost" } : undefined });

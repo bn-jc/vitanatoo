@@ -4,6 +4,14 @@ import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIc
 import SectionTitle from "./SectionTitle";
 import DressCode from "./DressCode";
 import MagazineProgramme from "./magazine/MagazineProgramme";
+import ThreadProgramme from "./thread/ThreadProgramme";
+import CakeProgramme from "./candles/CakeProgramme";
+import ScenesProgramme from "./panels/ScenesProgramme";
+import TrailProgramme from "./trail/TrailProgramme";
+import ClothProgramme from "./cloth/ClothProgramme";
+import TracklistProgramme from "./vinyl/TracklistProgramme";
+import WardrobeProgramme from "./toybox/WardrobeProgramme";
+import MatchProgramme from "./pitch/MatchProgramme";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
@@ -17,7 +25,8 @@ interface ProgramSectionProps {
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
   const dressCode = inv.dressCode?.trim();
   const programNote = inv.programNote?.trim();
   if (!inv.showProgram || !inv.programItems?.length) {
@@ -57,6 +66,22 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         <ProgramTimeline items={inv.programItems} c={c} f={f} />
       ) : magazine ? (
         <MagazineProgramme items={inv.programItems} dressCode={dressCode} c={c} f={f} />
+      ) : layout === "thread" ? (
+        <ThreadProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "candles" ? (
+        <CakeProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "panels" ? (
+        <ScenesProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "trail" ? (
+        <TrailProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "cloth" ? (
+        <ClothProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "vinyl" ? (
+        <TracklistProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "toybox" ? (
+        <WardrobeProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "pitch" ? (
+        <MatchProgramme items={inv.programItems} c={c} f={f} />
       ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (

@@ -18,6 +18,15 @@ const STYLES = [
   { id: "seal", label: "Selo de Cera 🌿" },
   // Built around the birthday person's photo: birthdays only.
   { id: "regal", label: "Real 👑", birthdayOnly: true },
+  // The age as candles; the thread that ties two names.
+  { id: "candle", label: "Velas 🎂", birthdayOnly: true },
+  { id: "slash", label: "Mangá 💥", birthdayOnly: true },
+  { id: "penalty", label: "Penálti ⚽", birthdayOnly: true },
+  { id: "bow", label: "Laço 🎀", birthdayOnly: true },
+  { id: "binoculars", label: "Binóculos 🦁", birthdayOnly: true },
+  { id: "record", label: "Disco 🎶", birthdayOnly: true },
+  { id: "wrap", label: "Capulana 🧡", weddingOnly: true },
+  { id: "knot", label: "Dar o nó ❤️", weddingOnly: true },
 ] as const;
 
 /** The cover guests see before opening the invitation: on/off, style, photo and its two lines of text. */
@@ -35,7 +44,7 @@ export default function CoverSettings() {
       <div className="field">
         <label className="label">Estilo</label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", gap: "0.5rem" }}>
-          {STYLES.filter((s) => !("birthdayOnly" in s) || isBirthday(inv)).map((s) => {
+          {STYLES.filter((s) => (isBirthday(inv) ? !("weddingOnly" in s) : !("birthdayOnly" in s))).map((s) => {
             const on = (inv.splashStyle || "envelope") === s.id;
             return (
               <button key={s.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ splashStyle: s.id })}>

@@ -3,6 +3,12 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { AlertCircle, Clock, MapPin, Scissors, Check, X, Loader2, Minus, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
+import { ThreadToCard } from "./thread/thread";
+import { Burst, INK, onInk, spotColour } from "./panels/manga";
+import { onBold } from "./bold";
+import { PLUM, satin, onBox } from "./toybox/doll";
+import RsvpProps from "./RsvpProps";
+import { WHITE, grass, onGrass, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -48,8 +54,23 @@ interface RsvpSectionProps {
   countdownTick?: "sparkles";
 }
 
+/** What is stuck on the answer's card once the guest confirms. */
+/** The title once the guest said yes, where the layout has words of its own: the question would still be asking. */
+const ANSWERED: Record<string, string> = {
+  thread: "Contamos consigo!",
+  candles: "A sua fatia está guardada!",
+  panels: "Já entrou na história!",
+  pitch: "Já está na equipa!",
+  toybox: "Já está na lista!",
+  trail: "Lugar marcado na aventura!",
+  cloth: "Contamos consigo!",
+  vinyl: "Até à festa!",
+};
+
+const STAMPS: Record<string, string> = { trail: "A bordo!", cloth: "Estamos juntos!", vinyl: "Na pista!" };
+
 export default function RsvpSection({
-  inv, guest, c, f, rsvpDone, rsvpStatus, rsvpError = null, whatsappReplyComing = false, setRsvpDone,
+  inv, guest, c: page, f, rsvpDone, rsvpStatus, rsvpError = null, whatsappReplyComing = false, setRsvpDone,
   handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton, countdownTick,
 }: RsvpSectionProps) {
   // The calendar message's {{link}}: this page, known only in the browser.
@@ -116,7 +137,12 @@ export default function RsvpSection({
 
   const isLoading = loadingStatus !== null;
   // The magazine layout's RSVP is a coupon to cut out (dashed in invite.css).
-  const coupon = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const coupon = layout === "magazine";
+  // In the toybox layout it is the tag tied to the box.
+  // In the panels layout it is the big scene, in ink whatever the theme.
+  // In the pitch layout the card is a piece of the pitch, chalk on grass in either theme.
+  const c = layout === "pitch" ? onGrass(page) : layout === "panels" ? onInk(page) : layout === "toybox" ? onBox(page) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? onBold(page, "#1B1712") : page;
 
   return (
     <div
@@ -125,27 +151,47 @@ export default function RsvpSection({
     >
       {inv.showCountdown && inv.eventDate && (
         <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
-          <Countdown date={inv.eventDate} colors={c} fonts={f} tick={countdownTick} />
+          <Countdown date={inv.eventDate} colors={page} fonts={f} tick={countdownTick} />
         </div>
       )}
+
+      {layout === "thread" && <ThreadToCard color={c.primary} />}
 
       <div
         ref={cardRef}
         id="rsvp-card"
         tabIndex={-1}
         className="rsvp-card"
-        style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden", outline: "none" }}
+        data-answer={rsvpDone ? rsvpStatus : undefined}
+        style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden", outline: "none", ...(layout === "pitch" ? grass(56) : {}) }}
       >
         <p role="status" className="sr-only">
           {rsvpDone ? (rsvpStatus === "DECLINED" ? "Resposta guardada: não vai poder ir." : "Presença confirmada.") : ""}
         </p>
+        <RsvpProps c={page} confirmed={rsvpDone && rsvpStatus === "CONFIRMED"} />
         {coupon && (
           <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
             <Scissors size={22} />
           </span>
         )}
+        {layout === "pitch" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.5rem", right: "0.9rem", padding: "0.35rem 0.9rem 0.3rem", borderRadius: 6, background: shirtColour(c), color: onShirt(shirtColour(c)), border: `4px solid ${WHITE}`, fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.9rem", fontWeight: 900, lineHeight: 1, textTransform: "uppercase" }}>Titular!</span>
+        )}
+        {STAMPS[layout ?? ""] && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", zIndex: 1, top: "-1.4rem", right: "0.4rem", padding: "0.5rem 1rem", background: page.accent, color: "#1B1712", border: `4px solid ${WHITE}`, borderRadius: layout === "cloth" ? 4 : "999px", fontFamily: `'${f.heading}', serif`, fontSize: "1.2rem", lineHeight: 1.1 }}>{STAMPS[layout ?? ""]}</span>
+        )}
+        {layout === "toybox" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.1rem", right: "-0.3rem", width: "5.6rem", height: "5.6rem", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: satin(page), color: PLUM, border: `4px solid ${WHITE}` }}>
+            <span style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.9rem", lineHeight: 1 }}>VIP</span>
+          </span>
+        )}
+        {layout === "panels" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <Burst fill={spotColour(c)} line={INK} size="6.5rem" className="manga-yes" style={{ position: "absolute", top: "-4.1rem", right: "-0.6rem", color: INK }}>
+            <span aria-hidden="true" style={{ fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.35rem", lineHeight: 1 }}>Boa!</span>
+          </Burst>
+        )}
         {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
-          <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
+          <SectionTitle title={rsvpDone && ANSWERED[layout ?? ""] ? (rsvpStatus === "CONFIRMED" ? ANSWERED[layout ?? ""] : "Vamos sentir a sua falta") : inv.rsvpTitle} colors={c} fonts={f} compact tied={rsvpDone && rsvpStatus === "CONFIRMED"} />
         )}
 
         <AnimatePresence mode="wait">
@@ -443,6 +489,7 @@ export default function RsvpSection({
                 ) : "Confirmar Presença"}
               </button>
               <button
+                className="rsvp-decline-btn"
                 onClick={() => handleRsvpClick("DECLINED")}
                 disabled={isLoading}
                 style={{

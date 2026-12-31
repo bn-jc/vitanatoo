@@ -57,6 +57,14 @@ export function openingWords(inv: Pick<Invitation, "showSplash" | "splashStyle">
     case "seal": return "com um selo de cera para quebrar";
     case "hero": return "com uma capa a ecrã inteiro";
     case "regal": return "com uma coroa e a foto em arco";
+    case "knot": return "com um fio que se ata num coração";
+    case "candle": return "com velas para soprar";
+    case "slash": return "com uma capa de mangá que se corta ao meio";
+    case "binoculars": return "com uns binóculos para espreitar";
+    case "wrap": return "com duas capulanas para desdobrar";
+    case "record": return "com um disco para pôr a tocar";
+    case "bow": return "com o laço de uma caixa para puxar";
+    case "penalty": return "com um penálti para marcar";
     case "clean": return "com uma capa simples e um botão";
     default: return "com um envelope";
   }

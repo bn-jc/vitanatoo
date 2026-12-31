@@ -1,6 +1,6 @@
 import type { Invitation, InviteColors } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
-import { contrastRatio, inkOn, readableOn } from "@/lib/contrast";
+import { contrastRatio, deepForWhite, inkOn, mixed, readableOn } from "@/lib/contrast";
 
 export type InviteTheme = "light" | "dark";
 
@@ -20,16 +20,28 @@ export type InviteTheme = "light" | "dark";
  */
 export function resolveInviteColors(
   inv: Pick<Invitation, "customColors" | "openTheme">,
-  tmpl: Pick<Template, "colors" | "category" | "lightColors" | "darkColors" | "openThemeColors">,
+  tmpl: Pick<Template, "colors" | "category" | "lightColors" | "darkColors" | "openThemeColors" | "tintedPage">,
   theme: InviteTheme,
 ): InviteColors {
-  const c = themedColors(inv, tmpl, theme);
+  const c = tinted(themedColors(inv, tmpl, theme), inv, tmpl, theme);
   // For invitations that carry the setting, and for any other whose main colour
   // can't be read in this theme (Mpingo Real's gold on white); a couple's own
   // colour isn't swapped for the template's.
   const corrected = !inv.customColors?.primary && !inv.customColors?.bg ? tmpl.openThemeColors?.[theme] : undefined;
   const own = inv.openTheme || !readsOn(c.primary, c) ? corrected : undefined;
-  return legible(own ? { ...c, ...own } : c);
+  const page = legible(own ? { ...c, ...own } : c);
+  // A yellow team stays yellow, in both themes, whatever its text needed.
+  return tmpl.colors.team ? { ...page, team: inv.customColors?.primary || tmpl.colors.team } : page;
+}
+
+/** A page in its main colour's own shades follows the one the owner picked, unless they picked the page's too. */
+function tinted(c: InviteColors, inv: Pick<Invitation, "customColors">, tmpl: Pick<Template, "colors" | "tintedPage">, theme: InviteTheme): InviteColors {
+  const { primary, bg, card } = inv.customColors ?? {};
+  if (!tmpl.tintedPage || !primary || primary === tmpl.colors.primary || bg) return c;
+  const deep = deepForWhite(primary);
+  return theme === "light"
+    ? { ...c, bg: mixed(deep, "#FFFFFF", 0.07) }
+    : { ...c, bg: mixed(deep, "#000000", 0.17), ...(card ? {} : { card: mixed(deep, "#000000", 0.27) }) };
 }
 
 /** Under this, text is lost rather than soft: large type's own minimum. */

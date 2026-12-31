@@ -22,7 +22,7 @@ function contrast(a: string, b: string) {
 
 describe("templates built around features", () => {
   it("each bring a different set, not just different colours", () => {
-    expect(FEATURED.map((t) => t.id)).toEqual(["revista", "portas-do-jardim", "album", "livro-de-historias"]);
+    expect(FEATURED.map((t) => t.id)).toEqual(["revista", "portas-do-jardim", "album", "vitana-casamentos", "livro-de-historias", "vitana-aniversarios", "otaku", "futebol", "boneca", "safari", "nossa-capulana", "disco-de-ouro"]);
     const looks = FEATURED.map((t) => JSON.stringify([t.setup, t.styles.layout]));
     expect(new Set(looks).size).toBe(FEATURED.length);
   });
@@ -111,12 +111,15 @@ describe("the demos", () => {
     }
   });
 
+  /** Their layout frames the couple its own way (invite.css), so the shape alone isn't what a visitor sees twice. */
+  const OWN_FRAMES = new Set(["nossa-capulana"]);
+
   it("each show different features: no cover, gallery or extra twice among the weddings", () => {
     const seen = new Map<string, string>();
     for (const t of templatesFor("wedding")) {
       const d = demoOf(t.id)!;
       const features = [
-        `cover ${d.splashStyle}`, ...(d.showGallery ? [`gallery ${d.galleryLayout ?? "grid"}`] : []), `photos ${d.photoShape}`,
+        `cover ${d.splashStyle}`, ...(d.showGallery ? [`gallery ${d.galleryLayout ?? "grid"}`] : []), `photos ${d.photoShape}${OWN_FRAMES.has(t.id) ? ` ${t.id}` : ""}`,
         ...(["verseText", "dressCode", "programNote", "coupleNote", "splashReveal", "askCompanionNames", "showSeating", "showRegistry", "brideMother"] as const).filter((k) => d[k]),
         ...(d.programStyle === "timeline" ? ["timeline"] : []),
       ];

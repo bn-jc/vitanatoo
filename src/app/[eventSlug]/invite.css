@@ -843,6 +843,383 @@ body::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) { .mag-cover-photo { animation: none; } }
 
 /* ═══════════════════════════════════════
+   VITANA'S OWN LAYOUTS (src/lib/layouts.ts "thread" and "candles"), with the
+   covers and the gallery made for them ("knot", "candle", "string").
+═══════════════════════════════════════ */
+/* Breaks out of <main>'s max-width, like .mag-bleed (no transform: on an odd
+   width it leaves a hairline of page down one side of the colour). */
+.own-bleed, .thread-panel {
+  position: relative;
+  left: calc(50% - 50vw);
+  align-self: flex-start;
+  width: 100vw;
+  max-width: none;
+  box-sizing: border-box;
+}
+.own-open-btn {
+  min-height: 52px;
+  padding: 0.9rem 2.4rem;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.18s ease-out;
+}
+.own-open-btn:hover { transform: translateY(-2px); }
+.own-open-btn:active { transform: scale(0.97); }
+.own-map-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.own-map-link:hover { text-decoration-thickness: 2px; }
+:is(.invite-thread, .invite-candles, .invite-world) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
+.invite-thread .couple-row { margin-bottom: 1.75rem; }
+/* Flat, like the rest of the page, and the only heart is the tied one. */
+.invite-thread .couple-heart { display: none; }
+.invite-thread .couple-photo-frame { filter: none !important; }
+.invite-thread .story-img { box-shadow: none !important; }
+/* On the icing: a solid disc, or the crimson icon is lost on the crimson. */
+.invite-candles :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+:is(.invite-thread, .invite-candles, .invite-world) .invite-hero p { font-style: normal !important; }
+:is(.invite-thread, .invite-candles, .invite-world) .invite-hero > button { display: none !important; }
+:is(.invite-thread, .invite-candles, .invite-world) #gallery { min-height: 0 !important; }
+:is(.invite-thread, .invite-candles, .invite-world) .rsvp-card { box-shadow: none !important; }
+:is(.invite-thread, .invite-candles, .invite-world) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
+
+.thread-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 4.5rem 1.5rem 4rem;
+  text-align: center;
+  overflow: hidden;
+}
+.invite-main > section.thread-panel { margin-top: 4rem !important; }
+.invite-thread .rsvp-card { border: 2px solid var(--own-primary) !important; }
+.invite-thread .invite-hero-loc-btn { border: 2px solid var(--own-primary) !important; background: var(--paper) !important; }
+/* The month hangs from the thread, strung with its beads. */
+.invite-thread [data-testid="calendar-date"] { border: 2px solid var(--own-primary) !important; background: var(--paper) !important; }
+.invite-thread [data-testid="calendar-date"] > div:first-child { padding-bottom: 1.35rem; background: radial-gradient(ellipse 5px 6.5px at 50% 50%, var(--own-primary) 94%, transparent) center bottom / 18px 14px repeat-x, linear-gradient(var(--own-primary), var(--own-primary)) center calc(100% - 6px) / 100% 2px no-repeat; }
+/* The form is pegged to the thread like the photos; each message is a bead further down it. */
+.invite-thread .guestbook-form { margin-top: 1.5rem; border: 2px solid var(--own-primary) !important; border-radius: 1.25rem !important; background: var(--paper) !important; padding: 2.4rem 1.25rem 1.5rem !important; }
+.invite-thread .guestbook-form::before { content: ""; position: absolute; top: -14px; left: calc(50% - 50vw); width: 100vw; height: 2.5px; background: var(--own-primary); }
+.invite-thread .guestbook-form::after { content: ""; position: absolute; top: -26px; left: 14%; right: 14%; height: 34px; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.12) 2px, rgba(255,255,255,0.5) 2px 4px, transparent 4px 12px) left / 12px 100% no-repeat, linear-gradient(90deg, rgba(255,255,255,0.12) 2px, rgba(255,255,255,0.5) 2px 4px, transparent 4px 12px) right / 12px 100% no-repeat, linear-gradient(transparent 15px, rgba(0,0,0,0.45) 15px 17px, transparent 17px) left / 12px 100% no-repeat, linear-gradient(transparent 15px, rgba(0,0,0,0.45) 15px 17px, transparent 17px) right / 12px 100% no-repeat, linear-gradient(var(--own-primary), var(--own-primary)) left / 12px 100% no-repeat, linear-gradient(var(--own-primary), var(--own-primary)) right / 12px 100% no-repeat; }
+.invite-thread .guestbook-card { position: relative; border: none !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 0.9rem 0.25rem 1.4rem 0.5rem !important; }
+.invite-thread .guestbook-card::before { content: ""; position: absolute; left: calc(0.5rem + 18px); top: -1rem; bottom: 0; width: 2.5px; background: var(--own-primary); }
+/* It leaves the form and is knotted off under the last message. */
+.invite-thread .guestbook-card:first-child::before { top: -3rem; }
+.invite-thread .guestbook-card:last-child { padding-bottom: 3.4rem !important; }
+.invite-thread .guestbook-card:last-child::before { bottom: 1.6rem; }
+.invite-thread .guestbook-card:last-child::after { content: ""; position: absolute; left: calc(0.5rem + 5px); bottom: 0; width: 28px; height: 32px; background: var(--own-primary); --knot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 32'%3E%3Cellipse cx='14' cy='8' rx='7' ry='8'/%3E%3Cpath d='M13 14C12 21 9 25 4 30M15 14C16 20 19 23 23 26' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"); -webkit-mask: var(--knot) center / contain no-repeat; mask: var(--knot) center / contain no-repeat; }
+.invite-thread .guestbook-avatar { position: relative; height: 44px !important; border-radius: 50% !important; box-shadow: 0 0 0 4px var(--paper); }
+
+/* The icing and the lit candles are for the cover, the cake and the day: the rest is the table it's served on. */
+.invite-candles [data-testid="calendar-date"] { border: none !important; overflow: hidden; }
+.invite-candles [data-testid="calendar-date"] > div:first-child { margin-bottom: 0.35rem !important; }
+.invite-candles [data-testid="calendar-date"] [role="table"] { row-gap: 0.45rem !important; }
+.invite-candles .invite-hero-loc-btn { border: none !important; background: var(--ice) !important; color: #fff !important; }
+.invite-candles .invite-hero-loc-btn * { color: #fff !important; }
+.invite-candles .invite-hero-loc-btn svg { stroke: currentColor; }
+/* The form is a card with a doily's edge, and whoever wrote has a plate at the table. */
+.invite-candles .guestbook-form { margin-top: 2.5rem; border: none !important; border-radius: 0 0 1.5rem 1.5rem !important; background: radial-gradient(circle 2.6px at 50% 50%, var(--ice) 92%, transparent) center top / 20px 22px round no-repeat, linear-gradient(var(--cream), var(--cream)) top / 100% 22px no-repeat, var(--own-card) !important; padding: 2.9rem 1.25rem 1.5rem !important; }
+.invite-candles .guestbook-form::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 10px; background: radial-gradient(circle 10px at 50% 100%, var(--cream) 96%, transparent) center bottom / 20px 10px round no-repeat; }
+.invite-candles .guestbook-card { border: none !important; border-radius: 1.25rem !important; background: var(--own-card) !important; }
+.invite-candles .guestbook-avatar { background: var(--ice) !important; color: #fff !important; box-shadow: 0 0 0 3px var(--own-card), 0 0 0 7px var(--cream) !important; margin: 7px 0.35rem 0 7px; }
+.plates-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; width: 100%; max-width: 640px; }
+.plates-item { min-width: 0; }
+.plates-item:first-child:nth-last-child(odd) { grid-column: 1 / -1; width: min(100%, 420px); justify-self: center; }
+
+/* The answer is a slice kept for the guest (CakeSlice), half over the card's edge. */
+.invite-candles .rsvp-card { position: relative; border: none !important; overflow: visible !important; margin-top: 5.5rem; padding-top: 5.25rem; }
+.slice-flag { animation: slice-flag 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes slice-flag { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slice-flag { animation: none; } }
+
+.string-gallery { display: flex; flex-wrap: wrap; width: 100vw; row-gap: 2.75rem; }
+.string-gallery-item { position: relative; flex: 1 1 44%; min-width: 0; box-sizing: border-box; padding: 34px 0.65rem 0; display: flex; justify-content: center; }
+.string-gallery-photo { position: relative; width: 100%; max-width: 300px; height: fit-content; transform-origin: 50% 0; cursor: zoom-in; }
+@media (min-width: 769px) { .string-gallery-item { flex-basis: 22%; padding-inline: 1.25rem; } }
+
+.candle-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: candle-flicker 1.7s ease-in-out infinite alternate; }
+@keyframes candle-flicker {
+  0% { transform: scale(1) rotate(-2deg); }
+  40% { transform: scale(0.94, 1.07) rotate(2deg); }
+  70% { transform: scale(1.04, 0.95) rotate(-1deg); }
+  100% { transform: scale(0.97, 1.05) rotate(3deg); }
+}
+.candle-flame-out { animation: candle-blow 0.5s ease-in both; }
+@keyframes candle-blow {
+  0% { transform: none; opacity: 1; }
+  55% { transform: rotate(58deg) scale(1.1, 0.75); opacity: 1; }
+  100% { transform: rotate(78deg) scale(0.2, 0.1); opacity: 0; }
+}
+.candle-smoke { opacity: 0; animation: candle-smoke 0.95s ease-out both; }
+.cake-sprinkle { animation: cake-sprinkle 8s linear 1 both; }
+@keyframes cake-sprinkle {
+  0% { transform: translateY(0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { transform: translateY(112vh) rotate(560deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cake-sprinkle { display: none; } }
+@keyframes candle-smoke {
+  0% { opacity: 0; transform: translateY(10px); }
+  30% { opacity: 0.75; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+/* The panels layout ("Otaku"): ink frames, nothing rounded, nothing soft. */
+.invite-panels :is(#story, #program, #gallery, #rsvp, #messages, #registry) :is(form, input, textarea, button, a, div, img) { border-radius: 0 !important; }
+.invite-panels :is(#gallery, #messages, #registry) :is(div, img) { box-shadow: none !important; }
+.invite-panels #gallery { padding-inline: 0.9rem !important; }
+.invite-panels #program { padding-inline: 0.9rem !important; }
+.invite-panels .story-img { border: 4px solid var(--ink); box-shadow: none !important; }
+/* Cut at a slant like every other frame: the ink, and the paper laid 4px inside it. */
+.invite-panels :is([data-testid="calendar-date"], #messages .guestbook-form) { position: relative; isolation: isolate; border: none !important; border-radius: 0 !important; background: var(--ink) !important; }
+.invite-panels :is([data-testid="calendar-date"], #messages .guestbook-form)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--paper); }
+.invite-panels [data-testid="calendar-date"] { padding: 2.1rem 1.35rem 1.3rem !important; clip-path: polygon(0 0, 100% 16px, 100% 100%, 0 calc(100% - 10px)); }
+.invite-panels [data-testid="calendar-date"]::before { clip-path: polygon(4px 4.2px, calc(100% - 4px) 19.9px, calc(100% - 4px) calc(100% - 4.1px), 4px calc(100% - 13.9px)); }
+.invite-panels .rsvp-card { position: relative; isolation: isolate; border: none !important; border-radius: 0 !important; background: none !important; overflow: visible !important; padding: 5.5rem 1.75rem 5rem !important; }
+/* Every frame as wide as the next. */
+.invite-panels #hero > div { padding-inline: 0 !important; }
+.invite-panels :is(#hero, #rsvp, #messages) { padding-inline: 0.9rem !important; }
+.invite-panels .invite-hero-loc-btn { border: none !important; border-radius: 0 !important; background: var(--ink) !important; color: var(--paper) !important; clip-path: polygon(0.9rem 0, 100% 0, calc(100% - 0.9rem) 100%, 0 100%); outline-offset: -5px !important; }
+.invite-panels .invite-hero-loc-btn * { color: inherit !important; }
+.invite-panels .invite-hero-loc-btn svg { stroke: currentColor; }
+/* How a chapter ends, unless it ends here for this guest. */
+.invite-panels .rsvp-card:not([data-answer="DECLINED"])::after { content: "Continua…"; position: absolute; right: 0; bottom: -1.2rem; padding: 0.35rem 1rem 0.45rem; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 1rem; line-height: 1.4; }
+.invite-panels #rsvp { padding-bottom: 5.5rem !important; }
+/* Ink to the last page: the form, and each message a speech bubble from whoever wrote it. */
+.invite-panels .rsvp-decline-btn { border: 3px solid #fff !important; background: #111 !important; }
+.invite-panels #messages .guestbook-form { padding: 2.4rem 1.35rem 2.3rem !important; clip-path: polygon(0 18px, 100% 0, 100% calc(100% - 18px), 0 100%); }
+.invite-panels #messages .guestbook-form::before { clip-path: polygon(4px 21.8px, calc(100% - 4px) 4.2px, calc(100% - 4px) calc(100% - 21.8px), 4px calc(100% - 4.2px)); }
+.invite-panels .guestbook-form :is(input, textarea) { border: 2px solid var(--ink) !important; }
+.invite-panels .guestbook-form button[type="button"] { border: 2px solid var(--ink) !important; background: var(--paper) !important; }
+/* One spot colour: the faces to add are printed in ink too. */
+.invite-panels .guestbook-form button[type="button"] { background: #fff !important; }
+.invite-panels .guestbook-form button[type="button"] > span { filter: grayscale(1) brightness(0.42) contrast(1.6); }
+.invite-panels #messages .guestbook-card { position: relative; margin-left: 14px; border: 3px solid var(--ink) !important; border-radius: 1.6rem !important; background: var(--paper) !important; }
+.invite-panels .guestbook-card::before, .invite-panels .guestbook-card::after { content: ""; position: absolute; top: 1.7rem; left: -20px; width: 20px; height: 24px; background: var(--ink); clip-path: polygon(100% 0, 100% 100%, 0 8%); }
+.invite-panels .guestbook-card::after { top: calc(1.7rem + 3px); left: -11px; width: 14px; height: 15px; background: var(--paper); }
+/* Said by whoever is in the frame above it. */
+.manga-bubble { position: relative; margin: 2.4rem 0 1.4rem; padding: 1.2rem 1.4rem; border: 4px solid var(--ink); border-radius: 2.25rem; background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.55; }
+.manga-bubble::before, .manga-bubble::after { content: ""; position: absolute; right: 3.4rem; top: -34px; width: 34px; height: 31px; background: var(--ink); clip-path: polygon(0 100%, 100% 100%, 82% 0); }
+.manga-bubble::after { right: calc(3.4rem + 5px); top: -21px; width: 23px; height: 23px; background: var(--paper); }
+.manga-yes { animation: manga-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; rotate: 9deg; }
+@keyframes manga-pop { 0% { transform: scale(0.2); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+.slash-volume { --u: 1vw; width: 100%; }
+@media (min-aspect-ratio: 9/10) and (min-height: 560px) { .slash-volume { --u: 0.66vh; width: 66vh; min-height: 0 !important; height: 92vh; margin: auto; border: 5px solid #111; } }
+.slash-top { clip-path: polygon(0 0, 100% 0, 100% 36%, 0 64%); animation: slash-up 0.8s 0.2s cubic-bezier(0.7, 0, 0.3, 1) both; }
+.slash-bottom { clip-path: polygon(0 64%, 100% 36%, 100% 100%, 0 100%); animation: slash-down 0.8s 0.2s cubic-bezier(0.7, 0, 0.3, 1) both; }
+@keyframes slash-up { to { transform: translate(-18%, -78%); } }
+@keyframes slash-down { to { transform: translate(18%, 78%); } }
+.slash-blade { position: absolute; inset: 0; background: #fff; clip-path: polygon(0 63.2%, 100% 35.2%, 100% 36.8%, 0 64.8%); animation: slash-blade 0.32s ease-out both; }
+@keyframes slash-blade { 0% { transform: translateX(-100%); opacity: 1; } 55% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .slash-top, .slash-bottom, .slash-blade, .manga-yes { animation: none; } .slash-bottom, .slash-blade { display: none; } .slash-top { clip-path: none; } }
+
+/* The pitch layout ("Futebol"). */
+.invite-pitch #program { padding-inline: 0.75rem !important; }
+.invite-pitch #gallery { padding-inline: 0.9rem !important; }
+.invite-pitch :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
+.invite-pitch :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+/* The answer is the last piece of the pitch: the chalk line, and the area at the top. */
+.invite-pitch .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-radius: 14px !important; padding: 11.25rem 1.4rem 2.2rem !important; }
+.invite-pitch .rsvp-decline-btn { border: 2px solid #fff !important; }
+.invite-pitch [data-testid="calendar-date"] { border: 2px solid var(--ink) !important; border-radius: 8px !important; overflow: hidden; }
+.invite-pitch .invite-hero-loc-btn { border: 2px solid var(--ink) !important; border-radius: 8px !important; background: var(--paper) !important; color: var(--ink) !important; }
+/* The coach's clipboard to write on; what guests wrote is stuck in the album. */
+.invite-pitch .guestbook-form, .invite-pitch .guestbook-card { border: 2px solid var(--ink) !important; border-radius: 8px !important; background: var(--paper) !important; }
+.invite-pitch .guestbook-form { margin-top: 1.5rem; padding: 2.6rem 1rem 1.25rem !important; border: 11px solid var(--team) !important; border-radius: 12px !important; box-shadow: 0 0 0 2px var(--ink); }
+.invite-pitch .guestbook-form::before { content: ""; position: absolute; left: 50%; top: -27px; width: 8rem; height: 42px; margin-left: -4rem; border-radius: 10px 10px 4px 4px; background: radial-gradient(circle at 50% 12px, #14161f 0 5px, transparent 5.6px), linear-gradient(#eef1f4 0 26px, #b9c0c9 26px 31px, #dfe4ea 31px); box-shadow: 0 0 0 2px #14161f; }
+.invite-pitch .guestbook-card { border: 7px solid #fff !important; border-radius: 10px !important; padding: 1rem 1.1rem 1rem 0.65rem !important; background: linear-gradient(90deg, var(--team) 3.7rem, transparent 0), var(--own-card) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent) !important; }
+.invite-pitch .guestbook-card > div { gap: 1.35rem !important; }
+.answer-ball { transition: transform 0.75s 0.25s cubic-bezier(0.2, 0.7, 0.4, 1); }
+/* On a computer the shirt and the photo stand side by side. */
+.pitch-opening { display: flex; flex-direction: column; align-items: center; gap: 1.35rem; width: 100%; }
+@media (min-width: 1000px) {
+  .pitch-opening:has(> :nth-child(2)) { flex-direction: row; justify-content: center; gap: 5rem; max-width: 1080px; padding: 1.5rem 0; }
+  .pitch-opening > :nth-child(2) { flex: 0 0 380px; }
+  .pitch-opening > .pitch-shirt { flex: 1 1 0; }
+}
+.invite-pitch .guestbook-form :is(input, textarea, button[type="button"]) { border-radius: 6px !important; }
+.invite-pitch .guestbook-avatar { background: var(--team) !important; color: var(--on-team) !important; }
+/* On a wide screen every block is as wide as the next. */
+.invite-world #hero > div { width: 100%; max-width: 640px !important; }
+.invite-world :is(#messages, #registry) > * { max-width: 640px !important; }
+@media (min-width: 769px) {
+  .invite-world :is(#program, #gallery) > * { max-width: 640px !important; }
+  .invite-world .rsvp-card { max-width: 640px !important; }
+}
+.sticker-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; width: 100%; max-width: 640px; }
+.sticker-gallery-item:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
+@media (min-width: 769px) { .sticker-gallery { gap: 1.4rem; } }
+
+/* Into the top corner: up and away, so smaller, then it drops down the net. */
+.penalty-ball { animation: penalty-shot 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+@keyframes penalty-shot {
+  0% { transform: none; }
+  78% { transform: translate(min(31vw, 250px), -52vh) scale(0.46) rotate(560deg); }
+  100% { transform: translate(min(30vw, 240px), -49vh) scale(0.45) rotate(620deg); }
+}
+.penalty-net { animation: penalty-net 0.4s 0.5s ease-out; transform-origin: 80% 20%; }
+@keyframes penalty-net { 0%, 100% { transform: none; } 30% { transform: scale(1.025) skewX(-1.2deg); } 65% { transform: scale(0.995) skewX(0.6deg); } }
+.penalty-goal { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(46vw, 60vh); line-height: 1; letter-spacing: -0.02em; animation: penalty-goal 0.42s 0.82s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes penalty-goal { 0% { clip-path: inset(50% 0); } 100% { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .penalty-ball, .penalty-net, .penalty-goal { animation: none; } .answer-ball { transition: none; } }
+
+/* The bar is solid where the page under it is a strong colour or a drawing. */
+.invite-world .invite-nav-inner { background: var(--own-card) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* The toybox layout ("Boneca"). */
+.invite-toybox :is(#program, #gallery) { padding-inline: 0.9rem !important; }
+.invite-toybox :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
+.invite-toybox :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+/* The calendar hangs in the shop, by its slot. */
+.invite-toybox [data-testid="calendar-date"] { border: 3px solid var(--box) !important; overflow: hidden; }
+.invite-toybox [data-testid="calendar-date"] > div:first-child { position: relative; padding-top: 2.1rem !important; }
+.invite-toybox [data-testid="calendar-date"] > div:first-child::before { content: ""; position: absolute; top: 0.7rem; left: 50%; width: 64px; height: 13px; margin-left: -32px; border-radius: 13px; background: rgba(0, 0, 0, 0.28); }
+.invite-toybox .invite-hero-loc-btn { border: 3px solid var(--box) !important; background: var(--own-card) !important; color: var(--ink) !important; }
+/* The answer is the tag on the box: round-shouldered, with the hole its ribbon goes through. */
+.invite-toybox .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-radius: 6.5rem 6.5rem 1.75rem 1.75rem !important; padding: 5rem 1.6rem 2.4rem !important; margin-top: 8rem !important; }
+.invite-toybox .rsvp-card::before { content: ""; position: absolute; top: 1.5rem; left: 50%; width: 26px; height: 26px; margin-left: -13px; border: 5px solid #fff; border-radius: 50%; background: var(--paper); }
+.invite-toybox .rsvp-card::after { content: ""; position: absolute; left: 50%; bottom: calc(100% - 1rem); width: 9px; height: 3.5rem; margin-left: -4.5px; background: var(--box); }
+.invite-toybox .rsvp-decline-btn { border: 2px solid #fff !important; }
+.invite-toybox :is(.guestbook-form, .guestbook-card) { border: 3px solid var(--box) !important; border-radius: 1.5rem !important; background: var(--own-card) !important; }
+/* What guests write goes in an envelope, closed with a heart; what they wrote comes on a tag. */
+.invite-toybox .guestbook-form { padding: 7.25rem 1.25rem 1.5rem !important; overflow: hidden; }
+.invite-toybox .guestbook-form::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5rem; background: var(--satin); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.invite-toybox .guestbook-form::after { content: ""; position: absolute; top: 3.35rem; left: 50%; width: 48px; height: 44px; margin-left: -24px; background: var(--box); clip-path: path("M24 42C-6 20 0 2 13 2C19 2 24 7 24 11C24 7 29 2 35 2C48 2 54 20 24 42Z"); }
+.invite-toybox .guestbook-card { position: relative; padding-top: 2.75rem !important; }
+.invite-toybox .guestbook-card::before { content: ""; position: absolute; top: 0.8rem; left: 50%; width: 13px; height: 13px; margin-left: -9.5px; border: 3px solid var(--box); border-radius: 50%; background: var(--paper); }
+.invite-toybox .guestbook-avatar { background: var(--box) !important; color: #fff !important; }
+/* The demo's own button sits on the box, which is its colour. */
+.invite-toybox .demo-template-cta a { box-shadow: 0 0 0 2px #fff !important; }
+.booth-gallery { display: flex; justify-content: center; align-items: flex-start; gap: 1.1rem; width: 100%; max-width: 640px; }
+.booth-strip { flex: 1 1 0; min-width: 0; max-width: 320px; box-sizing: border-box; padding: 0.6rem; border-radius: 0.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.booth-strip + .booth-strip { margin-top: 2.6rem; }
+
+/* The bow comes undone, the ribbon runs off, the front of the box swings open. */
+.box-front { transform-origin: left center; }
+.box-open { animation: box-open 0.85s 0.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
+@keyframes box-open { to { transform: rotateY(-96deg); } }
+.bow-off { animation: bow-off 0.6s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+@keyframes bow-off { 35% { transform: scale(1.12, 0.9); opacity: 1; } 100% { transform: translateY(46vh) scale(0.35, 1.3) rotate(16deg); opacity: 0; } }
+.ribbon-left, .ribbon-right { animation: ribbon-left 0.5s 0.2s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+.ribbon-right { animation-name: ribbon-right; }
+@keyframes ribbon-left { to { transform: translateX(-101%); } }
+@keyframes ribbon-right { to { transform: translateX(101%); } }
+@media (prefers-reduced-motion: reduce) { .box-open, .bow-off, .ribbon-left, .ribbon-right { animation: none; } }
+
+/* The trail ("Safari"), cloth ("Capulana") and vinyl ("Disco de Ouro") layouts:
+   --bold is their one colour for large areas, with white on it in both themes. */
+:is(.invite-trail, .invite-cloth, .invite-vinyl) :is(#program, #gallery) { padding-inline: 0.9rem !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) .demo-template-cta a { box-shadow: 0 0 0 2px #fff !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) [data-testid="calendar-date"] { border: 3px solid var(--line) !important; border-radius: 4px !important; overflow: hidden; background: var(--own-card) !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) .rsvp-decline-btn { border: 2px solid #fff !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl, .invite-toybox) .rsvp-card { isolation: isolate; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-radius: 0 !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) :is(.guestbook-form, .guestbook-card) { border-radius: 4px !important; background: var(--own-card) !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) .guestbook-form { padding: 1.5rem 1.25rem !important; }
+:is(.invite-trail, .invite-cloth, .invite-vinyl) .guestbook-avatar { background: var(--bold) !important; color: #fff !important; }
+
+/* Safari: the place is a wooden arrow, the answer a tent, the messages pages from the notebook. */
+.invite-trail .invite-hero-loc-btn { border: none !important; border-radius: 0 !important; padding-right: 2.2rem !important; background: #7A4A22 !important; color: #fff !important; clip-path: polygon(0 0, calc(100% - 1.4rem) 0, 100% 50%, calc(100% - 1.4rem) 100%, 0 100%); }
+.invite-trail .invite-hero-loc-btn * { color: #fff !important; }
+:is(.invite-trail, .invite-cloth) .invite-hero-loc-btn svg { stroke: currentColor; }
+.invite-trail .rsvp-card { margin-top: 10.5rem !important; margin-bottom: 1.6rem !important; padding: 2.75rem 1.5rem 2.4rem !important; }
+.invite-trail .rsvp-card::before { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; bottom: calc(100% - 1px); height: 7.5rem; background: linear-gradient(90deg, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0.08) 50%), var(--bold); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.invite-trail .rsvp-card::after { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; top: 0; height: 17px; background: radial-gradient(circle 16px at 50% 0, #FFC94A 96%, transparent) 0 0 / 34px 34px round; }
+/* The calendar is nailed to a board. */
+.invite-trail [data-testid="calendar-date"] { border: 11px solid #7A4A22 !important; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
+/* A pad to write on, torn off from the top, and the pages guests have taped up. */
+.invite-trail .guestbook-form { border: none !important; padding-top: 4rem !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.invite-trail .guestbook-form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 32px; border-radius: 4px 4px 0 0; background: radial-gradient(circle closest-side, var(--paper) 42%, transparent 46%) 0 0 / 30px 32px round, var(--bold); }
+.invite-trail .guestbook-card { position: relative; margin-top: 0.6rem; padding: 1.7rem 1.25rem 1.4rem 2rem !important; border: none !important; background: linear-gradient(90deg, transparent 1.1rem, #E58F6B 1.1rem calc(1.1rem + 2px), transparent 0), var(--own-card) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent) !important; }
+.invite-trail .guestbook-card::before { content: ""; position: absolute; top: -0.7rem; left: 50%; width: 4.4rem; height: 1.35rem; margin-left: -2.2rem; background: #F2D489; transform: rotate(-2deg); }
+.fieldnotes-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1rem; width: 100%; max-width: 640px; box-sizing: border-box; padding: 1.75rem 1.1rem 1.75rem 2.1rem; background: linear-gradient(90deg, transparent 1.4rem, #E58F6B 1.4rem calc(1.4rem + 2px), transparent 0), repeating-linear-gradient(180deg, transparent 0 27px, #E3D4B4 27px 28px), #FFFBF0; box-shadow: 0 0 0 1px #E3D4B4; }
+.fieldnotes-item { position: relative; min-width: 0; }
+.fieldnotes-item::before { content: ""; position: absolute; z-index: 1; top: -0.7rem; left: 50%; width: 4.4rem; height: 1.35rem; margin-left: -2.2rem; background: #F2D489; opacity: 0.92; transform: rotate(-3deg); }
+.fieldnotes-item:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+
+.invite-trail .section-title h2 { line-height: 1.34 !important; }
+
+/* Young Serif's own figures drop below the line: an hour reads better level. */
+.invite-cloth, [data-testid="wrap-cover"] { font-variant-numeric: lining-nums; }
+:is(.invite-cloth, .invite-vinyl) .story-img { border-radius: 4px !important; }
+
+/* The couple in diamonds, the way the prints are cut, each with a woven border. */
+.invite-cloth .couple-photo-frame { filter: none !important; }
+.invite-cloth .couple-heart { display: none; }
+.invite-cloth .couple-row { gap: min(13.5vw, 105px) !important; padding: 1.5rem 0 0.75rem; }
+.invite-cloth .couple-photo-img.shape-diamond { width: min(28vw, 220px) !important; max-width: none !important; box-sizing: border-box; border: 11px solid transparent !important; border-radius: 4px; background: linear-gradient(var(--own-card), var(--own-card)) padding-box, repeating-conic-gradient(#F4A91F 0 25%, #C93A1C 0 50%) 0 0 / 11px 11px border-box !important; }
+
+/* Turned back upright, the photo has to be wider than the frame to reach its corners. */
+.invite-cloth .couple-photo-img.shape-diamond > img { position: absolute; left: -21%; top: -21%; width: 142% !important; height: 142% !important; max-width: none; transform: rotate(-45deg) !important; }
+
+/* Capulana: every card has the cloth's border. */
+.invite-cloth [data-testid="calendar-date"] > div:first-child { padding-bottom: calc(36px + 0.5rem) !important; background: var(--edge) center bottom / 30px 36px repeat-x, var(--bold) !important; }
+/* The quilt's running stitch, inside the edge of every piece. */
+.stitched { position: relative; }
+.stitched::after { content: ""; position: absolute; inset: 6px; border: 2px dashed #FFF6E3; border-radius: 3px; pointer-events: none; }
+.invite-cloth .invite-hero-loc-btn { border: 3px solid var(--bold) !important; border-radius: 4px !important; background: #F4A91F !important; color: #1B1A2E !important; }
+.invite-cloth .invite-hero-loc-btn * { color: #1B1A2E !important; }
+.invite-cloth .rsvp-card { padding: 4.4rem 1.5rem 4.6rem !important; }
+.invite-cloth .rsvp-card::before, .invite-cloth .rsvp-card::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 36px; background: var(--edge) center top / 30px 36px repeat-x; }
+.invite-cloth .rsvp-card::after { top: auto; bottom: 0; transform: scaleY(-1); }
+.invite-cloth .guestbook-form { position: relative; border: 3px solid var(--line) !important; padding-top: 3.6rem !important; }
+.invite-cloth .guestbook-form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 36px; background: var(--edge) center top / 30px 36px repeat-x; }
+.invite-cloth .guestbook-card { border: none !important; border-radius: 4px !important; padding: 1.6rem 1.5rem !important; box-shadow: inset 0 0 0 3px var(--line) !important; outline: 2px dashed #F4A91F; outline-offset: -10px; }
+
+/* Disco de Ouro: the answer comes with the record half out of it; whoever writes is on a label. */
+/* The place is on a gold label; the calendar is a sleeve with its record coming out. */
+.invite-vinyl .invite-hero-loc-btn { border: none !important; border-radius: 4px !important; background: #E2B13C !important; color: #14110C !important; }
+.invite-vinyl .invite-hero-loc-btn * { color: #14110C !important; }
+.invite-vinyl .invite-hero-loc-btn svg { stroke: currentColor; }
+.invite-vinyl [data-testid="calendar-date"] { position: relative; width: calc(100% - 2.1rem) !important; margin: 0 2.1rem 0 0 !important; overflow: visible; }
+.invite-vinyl [data-testid="calendar-date"]::after { content: ""; position: absolute; left: calc(100% + 3px); top: 5%; width: 2.1rem; height: 90%; border-radius: 0 100% 100% 0 / 0 50% 50% 0; box-shadow: 0 0 0 1.5px #7D7564; background: repeating-linear-gradient(90deg, #2E2A22 0 2px, #0C0A07 2px 4px); }
+.invite-vinyl .rsvp-card { margin-top: 8.5rem !important; padding: 2.4rem 1.5rem 2.4rem !important; }
+/* A cassette to record on. */
+.invite-vinyl .guestbook-form { border: 13px solid var(--bold) !important; border-radius: 14px !important; padding: 6.25rem 1rem 1.25rem !important; box-shadow: 0 0 0 1.5px var(--line); }
+.invite-vinyl .guestbook-form::before { content: ""; position: absolute; top: 1rem; left: 50%; width: 11.5rem; height: 4rem; transform: translateX(-50%); border-radius: 4rem; background: radial-gradient(circle at 2rem 50%, #14110C 0 0.4rem, #F8F2E2 0.44rem 1.05rem, #A97A17 1.09rem 1.25rem, transparent 1.3rem), radial-gradient(circle at calc(100% - 2rem) 50%, #14110C 0 0.4rem, #F8F2E2 0.44rem 1.05rem, #A97A17 1.09rem 1.25rem, transparent 1.3rem), linear-gradient(#E2B13C, #E2B13C) center / 3.6rem 1.5rem no-repeat, #14110C; }
+.invite-vinyl .guestbook-card { border: 2px solid var(--line) !important; }
+/* Square corners, buttons too. */
+:is(.invite-cloth, .invite-vinyl) :is(.rsvp-card button, .guestbook-form button[type], .demo-template-cta a), :is([data-testid="wrap-cover"], [data-testid="record-cover"]) .own-open-btn { border-radius: 4px !important; }
+.invite-vinyl .guestbook-avatar { box-shadow: 0 0 0 2px #A97A17, 0 0 0 7px #E2B13C, 0 0 0 9px #A97A17 !important; margin: 9px; }
+.sleeves-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.9rem; width: 100%; max-width: 640px; }
+.sleeves-gallery > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+
+/* Their covers' gestures. */
+.lens-close { animation: lens-close 1.2s cubic-bezier(0.7, 0, 0.3, 1) both; }
+@keyframes lens-close { 18% { transform: scale(0.96); } 100% { transform: scale(7); } }
+.wrap-left, .wrap-right { animation: wrap-left 0.95s 0.15s cubic-bezier(0.65, 0, 0.3, 1) both; }
+.wrap-right { animation-name: wrap-right; }
+.wrap-under { animation-delay: 0.7s; }
+@keyframes wrap-left { to { transform: translateX(-108%) skewY(-7deg); } }
+@keyframes wrap-right { to { transform: translateX(108%) skewY(7deg); } }
+.wrap-label { animation: wrap-label 0.4s ease-in both; }
+@keyframes wrap-label { to { transform: scale(0.9); opacity: 0; } }
+.tonearm { transform-origin: 97% 5%; transform: rotate(-9deg); }
+.tonearm-down { animation: tonearm-down 0.65s cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes tonearm-down { from { transform: rotate(-9deg); } to { transform: rotate(17deg); } }
+.record-playing { animation: record-spin 2.5s 0.45s cubic-bezier(0.25, 0.1, 0.7, 0.9) both; }
+@keyframes record-spin { to { transform: rotate(760deg); } }
+@media (prefers-reduced-motion: reduce) { .lens-close, .wrap-left, .wrap-right, .wrap-label, .tonearm-down, .record-playing { animation: none; } }
+
+/* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,
    older ones keep their look. After the media queries, which it overrides.
 ═══════════════════════════════════════ */

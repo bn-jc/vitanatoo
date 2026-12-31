@@ -6,6 +6,7 @@ import { renderFormattedText, parseParagraphAlign } from "@/lib/richText";
 import { storyPhotoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
 import MagazineStory from "./magazine/MagazineStory";
+import { isWorld } from "@/lib/layouts";
 import { useInviteLayout } from "./InviteLayoutContext";
 
 interface StorySectionProps {
@@ -16,7 +17,9 @@ interface StorySectionProps {
 }
 
 export default function StorySection({ inv, c, f, renderScrollButton }: StorySectionProps) {
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
+  const [open, close] = layout === "thread" || isWorld(layout) ? ["\u201C", "\u201D"] : [`"`, `"`];
   if (!inv.showStory) return null;
   if (magazine) return <MagazineStory inv={inv} c={c} f={f} />;
 
@@ -67,9 +70,10 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
                     margin: 0,
                     letterSpacing: "0.02em",
                     textAlign: align,
+                    ...(layout === "thread" ? { fontFamily: `'${f.body}', sans-serif`, letterSpacing: 0, lineHeight: 1.7 } : {}),
                   }}
                 >
-                  {isFirst && `"`}{renderFormattedText(para, "story", c)}{isLast && `"`}
+                  {isFirst && open}{renderFormattedText(para, "story", c)}{isLast && close}
                 </p>
               );
             })}
