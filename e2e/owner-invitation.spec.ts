@@ -173,6 +173,8 @@ test.describe("owner's invitation", () => {
         await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
         await expect(page.getByTestId("calendar-date")).toBeVisible();
         await expect(page.getByTestId("program-timeline")).toBeVisible();
+        // It steps aside while reading on, and over the answer's card.
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.getByRole("button", { name: "A Minha Mesa" }).click();
         await expect(page.getByTestId("seat-map")).toBeVisible();
         await expect(page.locator('[data-seat="mine"]')).toHaveCount(2);
@@ -198,7 +200,7 @@ test.describe("owner's invitation", () => {
         await visit(page, `/${eventSlug}/${guestSlug}`);
         await openInvitation(page);
         await expect(page.getByTestId("rsvp-companions-done")).toBeVisible();
-        await page.getByRole("button", { name: "Alterar Confirmação" }).click();
+        await page.getByRole("button", { name: "Alterar resposta" }).click();
         await expect(page.getByRole("button", { name: "Remover Hermenegildo-Bartolomeu-Fernandes-Machava" })).toBeVisible();
         await expect(page.getByLabel("Nome do acompanhante")).toBeVisible();
         await expect(page.getByTestId("rsvp-companions-hint")).toBeVisible();

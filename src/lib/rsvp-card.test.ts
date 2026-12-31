@@ -172,17 +172,17 @@ describe("buildRsvpCardData", () => {
     expect(fromTemplate.colors.primary).toBe("#A9784B");
 
     const custom = buildRsvpCardData(
-      inv({ templateId: "vitana", photoShape: "circle", borderStyle: "none", customColors: JSON.stringify({ primary: "#C5A24A" }) }),
+      inv({ templateId: "vitana", photoShape: "circle", borderStyle: "none", customColors: JSON.stringify({ primary: "#8A5A2B" }) }),
       { name: "Ana", count: 1 },
       "framed",
     );
     expect(custom).toMatchObject({ photoShape: "circle", borderStyle: "none" });
-    expect(custom.colors.primary).toBe("#C5A24A");
+    expect(custom.colors.primary).toBe("#8A5A2B");
   });
 
   it("draws a Dark template light by default, as most guests see the invite", () => {
     const light = buildRsvpCardData(inv({ templateId: "onyx", customColors: null }), { name: "Ana", count: 1 }, "framed");
-    expect(light.colors).toMatchObject({ bg: "#FFFFFF", text: "#000000", primary: "#D4AF37" });
+    expect(light.colors).toMatchObject({ bg: "#FFFFFF", text: "#000000", primary: "#7D5F0E" });
     const dark = buildRsvpCardData(inv({ templateId: "onyx", customColors: null, rsvpCardTheme: "dark" }), { name: "Ana", count: 1 }, "framed");
     expect(dark.colors).toMatchObject({ bg: "#0A0A0A", text: "#FFFFFF" });
   });

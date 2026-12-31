@@ -5,6 +5,7 @@ import { toClientInvitation, toPublicGuest, hideOwnerOnlyFields } from "@/lib/db
 import { previewGuestSlug } from "@/lib/preview-link";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
+import EarlyTap from "@/components/invite/EarlyTap";
 import { type Invitation, type Guest } from "@/lib/invitations";
 import { inviteTitle } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
@@ -191,6 +192,7 @@ export async function InvitePage({ inviteRef }: { inviteRef: InviteRef }) {
   return (
     <>
       <NoScriptFallback invitation={invitation} />
+      <EarlyTap />
       <Suspense fallback={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
           <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />

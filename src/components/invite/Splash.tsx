@@ -63,7 +63,7 @@ export default function Splash({
     c,
     f,
     theme,
-    whiteInk: !!inv.splashImage && !getTemplate(inv.templateId || "onyx").setup,
+    whiteInk: theme === "dark" && !!inv.splashImage && !getTemplate(inv.templateId || "onyx").setup,
     addressee,
     partySize,
     firstName,

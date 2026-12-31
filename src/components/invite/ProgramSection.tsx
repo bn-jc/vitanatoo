@@ -7,6 +7,7 @@ import MagazineProgramme from "./magazine/MagazineProgramme";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
+import { momentMapUrl } from "@/lib/first-moment";
 
 interface ProgramSectionProps {
   inv: Invitation;
@@ -61,7 +62,7 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         {inv.programItems?.map((item) => (
           <div key={item.id} style={{ display: "flex", flexDirection: "column", alignItems, gap: "0.25rem" }}>
             {item.location && (
-              <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, fontWeight: 700, marginBottom: "0.2rem" }}>
+              <div style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: c.primary, fontWeight: 700, marginBottom: "0.2rem" }}>
                 {item.location}
               </div>
             )}
@@ -77,7 +78,7 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
             </div>
             {(item.map || item.location) && (
               <a
-                href={item.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`}
+                href={momentMapUrl(item) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="invite-map-btn"
@@ -122,11 +123,6 @@ function iconFor(title: string): LucideIcon {
   return Heart;
 }
 
-function mapUrl(item: ProgramItem): string | null {
-  if (item.map) return item.map;
-  return item.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}` : null;
-}
-
 /** The day as a timeline (Invitation.programStyle "timeline"): an icon per moment on a line, time, place and how to get there. */
 function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
   return (
@@ -134,7 +130,7 @@ function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColor
       {items.map((item, i) => {
         const Icon = iconFor(item.title || "");
         const last = i === items.length - 1;
-        const href = mapUrl(item);
+        const href = momentMapUrl(item);
         return (
           <li key={item.id} style={{ display: "flex", gap: "1rem" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>

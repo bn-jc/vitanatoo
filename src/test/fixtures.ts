@@ -119,7 +119,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     brideMother: null,
     groomFather: null,
     groomMother: null,
-    welcomeText: "Convidam vos ao",
+    welcomeText: "Convidam-vos ao",
     eventTitle: "Casamento",
     parentsText: "Com a bênção de Deus",
     programTitle: "Programa do Dia",

@@ -16,7 +16,7 @@ const base = { inv, c, f, hasParentsDisplay: true, welcomeText: "Convidam-vos pa
 describe("<WelcomeHeader />", () => {
   it("classic: script event title and parents, no couple names", () => {
     render(<WelcomeHeader {...base} layout="classic" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Casamento" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /^Casamento ?, Nélson & Sheila$/ })).toBeInTheDocument();
     expect(screen.getByText("Armando Macamo")).toBeInTheDocument();
     expect(screen.queryByText("Nélson & Sheila")).not.toBeInTheDocument();
   });

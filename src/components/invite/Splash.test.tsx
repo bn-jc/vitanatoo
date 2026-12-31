@@ -9,14 +9,14 @@ const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: 
 const fonts = { heading: "Playfair Display", body: "Inter" };
 const envelope: Invitation = { ...DEMO_INVITATIONS.demo, splashStyle: "envelope", splashButton: undefined };
 
-function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string, guestCount?: number) {
+function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string, guestCount?: number, theme: "light" | "dark" = "light") {
   render(
     <Splash
       isOpened={false}
       isClosing={false}
       envelopeState="closed"
       inv={inv}
-      theme="light"
+      theme={theme}
       c={colors}
       f={fonts}
       handleOpenInvite={handleOpenInvite}
@@ -34,6 +34,14 @@ describe("<Splash /> envelope", () => {
     const open = renderSplash(envelope);
     fireEvent.click(screen.getByRole("button", { name: "Abrir convite" }));
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("opens from anywhere on the envelope, once per tap", () => {
+    const open = renderSplash(envelope);
+    fireEvent.click(screen.getByText("Toque no envelope para abrir"));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("envelope-card-content"));
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it("uses the couple's own hint text as the seal's name when they set one", () => {
@@ -61,6 +69,14 @@ describe("<Splash /> photo cover", () => {
   });
 });
 
+describe("<Splash /> doors", () => {
+  it("names the seal that opens them, whose only content is an icon", () => {
+    const open = renderSplash({ ...envelope, splashStyle: "gatefold" });
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Convite" }));
+    expect(open).toHaveBeenCalledOnce();
+  });
+});
+
 describe("<Splash /> addressee", () => {
   for (const splashStyle of ["envelope", "clean", "hero", "gatefold"] as const) {
     it(`addresses the ${splashStyle} splash to the guest`, () => {
@@ -83,17 +99,19 @@ describe("<Splash /> envelope without a guest", () => {
 
   it("is addressed to the guest instead when there is one", () => {
     renderSplash(envelope, vi.fn(), "Ana Silva");
-    expect(screen.queryByTestId("envelope-couple")).not.toBeInTheDocument();
+    expect(screen.getByTestId("splash-addressee")).toHaveTextContent("Ana Silva");
+    // The couple stay in view above it, where the seal can't cover them.
+    expect(screen.getAllByTestId("envelope-couple")).toHaveLength(1);
   });
 });
 
 describe("<Splash /> envelope's card behind the seal", () => {
-  it("stays blank until the seal breaks on a template with a setup, and as before on the others", () => {
+  it("stays blank until the seal breaks, on every template, as the seal would cover the names", () => {
     renderSplash({ ...envelope, templateId: "album" }, vi.fn(), "Ana Silva");
     expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
     cleanup();
     renderSplash({ ...envelope, templateId: "onyx" }, vi.fn(), "Ana Silva");
-    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "1" });
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
   });
 });
 
@@ -167,12 +185,14 @@ describe("<Splash /> regal (a birthday)", () => {
 });
 
 describe("<Splash /> text over the cover photo", () => {
-  const hint = (templateId: string) => {
-    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" });
-    return screen.getByText("Clique no lacre de cera para abrir").style.color;
+  const hint = (templateId: string, theme: "light" | "dark" = "light") => {
+    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" }, vi.fn(), undefined, undefined, theme);
+    return screen.getByText("Toque no envelope para abrir").style.color;
   };
-  it("stays white on the older templates", () => {
-    expect(hint("onyx")).toBe("white");
+  it("is white on the older templates in the dark, and dark where the photo is washed pale", () => {
+    expect(hint("onyx", "dark")).toBe("white");
+    cleanup();
+    expect(hint("onyx")).toBe("rgb(17, 17, 17)");
   });
   it("takes the invitation's text colour on a template with a setup", () => {
     expect(hint("album")).toBe("rgb(17, 17, 17)");

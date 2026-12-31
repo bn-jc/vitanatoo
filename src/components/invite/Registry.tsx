@@ -1,11 +1,11 @@
 "use client";
 import React from 'react';
-import { Gift, Copy, Clock, Store } from "lucide-react";
+import { Gift, Clock, Store } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
 import MagazineRegistry from "./magazine/MagazineRegistry";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
-import { useToast } from "../ui/Toast";
+import CopyNumberButton from "./CopyNumberButton";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { isBlankAccount, isBlankGift } from "@/lib/registry-entries";
 import { formatDate } from "@/lib/date-utils";
@@ -29,14 +29,9 @@ const typeLabels: Record<string, string> = {
 export default function Registry({ inv, colors, fonts, title = "Lista de Presentes" }: RegistryProps) {
 
   const c = colors;
-  const { success } = useToast();
   const magazine = useInviteLayout() === "magazine";
   const accountName = (acc: Invitation["registryAccounts"][number]) =>
     acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : (typeLabels[acc.type] || acc.type);
-  const copy = (accountNumber: string) => {
-    navigator.clipboard.writeText(accountNumber);
-    success("Copiado!");
-  };
 
   const items = (inv.registryItems || []).filter((item) => !isBlankGift(item));
   const accounts = (inv.registryAccounts || []).filter((account) => !isBlankAccount(account));
@@ -93,7 +88,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
           </div>
         )}
 
-        {magazine && <MagazineRegistry items={items} accounts={accounts} c={c} f={fonts} accountName={accountName} onCopy={copy} />}
+        {magazine && <MagazineRegistry items={items} accounts={accounts} c={c} f={fonts} accountName={accountName} />}
 
         {/* Accounts */}
         {!magazine && accounts.length > 0 && (
@@ -105,14 +100,11 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                   <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>
                     {accountName(acc)}
                   </div>
-                  <div style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{acc.accountNumber}</div>
+                  <div id={`account-${acc.id}`} style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem", overflowWrap: "anywhere" }}>{acc.accountNumber}</div>
                   <div style={{ color: c.muted, fontSize: "0.9rem" }}>{acc.accountHolder}</div>
-                  <button
-                    onClick={() => copy(acc.accountNumber)}
-                    style={{ position: "absolute", top: "1rem", right: "1rem", background: "none", border: "none", color: c.primary, cursor: "pointer", opacity: 0.5 }}
-                  >
-                    <Copy size={16} />
-                  </button>
+                  <div style={{ marginTop: "1rem" }}>
+                    <CopyNumberButton number={acc.accountNumber} numberId={`account-${acc.id}`} c={c} />
+                  </div>
                 </div>
               ))}
             </div>

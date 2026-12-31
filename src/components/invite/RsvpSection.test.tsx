@@ -68,26 +68,70 @@ describe("<RsvpSection />", () => {
   it("shows the confirmed success state with calendar links when rsvpDone and CONFIRMED", () => {
     render(<RsvpSection {...(baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", inv: makeInvitation({ eventDate: "2026-12-25T18:00:00.000Z" }) }))} />);
     expect(screen.getByText("Presença Confirmada! 🎉")).toBeInTheDocument();
-    expect(screen.getByText("Google / Gmail")).toBeInTheDocument();
-    expect(screen.getByText("Alterar Confirmação")).toBeInTheDocument();
+    expect(screen.getByText("Google")).toBeInTheDocument();
+    expect(screen.getByText("Alterar resposta")).toBeInTheDocument();
   });
 
   it("shows the declined state without calendar links when rsvpDone and DECLINED", () => {
     render(<RsvpSection {...(baseProps({ rsvpDone: true, rsvpStatus: "DECLINED" }))} />);
-    expect(screen.getByText("Obrigado pelo seu feedback!")).toBeInTheDocument();
-    expect(screen.queryByText("Google / Gmail")).not.toBeInTheDocument();
+    expect(screen.getByText("Obrigado por nos responder")).toBeInTheDocument();
+    expect(screen.queryByText("Google")).not.toBeInTheDocument();
   });
 
-  it("hides the 'Alterar Confirmação' button once the deadline has passed", () => {
+  it("hides the 'Alterar resposta' button once the deadline has passed", () => {
     render(<RsvpSection {...(baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", isRsvpDeadlinePassed: () => true, getRsvpDeadlineText: () => "10 Dez 2026" }))} />);
-    expect(screen.queryByText("Alterar Confirmação")).not.toBeInTheDocument();
+    expect(screen.queryByText("Alterar resposta")).not.toBeInTheDocument();
     expect(screen.getByText(/prazo limite para alterações/)).toBeInTheDocument();
+  });
+
+  it("says why an answer wasn't saved right above the button, out loud", () => {
+    render(<RsvpSection {...baseProps({ rsvpError: "Não conseguimos guardar a sua resposta." })} />);
+    const error = screen.getByRole("alert");
+    expect(error).toHaveTextContent("Não conseguimos guardar a sua resposta.");
+    expect(error.nextElementSibling).toBe(screen.getByRole("button", { name: "Confirmar Presença" }));
+  });
+
+  it("brings the card back into view and focus once the answer is saved, not on arriving with one", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const arrived = render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    arrived.unmount();
+
+    const { rerender } = render(<RsvpSection {...baseProps()} />);
+    fireEvent.click(screen.getByText("Confirmar Presença"));
+    rerender(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(document.getElementById("rsvp-card")).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("Presença confirmada.");
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("asks first and explains after: the note on children comes under the buttons", () => {
+    render(<RsvpSection {...baseProps({ guest: makeGuest({ count: 3 }) })} />);
+    const note = screen.getByText(/não é extensível a crianças/);
+    expect(screen.getByText("Não poderei ir").compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("tells who confirmed where to be first, and when, before the calendars", () => {
+    const programItems = [{ id: "p1", title: "Cerimónia Religiosa", time: "10:00", location: "Igreja da Polana", map: "" }];
+    render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", inv: makeInvitation({ eventDate: "2026-12-25T12:00:00.000Z", showProgram: true, programItems } as Partial<Invitation>) })} />);
+    const first = screen.getByTestId("rsvp-first-moment");
+    expect(first).toHaveTextContent("Sexta-feira, 25 de dezembro de 2026");
+    expect(first).toHaveTextContent("10:00 · Cerimónia Religiosa");
+    expect(first.querySelector("a")).toHaveAttribute("href", expect.stringContaining("Igreja%20da%20Polana"));
+    expect(first.compareDocumentPosition(screen.getByText("Google")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("sends a guest who missed the date to whoever invited them", () => {
+    render(<RsvpSection {...baseProps({ isRsvpDeadlinePassed: () => true, getRsvpDeadlineText: () => "10 Dez 2026" })} />);
+    expect(screen.getByText(/fale diretamente com os noivos/)).toBeInTheDocument();
   });
 
   it("lets the guest change their RSVP by calling setRsvpDone(false)", () => {
     const setRsvpDone = vi.fn();
     render(<RsvpSection {...(baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", setRsvpDone }))} />);
-    fireEvent.click(screen.getByText("Alterar Confirmação"));
+    fireEvent.click(screen.getByText("Alterar resposta"));
     expect(setRsvpDone).toHaveBeenCalledWith(false);
   });
 

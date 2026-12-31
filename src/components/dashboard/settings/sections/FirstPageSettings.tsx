@@ -19,12 +19,12 @@ export default function FirstPageSettings() {
   return (
     <SettingsSection
       id="first-page" icon={<Type size={18} />} title="Primeira página" previewTarget="hero"
-      summary={`«${inv.welcomeText || "Convidam vos ao"} ${inv.eventTitle || bigTitle}»${inv.dateStyle === "calendar" ? " · calendário" : ""}${inv.verseText?.trim() ? " · com versículo" : ""}${inv.message ? " · com mensagem" : ""}`}
+      summary={`«${inv.welcomeText || "Convidam-vos ao"} ${inv.eventTitle || bigTitle}»${inv.dateStyle === "calendar" ? " · calendário" : ""}${inv.verseText?.trim() ? " · com versículo" : ""}${inv.message ? " · com mensagem" : ""}`}
     >
       <div className="settings-two-col">
         <div className="field">
           <label htmlFor="first-page-settings-frase-de-abertura" className="label">Frase de abertura</label>
-          <input id="first-page-settings-frase-de-abertura" type="text" className="input" placeholder="Convidam vos ao" value={inv.welcomeText || ""} onChange={(e) => updateInv({ welcomeText: e.target.value })} />
+          <input id="first-page-settings-frase-de-abertura" type="text" className="input" placeholder="Convidam-vos ao" value={inv.welcomeText || ""} onChange={(e) => updateInv({ welcomeText: e.target.value })} />
         </div>
         <div className="field">
           <label htmlFor="first-page-settings-titulo-grande" className="label">Título grande</label>

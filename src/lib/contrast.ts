@@ -1,9 +1,8 @@
 /**
- * WCAG contrast for the birthday calendar (BirthdayCalendar.tsx), which puts
- * text on a template's colours: a few templates' main colour is too light for
- * the text on it in one theme (Noite de Festa in daylight), so the calendar
- * nudges its own copy of the colour until the text reads, without touching
- * the template.
+ * WCAG contrast, for text put on colours nobody checked together: a template's
+ * main colour in the other theme, or one the couple picked. Shared by the
+ * invitation's own colours (invite-colors.ts) and the birthday calendar
+ * (BirthdayCalendar.tsx), which nudges its own copy of a colour.
  */
 
 function parseHex(colour: string): [number, number, number] | null {
@@ -46,4 +45,11 @@ export function readableOn(colour: string, other: string, min: number): string {
     if (contrastRatio(next, other) >= min) return next;
   }
   return toHex([target, target, target]);
+}
+
+/** What to write on a filled `colour`: white, or the same colour taken nearly to black when white can't be read on it. */
+export function inkOn(colour: string): string {
+  const c = parseHex(colour);
+  if (!c || contrastRatio("#FFFFFF", colour) >= 3) return "#FFFFFF";
+  return toHex(c.map((v) => v * 0.15));
 }

@@ -16,6 +16,12 @@ export function formatDate(dateStr: string | undefined | null): string {
   });
 }
 
+/** The same with the day of the week, for a guest planning around it: "sexta-feira, 25 de dezembro de 2026". */
+export function formatDateWithWeekday(dateStr: string | undefined | null): string {
+  if (!dateStr) return "Data a definir";
+  return new Date(dateStr).toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
 /**
  * Formats a date string with the full weekday name in Portuguese.
  * e.g. "2026-12-25" → "Sexta-feira, 25 de Dezembro de 2026"

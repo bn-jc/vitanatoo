@@ -352,12 +352,27 @@ async function ensureOldTermsMarked() {
   }
 }
 
+/** One-time: the opening line every invitation used to start with was missing its hyphen. Lines the owner wrote stay. */
+async function ensureWelcomeHyphen() {
+  try {
+    const key = "migration.welcomeHyphen";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    await prisma.$transaction([
+      prisma.invitation.updateMany({ where: { welcomeText: "Convidam vos ao" }, data: { welcomeText: "Convidam-vos ao" } }),
+      prisma.platformConfig.create({ data: { key, value: new Date().toISOString() } }),
+    ]);
+  } catch (error) {
+    console.error("Failed to add the hyphen to the opening line:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
 if (!isMarketingInstance()) {
   ensureOwnerCreated();
   ensureInvitationSlugsBackfilled();
+  ensureWelcomeHyphen();
   ensurePreviewCodesBackfilled();
   // In order, so a guest whose link is only now being backfilled (already
   // with a code) doesn't get a second code from the one-time migration.
