@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import type { WelcomeHeaderProps } from "../WelcomeHeader";
+import { ConfirmedLine, type WelcomeHeaderProps } from "../WelcomeHeader";
 import { parentRows } from "@/lib/parents";
 import ParentName from "../ParentName";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
@@ -21,7 +21,7 @@ function nameLines(names: string): { lines: string[]; size: string } {
  * large as they fit along the bottom left, clear of faces, over a ruled line
  * with the date and place.
  */
-export default function MagazineWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate }: WelcomeHeaderProps) {
+export default function MagazineWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onSeeDetails }: WelcomeHeaderProps) {
   const cover = inv.splashImage || inv.storyImage || inv.galleryImages?.[0]?.url || null;
   const position = cover === inv.splashImage
     ? coverPhotoPosition(inv)
@@ -50,6 +50,7 @@ export default function MagazineWelcome({ inv, c, f, guest, hasParentsDisplay, w
             Para {guest.name}
           </p>
         )}
+        {guest && onSeeDetails && <ConfirmedLine color="#ffffff" align="left" onClick={onSeeDetails} />}
         {hasParentsDisplay && (
           <div style={{ fontSize: "0.86rem", lineHeight: 1.5 }}>
             <p style={{ margin: "0 0 0.35rem", color: SOFT }}>{inv.parentsText || "Com a bênção de Deus"}</p>

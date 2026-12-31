@@ -8,6 +8,7 @@ import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-cl
 interface MusicPlayerProps {
   url: string;
   color: string;
+  /** Starts by itself once the invitation opens; a demo waits to be asked. */
   forcePlay: boolean;
   lyrics?: LyricLine[];
   tracking?: InviteTrackingContext;
@@ -36,7 +37,7 @@ export default function MusicPlayer({ url, color, forcePlay, lyrics, tracking }:
   };
 
   useEffect(() => {
-    if (isYouTube || manuallyPaused) return;
+    if (isYouTube || manuallyPaused || !forcePlay) return;
 
     let hasStarted = false;
 
@@ -113,6 +114,7 @@ export default function MusicPlayer({ url, color, forcePlay, lyrics, tracking }:
       {isYouTube ? (
         <a href={url} target="_blank" rel="noopener noreferrer" 
           className="music-player-btn"
+          aria-label="Ouvir a música no YouTube"
           style={{ 
             width: "3.5rem", height: "3.5rem", borderRadius: "50%", 
             background: "rgba(255,255,255,0.1)", backdropFilter: "blur(12px)",
@@ -126,8 +128,9 @@ export default function MusicPlayer({ url, color, forcePlay, lyrics, tracking }:
         </a>
       ) : (
         <>
-          <audio ref={audioRef} src={url} loop />
-          <button onClick={toggle} 
+          <audio ref={audioRef} src={url} loop preload="none" />
+          <button type="button" onClick={toggle}
+            aria-label={playing ? "Parar a música" : "Tocar a música"}
             className="music-player-trigger"
             style={{ 
               width: "3.5rem", height: "3.5rem", borderRadius: "50%", 

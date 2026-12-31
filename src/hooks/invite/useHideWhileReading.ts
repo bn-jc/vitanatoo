@@ -8,7 +8,7 @@ const TOP = 120;
 
 /**
  * Marks the element `data-reading` while the guest scrolls down, so the
- * floating buttons at the top can step out of the text's way (invite.css);
+ * floating buttons can step out of the text's way (invite.css);
  * scrolling back up, or reaching the top, brings them back. Written straight
  * to the element: a scroll never re-renders the invitation.
  */

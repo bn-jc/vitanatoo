@@ -11,7 +11,7 @@ export type RsvpAnswer = 'CONFIRMED' | 'DECLINED';
 const answerOf = (g: Guest | null): RsvpAnswer | null =>
   g?.status === "CONFIRMED" || g?.status === "DECLINED" ? g.status : null;
 
-const SAVE_ERROR = "Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.";
+const SAVE_ERROR = "Não conseguimos guardar a sua resposta. Veja a internet e toque outra vez.";
 
 /**
  * The guest on their invitation and their answer: loaded from the server's

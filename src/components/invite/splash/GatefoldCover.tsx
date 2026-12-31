@@ -181,6 +181,8 @@ export default function GatefoldCover({
 
           <motion.button
             className="splash-open-btn"
+            // Only an icon inside: the same words as the line under it.
+            aria-label={sanitizeText(inv.splashButton, "Abrir Convite")}
             onClick={handleOpenInvite}
             style={{
               position: "relative",
@@ -208,13 +210,15 @@ export default function GatefoldCover({
             />
           </motion.button>
           <div
+            data-opens-invite
+            aria-hidden="true"
             onClick={handleOpenInvite}
             style={{
-              fontSize: "0.65rem",
+              fontSize: "0.8rem",
               color: c.primary,
               letterSpacing: "0.1em",
               textTransform: "uppercase",
-              marginTop: "1rem",
+              padding: "0.9rem 1rem 0",
               fontWeight: 700,
               cursor: "pointer"
             }}

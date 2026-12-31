@@ -968,11 +968,32 @@ invitation, no signup funnel, no payments, no admin surface.
    the same place) is for every template: `templateStart()` turns it on for all
    new invitations, `switchTemplate()` never touches it, and invitations from
    before it keep their look. It gives bigger small print and tap targets, a
-   two-column mosaic on phones, and top buttons that step aside while the guest
-   scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   two-column mosaic on phones (`.invite-easy` in `invite.css`).
    `compactOpening` ("Abertura sem espaço vazio") follows the same rule, for the
    classic and card layouts: their first screen is only as tall as its text, so
    the photos follow on it instead of after a mostly empty screen.
+   **What every invitation gets, those already sent included** (asked for by the
+   owner; `.invite-page` in `invite.css`): never a new look, only what stops a
+   guest from reading, tapping or answering. Text, small print and button
+   words under 3:1 on their background are moved to 4.5:1
+   (`resolveInviteColors()`, `src/lib/contrast.ts`; a template's
+   `openThemeColors` stand in when its main colour can't be read and the couple
+   chose no colours), so the card images and the keepsake follow too. The
+   envelope's card is blank until the seal breaks, with the couple's names above
+   it when it's addressed to a guest, and it opens from anywhere on it. The
+   floating buttons step aside while the guest scrolls down
+   (`useHideWhileReading()`), and "A Minha Mesa" also over the answer's card and
+   for whoever declined. A tap before the page's code has loaded is kept and
+   answered with "A abrir…" (`EarlyTap`, `src/lib/early-tap.ts`: mark whatever
+   opens a cover with `.splash-open-btn` or `data-opens-invite`). From the second
+   visit in the same browser a guest's cover only fades, under a second
+   (`useSplashOpening()`; never the owner's or a demo's), and one who confirmed
+   finds "Ver local e horas" under their name. The bar's last item goes to the
+   answer's own card (`#rsvp-card`), which asks first and explains after, says
+   above the button why an answer wasn't saved, and once confirmed shows the first
+   moment, its place and map (`src/lib/first-moment.ts`). A gift account's number
+   says "Copiado" only when it was (`CopyNumberButton`). Demos never start their
+   music by themselves. With reduced motion nothing loops.
    Each wedding template's `starter` has its
    own welcome `message`. The cards on `/templates` and `/demos` show two real
    screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
@@ -983,7 +1004,7 @@ invitation, no signup funnel, no payments, no admin surface.
    colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
    and petals or balloons kept to the sides of the page, behind its content
    (`edges` on `SpecialEffects`/`RisingBalloons`), mural avatars in its own colour,
-   and an envelope whose card stays blank until the seal breaks. Older templates keep both as
+   and white never used on the photo in the dark either. Older templates keep both as
    they were.
    `revista` has a page layout of its own, `magazine` (`src/lib/layouts.ts`,
    weddings only; drawn by `src/components/invite/magazine/` and the

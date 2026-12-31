@@ -93,7 +93,7 @@ export default function SpecialEffects({ type, color, edges = false }: { type: S
   };
 
   return (
-    <div className={edges ? "special-effects-edges" : undefined} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: edges ? -1 : 5, overflow: "hidden" }}>
+    <div className="special-effects" aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: edges ? -1 : 5, overflow: "hidden" }}>
       {particles.map(p => renderParticle(p))}
       <style>{`
         @keyframes fall-petals {
@@ -107,7 +107,7 @@ export default function SpecialEffects({ type, color, edges = false }: { type: S
           50% { transform: translateY(50vh) translateX(6px) rotate(360deg); }
           100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
         }
-        @media (prefers-reduced-motion: reduce) { .special-effects-edges { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .special-effects { display: none; } }
         @keyframes fall-confetti {
           0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
           100% { transform: translateY(110vh) translateX(100px) rotate(1440deg); opacity: 0; }

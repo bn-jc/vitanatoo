@@ -590,7 +590,7 @@ body::-webkit-scrollbar {
     border-radius: 999px;
   }
   .invite-nav-btn svg { width: 16px !important; height: 16px !important; }
-  .invite-nav-label   { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.02em; }
+  .invite-nav-label   { font-size: 0.64rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
   .invite-theme-toggle { top: 1rem; right: 1rem; }
   .seating-reveal-btn { bottom: 5.5rem !important; }
 }
@@ -857,22 +857,58 @@ body::-webkit-scrollbar {
 .invite-easy .programme-map-link { min-height: 44px !important; font-size: 0.8125rem !important; }
 .invite-easy .mag-programme-row .mag-link { min-height: 44px; display: inline-flex; align-items: center; }
 
-/* The buttons at the top step out of the text's way while the guest reads on. */
-.invite-easy .music-player-wrap,
-.invite-easy .invite-theme-toggle,
-.invite-easy .demo-template-cta { transition: opacity 0.25s ease-out, visibility 0.25s; }
-.invite-easy[data-reading] .music-player-wrap:not(:has(:focus-visible, [role="dialog"])),
-.invite-easy[data-reading] .invite-theme-toggle:not(:has(:focus-visible)),
-.invite-easy[data-reading] .demo-template-cta:not(:has(:focus-visible)) {
-  opacity: 0;
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: reduce) {
-  .invite-easy .music-player-wrap,
-  .invite-easy .invite-theme-toggle,
-  .invite-easy .demo-template-cta { transition: none; }
-}
 @media (max-width: 480px) {
   .invite-easy .masonry-gallery { column-count: 2 !important; column-gap: 0.75rem !important; }
   .invite-easy .masonry-gallery > div { margin-bottom: 0.75rem !important; border-radius: 1rem !important; }
+}
+
+/* ═══════════════════════════════════════
+   EVERY INVITATION, those already sent included: nothing here is a look,
+   only what gets in the way of reading, tapping or answering.
+═══════════════════════════════════════ */
+/* The floating buttons step out of the text's way while the guest reads on
+   (useHideWhileReading); the bar at the bottom stays. */
+.invite-page :is(.music-player-wrap, .invite-theme-toggle, .demo-template-cta) { transition: opacity 0.25s ease-out, visibility 0.25s; }
+.invite-page[data-reading] .music-player-wrap:not(:has(:focus-visible, [role="dialog"])),
+.invite-page[data-reading] :is(.invite-theme-toggle, .demo-template-cta):not(:has(:focus-visible)),
+.invite-page[data-reading] .seating-reveal-btn:not(:focus-visible),
+.invite-page .seating-reveal-btn[data-over-answer]:not(:focus-visible) {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+.seating-reveal-btn { transition: opacity 0.25s ease-out, visibility 0.25s; }
+/* The answer's card, reached from the bar or after answering: clear of the buttons at the top. */
+.rsvp-card { scroll-margin-top: 5rem; }
+/* As small as they were, but as easy to tap as any other. */
+.invite-map-btn { position: relative; }
+.invite-map-btn::after { content: ""; position: absolute; inset: -7px 0; }
+
+/* A tap on the cover before the page could answer it (src/lib/early-tap.ts). */
+html[data-opening] .invite-splash::after {
+  content: "A abrir…";
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.92);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Less motion: what loops stands still and what arrives is simply there.
+   Only a spinner keeps turning, since it's the one saying "wait". */
+@media (prefers-reduced-motion: reduce) {
+  .invite-page *:not(.spin),
+  .invite-page *::before,
+  .invite-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .invite-page .splash-ring { display: none; }
 }

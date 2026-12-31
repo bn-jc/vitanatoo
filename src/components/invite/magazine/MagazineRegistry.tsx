@@ -1,16 +1,15 @@
 "use client";
 import React from "react";
-import { Copy } from "lucide-react";
+import CopyNumberButton from "../CopyNumberButton";
 import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 
 /** The accounts and gift ideas as ruled listings, in place of cards. */
-export default function MagazineRegistry({ items, accounts, c, f, accountName, onCopy }: {
+export default function MagazineRegistry({ items, accounts, c, f, accountName }: {
   items: Invitation["registryItems"];
   accounts: Invitation["registryAccounts"];
   c: InviteColors;
   f: InviteFonts;
   accountName: (account: Invitation["registryAccounts"][number]) => string;
-  onCopy: (accountNumber: string) => void;
 }) {
   const rule = `1px solid ${c.text}30`;
   const row: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "1rem 0", borderTop: rule };
@@ -22,15 +21,13 @@ export default function MagazineRegistry({ items, accounts, c, f, accountName, o
           <p style={intro}>Para quem deseja presentear com uma contribuição direta:</p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, borderBottom: rule }}>
             {accounts.map((acc) => (
-              <li key={acc.id} style={row}>
+              <li key={acc.id} style={{ ...row, flexWrap: "wrap" }}>
                 <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                   <div style={{ color: c.primary, fontWeight: 600 }}>{accountName(acc)}</div>
-                  <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", lineHeight: 1.3, fontVariantNumeric: "lining-nums" }}>{acc.accountNumber}</div>
+                  <div id={`account-${acc.id}`} style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", lineHeight: 1.3, fontVariantNumeric: "lining-nums" }}>{acc.accountNumber}</div>
                   <div style={{ color: c.muted, fontSize: "0.95rem" }}>{acc.accountHolder}</div>
                 </div>
-                <button type="button" aria-label={`Copiar o número ${acc.accountNumber}`} onClick={() => onCopy(acc.accountNumber)} style={{ width: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: `1px solid ${c.primary}`, color: c.primary, cursor: "pointer", touchAction: "manipulation" }}>
-                  <Copy size={18} aria-hidden="true" />
-                </button>
+                <CopyNumberButton number={acc.accountNumber} numberId={`account-${acc.id}`} c={c} square />
               </li>
             ))}
           </ul>

@@ -220,7 +220,7 @@ model Invitation {
   brideMother       String?
   groomFather       String?
   groomMother       String?
-  welcomeText       String    @default("Convidam vos ao")
+  welcomeText       String    @default("Convidam-vos ao")
   eventTitle        String    @default("Casamento")
   parentsText       String    @default("Com a bênção de Deus")
   programTitle      String    @default("Programa do Dia")

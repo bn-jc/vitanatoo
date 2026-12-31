@@ -131,7 +131,7 @@ describe("the demos", () => {
 describe("Mpingo Real's black and gold", () => {
   const onyx = getTemplate("onyx");
 
-  it("reads on a new invitation, in both themes, and leaves live ones exactly as they were", () => {
+  it("reads on a new invitation, in both themes, and live ones change only where the gold couldn't be read", () => {
     const start = templateStart("onyx");
     expect(start).toMatchObject({ openTheme: "dark", openingNames: true });
     for (const theme of ["light", "dark"] as const) {
@@ -139,13 +139,17 @@ describe("Mpingo Real's black and gold", () => {
       for (const bg of [c.bg, c.card]) expect(contrast(c.primary, bg), theme).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c.onPrimary ?? "#FFFFFF", c.primary), theme).toBeGreaterThanOrEqual(4.5);
       const live = resolveInviteColors({}, onyx, theme);
-      expect(live.primary).toBe("#D4AF37");
-      expect(live).not.toHaveProperty("onPrimary");
+      expect(live.primary).toBe(theme === "dark" ? "#D4AF37" : "#7D5F0E");
+      expect(contrast(live.primary, live.card), theme).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(live.onPrimary ?? "#FFFFFF", live.primary), theme).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("keeps the couple's own colour", () => {
-    expect(resolveInviteColors({ openTheme: "dark", customColors: { primary: "#112233" } }, onyx, "light").primary).toBe("#112233");
+  it("keeps the couple's own colour, and only its shade gives way where it can't be read", () => {
+    const own = { openTheme: "dark" as const, customColors: { primary: "#112233" } };
+    expect(resolveInviteColors(own, onyx, "light").primary).toBe("#112233");
+    const dark = resolveInviteColors(own, onyx, "dark");
+    expect(contrast(dark.primary, dark.card)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -206,8 +210,10 @@ describe("switchTemplate", () => {
     for (const theme of ["dark", "light"] as const) {
       const c = resolveInviteColors({ openTheme: "dark" }, noite, theme);
       expect(contrast(c.onFill ?? "#FFFFFF", c.primary)).toBeGreaterThanOrEqual(4.5);
-      // Invitations from before it keep their colours.
-      expect(resolveInviteColors({}, noite, theme).onFill).toBeUndefined();
+      // Invitations from before it change only where white couldn't be read on the gold.
+      const live = resolveInviteColors({}, noite, theme);
+      expect(live.primary).toBe(theme === "dark" ? "#FFD166" : "#B7791F");
+      expect(contrast(live.onFill ?? "#FFFFFF", live.primary)).toBeGreaterThanOrEqual(3);
     }
   });
 

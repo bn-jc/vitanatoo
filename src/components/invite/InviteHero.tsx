@@ -14,6 +14,8 @@ import SmallPhoto from "./SmallPhoto";
 import BirthdayAge from "./BirthdayAge";
 import { defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
 import { renderFormattedText } from "@/lib/richText";
+import { placeMapUrl } from "@/lib/first-moment";
+import { formatDateWithWeekday } from "@/lib/date-utils";
 
 /**
  * A birthday's hero: the birthday person's photo (the cover photo; their
@@ -244,12 +246,12 @@ export default function InviteHero({
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
           {calendar ?? (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
-              <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
+              <Calendar size={20} color={c.primary} aria-hidden="true" /> <span>{formatDateWithWeekday(inv.eventDate)}</span>
             </div>
           )}
           {inv.location && (
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`}
+              href={placeMapUrl(inv) ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="invite-hero-loc-btn"
@@ -290,9 +292,9 @@ export default function InviteHero({
           border: "none",
           cursor: "pointer",
           color: c.primary,
-          padding: 0,
-          marginTop: "auto",
-          paddingTop: "2rem"
+          // The arrow keeps its place; the padding makes it easy to tap.
+          padding: "2rem 13px 13px",
+          margin: "auto 0 -13px"
         }}
       >
         <svg

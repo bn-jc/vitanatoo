@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, readableOn } from "./calendar-contrast";
+import { contrastRatio, inkOn, readableOn } from "./contrast";
 import { TEMPLATES } from "@/lib/templates";
 
 describe("contrastRatio", () => {
@@ -39,5 +39,13 @@ describe("readableOn", () => {
         expect(contrastRatio(readableOn(c.primary, c.card, 4.5), c.card), `${t.id} labels`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe("inkOn", () => {
+  it("writes white where it reads, and a near-black of the same colour where it doesn't", () => {
+    expect(inkOn("#2F64A0")).toBe("#FFFFFF");
+    expect(contrastRatio(inkOn("#D4AF37"), "#D4AF37")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(inkOn("#FFE08A"), "#FFE08A")).toBeGreaterThanOrEqual(4.5);
   });
 });
