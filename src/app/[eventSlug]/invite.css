@@ -884,6 +884,13 @@ body::-webkit-scrollbar {
 .own-map-link:hover { text-decoration-thickness: 2px; }
 :is(.invite-thread, .invite-candles) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
 .invite-thread .couple-row { margin-bottom: 1.75rem; }
+/* Flat, like the rest of the page, and the only heart is the tied one. */
+.invite-thread .couple-heart { display: none; }
+.invite-thread .couple-photo-frame { filter: none !important; }
+.invite-thread .story-img { box-shadow: none !important; }
+.invite-candles #gallery * { box-shadow: none !important; }
+/* On the icing: a solid disc, or the crimson icon is lost on the crimson. */
+.invite-candles :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
 :is(.invite-thread, .invite-candles) .invite-hero p { font-style: normal !important; }
 :is(.invite-thread, .invite-candles) .invite-hero > button { display: none !important; }
 :is(.invite-thread, .invite-candles) #gallery { min-height: 0 !important; }
@@ -926,6 +933,13 @@ body::-webkit-scrollbar {
   100% { transform: rotate(78deg) scale(0.2, 0.1); opacity: 0; }
 }
 .candle-smoke { opacity: 0; animation: candle-smoke 0.95s ease-out both; }
+.cake-sprinkle { animation: cake-sprinkle 8s linear 1 both; }
+@keyframes cake-sprinkle {
+  0% { transform: translateY(0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { transform: translateY(112vh) rotate(560deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cake-sprinkle { display: none; } }
 @keyframes candle-smoke {
   0% { opacity: 0; transform: translateY(10px); }
   30% { opacity: 0.75; }

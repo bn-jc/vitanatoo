@@ -2,6 +2,7 @@
 import React, { useSyncExternalStore } from "react";
 import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/invite-calendar";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
+import { useInviteLayout } from "./InviteLayoutContext";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
 const noSubscribe = () => () => {};
@@ -31,6 +32,8 @@ export default function CalendarDate({ date, c, f, birthday = false, look = PLAI
 }
 
 function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | "f">) {
+  // The thread layout keeps to its own two typefaces, with no handwriting.
+  const plain = useInviteLayout() === "thread";
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
@@ -57,8 +60,8 @@ function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | 
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
-        <span style={{ fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
-        <span style={{ fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
+        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: c.text } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
+        <span style={plain ? { fontSize: "1rem", fontWeight: 600, color: c.primary } : { fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
       </div>
       <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: "0.8rem", color: c.muted }}>
         <div role="row" style={{ display: "contents" }}>
@@ -84,7 +87,7 @@ function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | 
         ))}
       </div>
       {/* Its room is kept while the browser works out today's date, so the page doesn't jump. */}
-      <div style={{ paddingTop: "0.6rem", borderTop: `1px dashed ${c.primary}30`, textAlign: "center", fontFamily: "'Caveat', cursive", fontSize: "1.35rem", minHeight: "2.4rem", color: c.primary }}>
+      <div style={{ paddingTop: "0.6rem", borderTop: `1px dashed ${c.primary}30`, textAlign: "center", ...(plain ? { fontSize: "1.05rem", fontWeight: 600 } : { fontFamily: "'Caveat', cursive", fontSize: "1.35rem" }), minHeight: "2.4rem", color: c.primary }}>
         {countdown}
       </div>
     </div>

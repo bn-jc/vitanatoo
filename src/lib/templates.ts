@@ -36,7 +36,7 @@ export interface TemplateStarter {
   options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme' | 'decoration'>>;
   words?: Partial<Pick<Invitation, StarterWord>>;
   /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
-  fresh?: Partial<Pick<Invitation, 'showStory' | 'programItems' | 'splashImage'>>;
+  fresh?: Partial<Pick<Invitation, 'showStory' | 'showCountdown' | 'programItems' | 'splashImage'>>;
 }
 
 /** The texts a template may bring (TemplateStarter.words). */
@@ -605,10 +605,12 @@ export const TEMPLATES: Template[] = [
         coupleSubtitle: 'Duas pontas, um só fio',
         storyTitle: 'O Fio da História',
         storyContent: 'Olhando para trás, parece que houve sempre um fio a aproximar-nos.\nFomos puxando, cada um do seu lado, até ficarmos lado a lado. Agora só falta o nó.',
-        programTitle: 'O Fio do Dia',
-        galleryTitle: 'No Fio do Tempo',
+        programTitle: 'O Programa do Dia',
+        galleryTitle: 'Os Nossos Momentos',
         rsvpTitle: 'Podemos contar consigo?'
-      }
+      },
+      // The calendar already counts the days.
+      fresh: { showCountdown: false }
     }
   },
   {
@@ -1014,6 +1016,7 @@ export const TEMPLATES: Template[] = [
         rsvpTitle: 'Guardamos uma fatia?'
       },
       fresh: {
+        showCountdown: false, // the calendar already counts the days
         programItems: [
           { id: '1', time: '15:00', title: 'Chegada', location: '' },
           { id: '2', time: '16:00', title: 'Convívio', location: '' },

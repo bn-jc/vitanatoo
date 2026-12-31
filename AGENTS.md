@@ -1018,11 +1018,17 @@ invitation, no signup funnel, no payments, no admin surface.
    `#F5708F` in the dark), each with a layout and a cover of its own, one idea
    from start to end. `vitana-casamentos` is one thread ("dar o nó", layout
    `thread`, `src/components/invite/thread/`): the guest ties it into a heart
-   (cover `knot`), it runs through the programme and photos hang from it
-   (gallery `string`). `vitana-aniversarios` is the cake (layout `candles`,
+   (cover `knot`), it runs from the screen's edge through the programme's knots,
+   photos hang from it (gallery `string`) and it ends as the outline of the
+   answer's card, whose loose heart is tied when the guest confirms. The heart is
+   only for those two places; no thread under titles, no shadows, and its calendar
+   uses the template's own two fonts. `vitana-aniversarios` is the cake (layout `candles`,
    `src/components/invite/candles/`): the age as number candles the guest blows out
    (cover `candle`; three plain candles without an age), icing dripping down the
-   page, the programme as its tiers. `layoutFor()` keeps each layout to its kind
+   page, the programme as its tiers. Blown out on the cover, the candles stay out
+   (`AgeCandles out`); only the programme's cake is lit. Its confetti is sprinkles
+   let go once (`CakeSprinkles`). Both start without the answer's countdown: the
+   calendar already counts the days. `layoutFor()` keeps each layout to its kind
    of event, as `Splash` does the covers. Both covers finish their gesture before
    fading (`GESTURE_MS`, `useSplashOpening()`), and large areas of the main colour
    under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is

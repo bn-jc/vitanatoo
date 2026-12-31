@@ -24,14 +24,15 @@ export function Drip({ colour, className, style }: { colour: string; className?:
 const digitWidth = (digit: string) => (digit === "1" ? 84 : 128);
 const WICK: Record<string, number> = { "1": 4, "4": 10, "6": 4 };
 
-function Flame({ x, blown, still, delay }: { x: number; blown: boolean; still: boolean; delay: number }) {
+function Flame({ x, blown, out, still, delay }: { x: number; blown: boolean; out: boolean; still: boolean; delay: number }) {
   return (
     <g transform={`translate(${x} 46)`}>
       <path d="M0 14V0" stroke="#3A1A20" strokeWidth="4" strokeLinecap="round" />
-      <g className={blown ? "candle-flame candle-flame-out" : still ? undefined : "candle-flame"} style={{ animationDelay: `${delay}s` }}>
+      {!out && <g className={blown ? "candle-flame candle-flame-out" : still ? undefined : "candle-flame"} style={{ animationDelay: `${delay}s` }}>
         <path d="M0-40C13-23 14-14 10-6A11 11 0 0 1-10-6C-14-14-11-25 0-40Z" fill="#FFB52E" />
         <path d="M0-22C6-13 6-9 4-5A5 5 0 0 1-4-5C-6-9-5-14 0-22Z" fill="#FFF3C4" />
-      </g>
+      </g>}
+      {out && <path d="M0-6C-9-15 9-22 0-33S-6-47 3-54" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" opacity="0.45" />}
       {blown && <path className="candle-smoke" style={{ animationDelay: `${0.35 + delay}s` }} d="M0-4C-12-16 12-24 0-38S-8-56 4-64" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />}
     </g>
   );
@@ -41,12 +42,14 @@ function Flame({ x, blown, still, delay }: { x: number; blown: boolean; still: b
  * The age as number candles, lit; three plain candles when it isn't known.
  * `fill` and `stripe` are the wax. Decorative: whoever draws it says the age in words.
  */
-export function AgeCandles({ age, fill, stripe, blown = false, still = false, style }: {
+export function AgeCandles({ age, fill, stripe, blown = false, out = false, still = false, style }: {
   age?: number | null;
   fill: string;
   stripe: string;
   /** The flames go out and leave a wisp of smoke. */
   blown?: boolean;
+  /** Already blown out: a last curl of smoke, no flames. */
+  out?: boolean;
   /** The flames don't flicker. */
   still?: boolean;
   style?: React.CSSProperties;
@@ -65,12 +68,12 @@ export function AgeCandles({ age, fill, stripe, blown = false, still = false, st
       </defs>
       {digits ? digits.map((digit, i) => (
         <g key={i} transform={`translate(${starts![i]} 0)`}>
-          <Flame x={digitWidth(digit) / 2 + (WICK[digit] ?? 0)} blown={blown} still={still} delay={i * 0.12} />
+          <Flame x={digitWidth(digit) / 2 + (WICK[digit] ?? 0)} blown={blown} out={out} still={still} delay={i * 0.12} />
           <text x={digitWidth(digit) / 2} y="210" textAnchor="middle" fontFamily="'Outfit', sans-serif" fontWeight="900" fontSize="212" fill={`url(#${id})`} stroke={fill} strokeWidth="7" strokeLinejoin="round" paintOrder="stroke">{digit}</text>
         </g>
       )) : [[30, 84], [100, 58], [170, 96]].map(([x, top], i) => (
         <g key={i}>
-          <g transform={`translate(0 ${top - 58})`}><Flame x={x} blown={blown} still={still} delay={i * 0.12} /></g>
+          <g transform={`translate(0 ${top - 58})`}><Flame x={x} blown={blown} out={out} still={still} delay={i * 0.12} /></g>
           <rect x={x - 13} y={top} width="26" height={216 - top} rx="6" fill={`url(#${id})`} stroke={fill} strokeWidth="4" />
         </g>
       ))}

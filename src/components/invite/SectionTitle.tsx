@@ -1,6 +1,6 @@
 import React from 'react';
 import { type InviteColors, type InviteFonts } from "@/lib/invitations";
-import { ThreadRule, TiedThread } from "./thread/thread";
+import { TiedThread } from "./thread/thread";
 import { Sprinkles } from "./candles/cake";
 import { useInviteLayout } from "./InviteLayoutContext";
 
@@ -9,9 +9,11 @@ interface SectionTitleProps {
   colors: InviteColors;
   fonts: InviteFonts;
   compact?: boolean;
+  /** The answer's title in the thread layout: loose until the guest confirms, then tied. */
+  tied?: boolean;
 }
 
-export default function SectionTitle({ title, colors, fonts, compact }: SectionTitleProps) {
+export default function SectionTitle({ title, colors, fonts, compact, tied }: SectionTitleProps) {
   const layout = useInviteLayout();
   const marginBottom = compact ? "1.5rem" : "3.5rem";
 
@@ -36,8 +38,8 @@ export default function SectionTitle({ title, colors, fonts, compact }: SectionT
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.75rem", textAlign: "center", width: "100%" }}>
         <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(1.7rem, 7.4vw, 2.2rem)" : "clamp(2.1rem, 9.4vw, 3.2rem)", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
-        {/* The heart is kept for where something is tied: the names, the line about the couple, the answer. */}
-        {compact ? <TiedThread color={colors.primary} style={{ width: 120, margin: "0.35rem auto 0" }} strokeWidth={5} /> : <ThreadRule color={colors.primary} />}
+        {/* The heart is kept for where something is tied: the names, and the guest's own yes. */}
+        {tied !== undefined && <TiedThread color={colors.primary} style={{ width: 150, margin: "0.6rem auto 0" }} strokeWidth={4.5} ends tying={tied} />}
       </div>
     );
   }

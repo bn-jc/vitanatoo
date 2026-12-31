@@ -1,6 +1,6 @@
 "use client";
-import React, { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 /**
  * The thread layout's one drawing (src/lib/layouts.ts "thread"): a line that
@@ -40,23 +40,20 @@ export function TiedThread({ color, strokeWidth = 3, ends = false, filled = fals
   );
 }
 
-/** The thread as a line under a title, pulled nearly straight. */
-export function ThreadRule({ color }: { color: string }) {
+/** The thread coming in from the right edge of the screen, under the programme's title, down to its first knot. */
+export function ThreadIn({ color }: { color: string }) {
   return (
-    <svg aria-hidden="true" width="150" height="16" viewBox="0 0 150 16" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" style={{ display: "block", margin: "0.7rem auto 0" }}>
-      <path d="M2 9C24 2 40 3 58 8S94 15 112 9 138 4 148 7" />
+    <svg data-testid="thread-in" aria-hidden="true" width="100%" height="88" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" style={{ display: "block", overflow: "visible", maxWidth: 520, marginTop: "-1.75rem" }}>
+      <path d="M3000 22H212C164 22 140 58 166 64C190 69 194 34 160 26C96 12 28 30 28 88V114" />
     </svg>
   );
 }
 
-/** The thread leading from one section to the next, drawn as it comes into view. */
-export function ThreadLink({ color }: { color: string }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.3 });
-  const reduce = useReducedMotion();
+/** The thread's end: in from the right edge and into the top of the answer's card, whose outline it becomes. */
+export function ThreadToCard({ color }: { color: string }) {
   return (
-    <svg ref={ref} data-testid="thread-link" aria-hidden="true" width="60" height="132" viewBox="0 0 60 132" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" style={{ display: "block", margin: "2rem auto -1rem" }}>
-      <motion.path d="M30 2C2 30 6 52 30 62C56 73 54 94 40 97C26 100 22 84 34 80C52 75 40 112 30 130" initial={false} animate={{ pathLength: reduce || seen ? 1 : 0, opacity: reduce || seen ? 1 : 0 }} transition={{ pathLength: { duration: reduce ? 0 : 1.4, ease: "easeInOut" }, opacity: { duration: 0.1 } }} />
+    <svg data-testid="thread-to-card" aria-hidden="true" width="100" height="104" viewBox="0 0 100 104" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" style={{ display: "block", overflow: "visible", marginBottom: -1 }}>
+      <path d="M2000 14H150C96 14 72 50 96 56C120 61 122 28 90 24C62 20 50 48 50 104" />
     </svg>
   );
 }

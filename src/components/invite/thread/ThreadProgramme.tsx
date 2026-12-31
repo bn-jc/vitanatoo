@@ -2,11 +2,15 @@
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
+import { ThreadIn } from "./thread";
 
 /** The day along the thread: a knot at each moment, the line swaying to one
- * side and the other between them, and the heart at the last. */
+ * side and the other between them. It comes in from one edge of the screen and leaves by the other. */
 export default function ThreadProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
+  if (!items?.length) return null;
   return (
+    <>
+    <ThreadIn color={c.primary} />
     <ol data-testid="thread-programme" style={{ listStyle: "none", margin: 0, padding: 0, width: "100%", maxWidth: 520, textAlign: "left" }}>
       {items.map((item, i) => {
         const last = i === items.length - 1;
@@ -14,14 +18,19 @@ export default function ThreadProgramme({ items, c, f }: { items: ProgramItem[];
         return (
           <li key={item.id} style={{ position: "relative", display: "flex", gap: "1.1rem", paddingBottom: last ? 0 : "2.75rem" }}>
             <div aria-hidden="true" style={{ position: "relative", width: 56, flexShrink: 0 }}>
-              {!last && (
-                // Stretched to the moment's own height, from the tip of this heart into the dip of the next.
-                <svg viewBox="0 0 56 100" preserveAspectRatio="none" fill="none" stroke={c.primary} strokeWidth="2.5" style={{ position: "absolute", left: 0, top: 44, width: 56, height: "calc(100% + 2.75rem - 29px)" }}>
+              {last ? (
+                <svg width="56" height="90" fill="none" stroke={c.primary} strokeWidth="2.5" style={{ position: "absolute", left: 0, top: 26, overflow: "visible" }}>
+                  <path d="M28 0C30 50 12 86 -60 86H-3000" />
+                </svg>
+              ) : (
+                // Stretched to the moment's own height, from this knot to the next.
+                <svg viewBox="0 0 56 100" preserveAspectRatio="none" fill="none" stroke={c.primary} strokeWidth="2.5" style={{ position: "absolute", left: 0, top: 26, width: 56, height: "calc(100% + 2.75rem)" }}>
                   <path vectorEffect="non-scaling-stroke" d={i % 2 ? "M28 0C-22 34 66 62 28 100" : "M28 0C78 34 -10 62 28 100"} />
                 </svg>
               )}
               <svg width="56" height="52" viewBox="0 0 56 52" style={{ position: "relative", display: "block" }}>
-                <path d="M28 44C12 33 7 25 7 17C7 10 12 7 17 7C22 7 26 10 28 15C30 10 34 7 39 7C44 7 49 10 49 17C49 25 44 33 28 44Z" fill={last ? c.primary : c.bg} stroke={c.primary} strokeWidth="2.5" strokeLinejoin="round" />
+                <circle cx="28" cy="26" r="8.5" fill={c.primary} />
+                <path d="M20 29C25 21 31 31 36 23" fill="none" stroke={c.bg} strokeWidth="1.75" />
               </svg>
             </div>
             <div style={{ minWidth: 0, paddingTop: "0.2rem" }}>
@@ -35,5 +44,6 @@ export default function ThreadProgramme({ items, c, f }: { items: ProgramItem[];
         );
       })}
     </ol>
+    </>
   );
 }

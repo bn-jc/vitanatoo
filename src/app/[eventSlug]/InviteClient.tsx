@@ -43,7 +43,7 @@ import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
 import ThreadPanel from "@/components/invite/thread/ThreadPanel";
 import { dripTile, iceColour } from "@/components/invite/candles/cake";
-import { ThreadLink } from "@/components/invite/thread/thread";
+import CakeSprinkles from "@/components/invite/candles/CakeSprinkles";
 import { layoutFor, resolveLayout } from "@/lib/layouts";
 import { invitationType, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
@@ -144,11 +144,9 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const renderScrollButton = (currentId: string) =>
-    // A magazine reads straight on; its ruled titles already say what's next.
-    magazine || nextInviteSection(sections, currentId) === null
+    // A magazine reads straight on; its ruled titles already say what's next. So does the thread.
+    magazine || layout === "thread" || nextInviteSection(sections, currentId) === null
       ? null
-      // The thread itself leads on to the next section.
-      : layout === "thread" ? <ThreadLink color={c.primary} />
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
   // ── Main Layout ──────────────────────────────────────────────────────────
@@ -161,12 +159,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
         rel="stylesheet"
-        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
+        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread") || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
     <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || layout === "candles" ? { "--own-primary": c.primary, ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+      ...(layout === "thread" || layout === "candles" ? { "--own-primary": c.primary, "--own-card": c.card, ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
@@ -188,6 +186,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {decoration === "balloons" && effect !== "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
       {effect === "balloons" ? (
         <RisingBalloons primary={c.primary} secondary={c.secondary} bg={c.bg} started={isOpened} celebrate={rsvp.rsvpStatus === "CONFIRMED"} edges={!!tmpl.setup} zIndex={-1} />
+      ) : effect === "confetti" && layout === "candles" ? (
+        isOpened && <CakeSprinkles c={c} />
       ) : effect !== "none" && <SpecialEffects type={effect} color={c.primary} edges={!!tmpl.setup} />}
 
       <InviteNavigation

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { AlertCircle, Clock, MapPin, Scissors, Check, X, Loader2, Minus, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
+import { ThreadToCard } from "./thread/thread";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -116,7 +117,8 @@ export default function RsvpSection({
 
   const isLoading = loadingStatus !== null;
   // The magazine layout's RSVP is a coupon to cut out (dashed in invite.css).
-  const coupon = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const coupon = layout === "magazine";
 
   return (
     <div
@@ -128,6 +130,8 @@ export default function RsvpSection({
           <Countdown date={inv.eventDate} colors={c} fonts={f} tick={countdownTick} />
         </div>
       )}
+
+      {layout === "thread" && <ThreadToCard color={c.primary} />}
 
       <div
         ref={cardRef}
@@ -145,7 +149,7 @@ export default function RsvpSection({
           </span>
         )}
         {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
-          <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
+          <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact tied={rsvpDone && rsvpStatus === "CONFIRMED"} />
         )}
 
         <AnimatePresence mode="wait">
