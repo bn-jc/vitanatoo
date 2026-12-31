@@ -8,6 +8,7 @@ import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import { TiedThread } from "@/components/invite/thread/thread";
 import { Burst, INK, SpeedLines, spotColour } from "@/components/invite/panels/manga";
+import { Shirt, WHITE, grass, shirtColour } from "@/components/invite/pitch/football";
 import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
@@ -70,6 +71,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
         {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
         {l === "panels" && <Panels t={t} names={names} date={date} title={title} />}
+        {l === "pitch" && <Pitch t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
       {t.setup?.splashStyle === "gatefold" && <OpenDoors t={t} />}
@@ -197,6 +199,20 @@ function Panels({ t, names, date }: PartProps) {
         <SpeedLines colour={c.text} />
         <Burst fill={spotColour(c)} line={INK} size="76px" style={{ color: INK }}><span style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 24, lineHeight: 1 }}>!!</span></Burst>
       </div>
+    </div>
+  );
+}
+
+function Pitch({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const line = `3px solid ${WHITE}`;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, color: WHITE }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", ...grass(26) }} />
+      <div style={{ position: "absolute", left: -300, right: -300, top: "50%", borderTop: line }} />
+      <div style={{ position: "absolute", left: "50%", top: "50%", width: 172, height: 172, transform: "translate(-50%, -50%)", boxSizing: "border-box", border: line, borderRadius: "50%" }} />
+      <Shirt name={names} number={null} colour={shirtColour(c)} font={t.fonts.heading} style={{ width: 128 }} />
+      <span className="sr-only">{date}</span>
     </div>
   );
 }

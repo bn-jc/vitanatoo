@@ -27,15 +27,15 @@ const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, con
  * nothing for a missing date — the caller shows the plain date line then.
  */
 export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
-  const panels = useInviteLayout() === "panels";
-  if (birthday && !panels) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
+  const layout = useInviteLayout();
+  if (birthday && layout !== "panels" && layout !== "pitch") return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
   return <WeddingCalendar date={date} c={c} f={f} birthday={birthday} />;
 }
 
 function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date" | "c" | "f" | "birthday">) {
   // These layouts keep to their own two typefaces, with no handwriting.
   const layout = useInviteLayout();
-  const plain = layout === "thread" || layout === "panels";
+  const plain = layout === "thread" || layout === "panels" || layout === "pitch";
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).

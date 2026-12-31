@@ -22,8 +22,10 @@
  *   age as number candles, the programme as the cake's tiers (birthdays only).
  * - panels: a manga, everything in ink frames cut at a slant with one spot
  *   colour, a frame to each moment of the programme (birthdays only).
+ * - pitch: a football match — the name and the age on the back of a shirt laid
+ *   on the centre circle, the programme on the tactics board (birthdays only).
  */
-export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles' | 'panels';
+export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles' | 'panels' | 'pitch';
 
 export const LAYOUTS: { id: InviteLayout; label: string; description: string; /** Said instead for a birthday. */ birthdayDescription?: string; /** Only offered for a birthday (it is built around the birthday person's photo). */ birthdayOnly?: boolean; /** Only offered for a wedding. */ weddingOnly?: boolean }[] = [
   { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
@@ -34,6 +36,7 @@ export const LAYOUTS: { id: InviteLayout; label: string; description: string; /*
   { id: 'thread', label: 'Fio', description: 'Um fio que dá o nó entre os nomes e segue pela página, de momento em momento', weddingOnly: true },
   { id: 'candles', label: 'Bolo', description: 'O nome sobre a cobertura de um bolo, a idade em velas e o programa em andares', birthdayOnly: true },
   { id: 'panels', label: 'Mangá', description: 'Quadradinhos a tinta, com linhas de velocidade e a festa cena a cena', birthdayOnly: true },
+  { id: 'pitch', label: 'Relvado', description: 'O nome e a idade nas costas de uma camisola, sobre o relvado, e a festa num quadro táctico', birthdayOnly: true },
 ];
 
 /**
@@ -49,6 +52,6 @@ export function resolveLayout(invitationLayout: string | null | undefined, templ
 /** The layout to draw for this kind of event: one made only for the other kind gives way to a plain one. */
 export function layoutFor(layout: InviteLayout, birthday: boolean): InviteLayout {
   if (birthday && layout === "magazine") return "editorial";
-  if (birthday ? layout === "thread" : layout === "candles" || layout === "panels") return "classic";
+  if (birthday ? layout === "thread" : ["candles", "panels", "pitch"].includes(layout)) return "classic";
   return layout;
 }

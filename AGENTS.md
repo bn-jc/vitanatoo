@@ -936,8 +936,8 @@ invitation, no signup funnel, no payments, no admin surface.
    templates always have white (the clean cover's button, the timeline's last
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
-   `portas-do-jardim`, `album`, `vitana-casamentos`, and `livro-de-historias` and
-   `vitana-aniversarios` for birthdays) also
+   `portas-do-jardim`, `album`, `vitana-casamentos`, and `livro-de-historias`,
+   `vitana-aniversarios`, `otaku` and `futebol` for birthdays) also
    choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
@@ -1041,6 +1041,14 @@ invitation, no signup funnel, no payments, no admin surface.
    images too) and M PLUS 1. Never a series' characters or logos, nor Japanese
    lettering as decoration; say "mangá" (a "manga" is a mango or a sleeve). Its
    demo's drawings are `scripts/demo-otaku.mjs`.
+   `futebol` (birthdays, a child's or a grown-up's) is a match (layout `pitch`,
+   `src/components/invite/pitch/`; cover `penalty`, the tap scores and "GOLO!"
+   fills the screen; gallery `stickers`): the name and age on the back of a shirt
+   on the centre circle, the programme on the tactics board. The main colour is the
+   team's: `resolveInviteColors()` keeps it as picked in `team` (only a template
+   with `colors.team` gets it) for filled areas, with lettering from `onShirt()`,
+   while `primary` is still corrected for text. Never a club's name, crest or
+   player. Its demo's drawings are `scripts/demo-futebol.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

@@ -351,6 +351,30 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
     },
   ),
+
+  "demo-futebol": birthdayDemo(
+    { honoreeName: 'Ivandro Macamo', honoreePronoun: 'ele', honoreeAge: 8, honoreeRelation: 'filho', hostsLine: 'Os pais do Ivandro', templateId: 'futebol' },
+    {
+      id: 'demo-futebol',
+      title: 'Futebol Demo: Ivandro',
+      eventDate: '2027-07-24T14:30:00.000Z',
+      location: 'Costa do Sol, Maputo',
+      splashImage: `${DEMO_ART}/futebol/craque.jpg`,
+      splashFocus: '50% 45%',
+      programItems: [
+        { id: '1', time: '14:30', title: 'Chegada e Aquecimento', location: 'Campo da Costa do Sol' },
+        { id: '2', time: '15:00', title: 'O Grande Jogo', location: 'Relvado Principal' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Debaixo das Casuarinas' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/futebol/chuteiras.jpg`, caption: 'As chuteiras novas' },
+        { url: `${DEMO_ART}/futebol/golo.jpg`, caption: 'O golo de domingo' },
+        { url: `${DEMO_ART}/futebol/taca.jpg`, caption: 'A taça da escola' },
+        { url: `${DEMO_ART}/futebol/bola.jpg`, caption: 'A melhor amiga' },
+      ],
+    },
+  ),
 };
 
 /**

@@ -18,10 +18,10 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
  * it as their own settings and can change any of it afterwards.
  */
 export interface TemplateSetup {
-  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash';
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers';
   programStyle: 'list' | 'timeline';
 }
 
@@ -67,6 +67,8 @@ export interface Template {
     text: string;
     muted: string;
     accent?: string;
+    /** The team's own colour, kept as picked in both themes (`shirtColour()`; Futebol only). */
+    team?: string;
     /** Text on the primary colour (its buttons): set when white doesn't read on it. Unset = white. */
     onPrimary?: string;
     /** Text on the primary colour where every older template has white (the clean cover's button, the timeline's last dot). Unset = white. */
@@ -1076,6 +1078,69 @@ export const TEMPLATES: Template[] = [
         programTitle: 'A Festa, Cena a Cena',
         galleryTitle: 'Capítulos Anteriores',
         rsvpTitle: 'Entra nesta história?'
+      },
+      fresh: {
+        showCountdown: false, // the calendar already counts the days
+        programItems: [
+          { id: '1', time: '15:00', title: 'Chegada', location: '' },
+          { id: '2', time: '16:00', title: 'Jogos e Convívio', location: '' },
+          { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A match day, for a child or a grown-up: the guest takes the penalty, the
+    // age is the number on the shirt and the programme is on the tactics board
+    // (layout 'pitch'). The main colour is the shirt's, so it can be their
+    // team's; never a club's name, crest or player.
+    id: 'futebol',
+    name: 'Futebol',
+    about: 'Um penálti para abrir o convite, a idade nas costas da camisola e a festa no quadro táctico. Escolha a cor da equipa.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Futebol',
+    colors: {
+      primary: '#1238C9',
+      team: '#1238C9', // The Shirt
+      secondary: '#0A6B38', // Grass
+      bg: '#FFFFFF', // Chalk
+      card: '#F2F6F3',
+      text: '#14161F',
+      muted: '#4E5661',
+      accent: '#0A7A3F'
+    },
+    darkColors: {
+      primary: '#9DB2FF',
+      secondary: '#7FD6A3',
+      bg: '#08110C', // Night Match
+      card: '#122019',
+      text: '#F5F8F6',
+      muted: '#AFBDB5',
+      accent: '#0A7A3F',
+      onPrimary: '#0B1233',
+      onFill: '#0B1233',
+      splash: '#08110C'
+    },
+    fonts: {
+      heading: 'Sofia Sans Extra Condensed',
+      body: 'Sofia Sans'
+    },
+    styles: {
+      photoShape: 'square',
+      layout: 'pitch',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'penalty', galleryLayout: 'stickers', programStyle: 'list' },
+    starter: {
+      words: {
+        splashIntro: 'Convite para o grande jogo',
+        splashButton: 'Marcar golo',
+        message: 'A equipa só fica completa com as pessoas de quem mais gostamos. Este jogo é para ganhar em festa, do apito inicial ao bolo.',
+        programTitle: 'O Plano de Jogo',
+        galleryTitle: 'A Caderneta',
+        rsvpTitle: 'Entra em campo connosco?'
       },
       fresh: {
         showCountdown: false, // the calendar already counts the days

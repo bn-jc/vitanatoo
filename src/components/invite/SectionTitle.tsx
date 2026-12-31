@@ -64,6 +64,14 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     );
   }
 
+  if (layout === "pitch") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "center", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', sans-serif`, fontSize: compact ? "clamp(2.4rem, 11vw, 3.2rem)" : "clamp(3.2rem, 15vw, 5.25rem)", fontWeight: 900, lineHeight: 0.92, letterSpacing: "-0.01em", textTransform: "uppercase", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
+      </div>
+    );
+  }
+
   if (layout === "card") {
     return (
       <div className="section-title" style={{ marginBottom, textAlign: "center" }}>

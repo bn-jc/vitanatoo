@@ -145,7 +145,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
   const renderScrollButton = (currentId: string) =>
     // A magazine reads straight on; its ruled titles already say what's next. So does the thread.
-    magazine || layout === "thread" || layout === "panels" || nextInviteSection(sections, currentId) === null
+    magazine || layout === "thread" || layout === "panels" || layout === "pitch" || nextInviteSection(sections, currentId) === null
       ? null
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
@@ -159,12 +159,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
         rel="stylesheet"
-        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread" && layout !== "panels") || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
+        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread" && layout !== "panels" && layout !== "pitch") || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
-    <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || layout === "candles" || layout === "panels" ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+    <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
+      ...(layout === "thread" || layout === "candles" || layout === "panels" || layout === "pitch" ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
@@ -234,7 +234,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
         {demoSlug && <DemoTemplateCta demoSlug={demoSlug} tmpl={tmpl} c={c} />}
 
-        {!magazine && layout !== "thread" && layout !== "candles" && layout !== "panels" && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
+        {!magazine && layout !== "thread" && layout !== "candles" && layout !== "panels" && layout !== "pitch" && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
 
         <main ref={mainRef} tabIndex={-1} className="invite-main" style={{
           outline: "none",
@@ -270,7 +270,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
                 guest={guest}
-                hidePortrait={birthday && (layout === "regal" || layout === "candles" || layout === "panels")}
+                hidePortrait={birthday && (layout === "regal" || layout === "candles" || layout === "panels" || layout === "pitch")}
                 followsOpening={!!inv.compactOpening && layout !== "editorial" && !(birthday && layout === "regal")}
               />
 

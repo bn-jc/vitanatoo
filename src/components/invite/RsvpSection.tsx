@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
 import { Burst, INK, spotColour } from "./panels/manga";
+import { WHITE, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -148,6 +149,9 @@ export default function RsvpSection({
           <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
             <Scissors size={22} />
           </span>
+        )}
+        {layout === "pitch" && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.5rem", right: "0.9rem", padding: "0.35rem 0.9rem 0.3rem", borderRadius: 6, background: shirtColour(c), color: onShirt(shirtColour(c)), border: `4px solid ${WHITE}`, fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.9rem", fontWeight: 900, lineHeight: 1, textTransform: "uppercase" }}>Titular!</span>
         )}
         {layout === "panels" && rsvpDone && rsvpStatus === "CONFIRMED" && (
           <Burst fill={spotColour(c)} line={INK} size="6.5rem" className="manga-yes" style={{ position: "absolute", top: "-4.1rem", right: "-0.6rem", color: INK }}>

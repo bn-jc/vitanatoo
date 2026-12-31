@@ -9,6 +9,7 @@ import MagazineWelcome from "./magazine/MagazineWelcome";
 import ThreadWelcome from "./thread/ThreadWelcome";
 import CandlesWelcome from "./candles/CandlesWelcome";
 import PanelsWelcome from "./panels/PanelsWelcome";
+import PitchWelcome from "./pitch/PitchWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
@@ -42,6 +43,7 @@ export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "thread") return <ThreadWelcome {...props} />;
   if (props.layout === "candles" && isBirthday(props.inv)) return <CandlesWelcome {...props} />;
   if (props.layout === "panels" && isBirthday(props.inv)) return <PanelsWelcome {...props} />;
+  if (props.layout === "pitch" && isBirthday(props.inv)) return <PitchWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
   // Built around the birthday person's photo, so only a birthday has it.
   if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;

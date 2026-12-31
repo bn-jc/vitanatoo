@@ -29,7 +29,9 @@ export function resolveInviteColors(
   // colour isn't swapped for the template's.
   const corrected = !inv.customColors?.primary && !inv.customColors?.bg ? tmpl.openThemeColors?.[theme] : undefined;
   const own = inv.openTheme || !readsOn(c.primary, c) ? corrected : undefined;
-  return legible(own ? { ...c, ...own } : c);
+  const page = legible(own ? { ...c, ...own } : c);
+  // A yellow team stays yellow, in both themes, whatever its text needed.
+  return tmpl.colors.team ? { ...page, team: inv.customColors?.primary || tmpl.colors.team } : page;
 }
 
 /** Under this, text is lost rather than soft: large type's own minimum. */

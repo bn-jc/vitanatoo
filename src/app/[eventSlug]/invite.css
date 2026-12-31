@@ -882,7 +882,7 @@ body::-webkit-scrollbar {
   text-underline-offset: 0.3em;
 }
 .own-map-link:hover { text-decoration-thickness: 2px; }
-:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
 .invite-thread .couple-row { margin-bottom: 1.75rem; }
 /* Flat, like the rest of the page, and the only heart is the tied one. */
 .invite-thread .couple-heart { display: none; }
@@ -891,11 +891,11 @@ body::-webkit-scrollbar {
 .invite-candles #gallery * { box-shadow: none !important; }
 /* On the icing: a solid disc, or the crimson icon is lost on the crimson. */
 .invite-candles :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero p { font-style: normal !important; }
-:is(.invite-thread, .invite-candles, .invite-panels) .invite-hero > button { display: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels) #gallery { min-height: 0 !important; }
-:is(.invite-thread, .invite-candles, .invite-panels) .rsvp-card { box-shadow: none !important; }
-:is(.invite-thread, .invite-candles, .invite-panels) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero p { font-style: normal !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .invite-hero > button { display: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) #gallery { min-height: 0 !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .rsvp-card { box-shadow: none !important; }
+:is(.invite-thread, .invite-candles, .invite-panels, .invite-pitch) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
 
 .thread-panel {
   min-height: 82vh;
@@ -973,6 +973,29 @@ body::-webkit-scrollbar {
 .slash-blade { position: absolute; inset: 0; background: #fff; clip-path: polygon(0 63.2%, 100% 35.2%, 100% 36.8%, 0 64.8%); animation: slash-blade 0.32s ease-out both; }
 @keyframes slash-blade { 0% { transform: translateX(-100%); opacity: 1; } 55% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .slash-top, .slash-bottom, .slash-blade, .manga-yes { animation: none; } .slash-bottom, .slash-blade { display: none; } .slash-top { clip-path: none; } }
+
+/* The pitch layout ("Futebol"). */
+.invite-pitch #program { padding-inline: 0.75rem !important; }
+.invite-pitch #gallery { padding-inline: 0.9rem !important; }
+.invite-pitch :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
+.invite-pitch :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
+.invite-pitch .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-top: 10px solid var(--own-primary) !important; border-radius: 6px 6px 20px 20px !important; }
+.sticker-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; width: 100%; max-width: 820px; }
+.sticker-gallery-item:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
+@media (min-width: 769px) { .sticker-gallery { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.4rem; } }
+
+/* Into the top corner: up and away, so smaller, then it drops down the net. */
+.penalty-ball { animation: penalty-shot 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+@keyframes penalty-shot {
+  0% { transform: none; }
+  78% { transform: translate(min(31vw, 250px), -52vh) scale(0.46) rotate(560deg); }
+  100% { transform: translate(min(30vw, 240px), -49vh) scale(0.45) rotate(620deg); }
+}
+.penalty-net { animation: penalty-net 0.4s 0.5s ease-out; transform-origin: 80% 20%; }
+@keyframes penalty-net { 0%, 100% { transform: none; } 30% { transform: scale(1.025) skewX(-1.2deg); } 65% { transform: scale(0.995) skewX(0.6deg); } }
+.penalty-goal { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(46vw, 60vh); line-height: 1; letter-spacing: -0.02em; animation: penalty-goal 0.42s 0.82s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes penalty-goal { 0% { clip-path: inset(50% 0); } 100% { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .penalty-ball, .penalty-net, .penalty-goal { animation: none; } }
 
 /* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,

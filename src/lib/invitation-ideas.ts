@@ -60,6 +60,7 @@ export function openingWords(inv: Pick<Invitation, "showSplash" | "splashStyle">
     case "knot": return "com um fio que se ata num coração";
     case "candle": return "com velas para soprar";
     case "slash": return "com uma capa de mangá que se corta ao meio";
+    case "penalty": return "com um penálti para marcar";
     case "clean": return "com uma capa simples e um botão";
     default: return "com um envelope";
   }

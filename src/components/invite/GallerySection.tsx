@@ -6,6 +6,7 @@ import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
 import StringGallery from "./thread/StringGallery";
 import MangaGallery from "./panels/MangaGallery";
+import StickerGallery from "./pitch/StickerGallery";
 import SmallPhoto from "./SmallPhoto";
 
 interface GallerySectionProps {
@@ -123,6 +124,7 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
       )}
       {inv.galleryLayout === 'string' && <StringGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {inv.galleryLayout === 'panels' && <MangaGallery images={images} c={c} f={f} photoProps={photoProps} />}
+      {inv.galleryLayout === 'stickers' && <StickerGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {renderScrollButton('gallery')}
     </section>
   );

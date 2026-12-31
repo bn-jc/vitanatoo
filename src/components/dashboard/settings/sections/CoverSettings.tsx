@@ -21,6 +21,7 @@ const STYLES = [
   // The age as candles; the thread that ties two names.
   { id: "candle", label: "Velas 🎂", birthdayOnly: true },
   { id: "slash", label: "Mangá 💥", birthdayOnly: true },
+  { id: "penalty", label: "Penálti ⚽", birthdayOnly: true },
   { id: "knot", label: "Dar o nó ❤️", weddingOnly: true },
 ] as const;
 

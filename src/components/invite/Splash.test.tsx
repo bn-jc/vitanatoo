@@ -227,6 +227,9 @@ describe("<Splash /> knot and candle covers", () => {
     renderSplash({ ...birthday, splashStyle: "knot" });
     expect(screen.queryByTestId("knot-cover")).not.toBeInTheDocument();
     cleanup();
+    renderSplash({ ...wedding, splashStyle: "penalty" });
+    expect(screen.queryByTestId("penalty-cover")).not.toBeInTheDocument();
+    cleanup();
     renderSplash({ ...wedding, splashStyle: "slash" });
     expect(screen.queryByTestId("slash-cover")).not.toBeInTheDocument();
     cleanup();

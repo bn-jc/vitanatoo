@@ -15,6 +15,7 @@ import RegalCover from "./splash/RegalCover";
 import KnotCover from "./splash/KnotCover";
 import CandleCover from "./splash/CandleCover";
 import SlashCover from "./splash/SlashCover";
+import PenaltyCover from "./splash/PenaltyCover";
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import type { CoverProps, EnvelopeState } from "./splash/shared";
 
@@ -80,6 +81,7 @@ export default function Splash({
   const knot = inv.splashStyle === "knot" && !isBirthday(inv);
   const candle = inv.splashStyle === "candle" && isBirthday(inv);
   const slash = inv.splashStyle === "slash" && isBirthday(inv);
+  const penalty = inv.splashStyle === "penalty" && isBirthday(inv);
   const gesturing = envelopeState !== "closed";
 
   return (
@@ -108,10 +110,10 @@ export default function Splash({
     >
       {/* A phone on its side is too short for some covers: let the splash
           scroll then, so the open button can always be reached. */}
-      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } } .invite-splash:has([data-testid=\"seal-cover\"], [data-testid=\"knot-cover\"], [data-testid=\"candle-cover\"], [data-testid=\"slash-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
+      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } } .invite-splash:has([data-testid=\"seal-cover\"], [data-testid=\"knot-cover\"], [data-testid=\"candle-cover\"], [data-testid=\"slash-cover\"], [data-testid=\"penalty-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
       {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
       {/* Fixed, not absolute: it stays put behind the cover when the splash scrolls (see above). */}
-      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && inv.splashStyle !== "regal" && !knot && !candle && !slash && (
+      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && inv.splashStyle !== "regal" && !knot && !candle && !slash && !penalty && (
         inv.splashImage ? (
           <>
             <img
@@ -153,10 +155,10 @@ export default function Splash({
         )
       )}
 
-      {decoration === "flowers" && !candle && !slash && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+      {decoration === "flowers" && !candle && !slash && !penalty && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         <FloralCorners primary={c.primary} theme={theme} />
       )}
-      {decoration === "balloons" && !candle && !slash && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+      {decoration === "balloons" && !candle && !slash && !penalty && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         <FloatingBalloons primary={c.primary} secondary={c.secondary} />
       )}
       {/* Each cover style draws itself; see ./splash. */}
@@ -166,6 +168,8 @@ export default function Splash({
         <CandleCover {...cover} blowing={gesturing} />
       ) : slash ? (
         <SlashCover {...cover} cutting={gesturing} />
+      ) : penalty ? (
+        <PenaltyCover {...cover} shooting={gesturing} />
       ) : inv.splashStyle === "seal" ? (
         <SealCover {...cover} />
       ) : inv.splashStyle === "regal" ? (
