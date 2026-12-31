@@ -2,6 +2,8 @@
  * Capulana prints of our own, as SVG tiles, shared by the page (cloth/) and the
  * demo's pictures (scripts/demo-couples.mjs). No maker's pattern is copied.
  */
+import type React from "react";
+
 export const SAFFRON = "#F4A91F";
 export const BRICK = "#C93A1C";
 export const CREAM = "#FFF6E3";
@@ -35,6 +37,11 @@ export function print(i: number, ground: string, size?: number, quiet = false) {
 }
 /** The print of the day's moment `i`: one loud, then two quiet, on the cloth's two grounds in turn. */
 export const momentPrint = (i: number, ground: string, size: number) => print(i + 1, i % 2 ? BRICK : ground, size, i % 3 !== 0);
+/** The zigzag print in one ink on nothing: the screentone of a manga drawn here (panels/). */
+export const inkPrint = (ink: string, size = 54): React.CSSProperties => {
+  const [w, h, tile] = TILES[2];
+  return { backgroundImage: uri([w, h, tile.replaceAll(SAFFRON, ink).replaceAll(CREAM, ink).replaceAll(BRICK, ink)], "none"), backgroundSize: `${size}px ${(size * h) / w}px` };
+};
 export const edgeImage = (ground: string) => uri(EDGE, ground);
 /** The same print as an SVG pattern, for a drawing, in other `inks` if it needs them. */
 export function printPattern(id: string, i: number, ground: string, scale = 1, inks: [string, string, string] = [SAFFRON, CREAM, BRICK]) {

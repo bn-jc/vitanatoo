@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import CalendarDate from "./CalendarDate";
 import SectionTitle from "./SectionTitle";
+import CakeProgramme from "./candles/CakeProgramme";
+import ScenesProgramme from "./panels/ScenesProgramme";
+import PitchWelcome from "./pitch/PitchWelcome";
+import ThreadPanel from "./thread/ThreadPanel";
 import CandlesWelcome from "./candles/CandlesWelcome";
 import { InviteLayoutContext } from "./InviteLayoutContext";
 import type { ComponentProps } from "react";
@@ -39,5 +43,16 @@ describe("Vitana's own layouts", () => {
       render(<InviteLayoutContext.Provider value="thread"><SectionTitle title="X" colors={c} fonts={f} tied={tied} /></InviteLayoutContext.Provider>).container;
     expect(draw().querySelector("svg")).toBeNull();
     expect(draw(false).querySelector("svg")).not.toBeNull();
+  });
+
+  it("has something of Mozambique in each world's own drawing", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const items = birthday.programItems!;
+    const seen = (node: React.ReactElement, id: string) => render(node).container.querySelectorAll(`[data-testid=${id}]`).length;
+    expect(seen(<ThreadPanel c={c} f={f} />, "beads")).toBe(1);
+    expect(seen(<CakeProgramme items={items} c={c} f={f} />, "cloth-band")).toBe(items.length);
+    expect(seen(<ScenesProgramme items={items} c={c} f={f} />, "cloth-tone")).toBe(1);
+    const pitch = { inv: DEMO_INVITATIONS["demo-futebol"], c, f, welcomeText: "", formatDate: () => "" };
+    expect(seen(<PitchWelcome {...(pitch as unknown as ComponentProps<typeof PitchWelcome>)} />, "supporters")).toBe(1);
   });
 });

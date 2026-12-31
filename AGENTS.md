@@ -1072,7 +1072,10 @@ invitation, no signup funnel, no payments, no admin surface.
    **They belong here**: every template says Mozambique and Africa in what it draws and in its
    demo, as part of its idea and never as a flag or a stereotype: capulana skirts, a palm basket
    and a grandmother's rag doll in `boneca`, embondeiros and our own parks in `safari`, tufo and
-   Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`. Real places and customs
+   Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`,
+   missangas on the thread in `vitana-casamentos`, a capulana's border round the cake's tiers in
+   `vitana-aniversarios`, its print as the screentone in `otaku` (and a chapa in the demo), the
+   supporters' capulanas along the pitch in `futebol` (and a xingufo, the ball made of rags). Real places and customs
    have to be right. A `starter` only gets what's true for anyone.
    `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
    the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the

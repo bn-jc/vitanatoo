@@ -202,11 +202,11 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     location: 'Matola',
     ...couplePhotos('vitana', 'historia'),
     galleryImages: coupleGallery('vitana', undefined, undefined, undefined, undefined),
-    storyContent: 'Tudo começou com um botão solto e uma agulha emprestada. O botão ficou preso, e nós também. Sete anos depois, continuamos na mesma linha.',
+    storyContent: 'Tudo começou num chapa para a Matola, com um botão solto e uma agulha emprestada. O botão ficou preso, e nós também. Sete anos depois, continuamos na mesma linha.',
     programItems: [
       { id: '1', time: '11:00', title: 'Cerimónia Religiosa', location: 'Paróquia da Matola' },
       { id: '2', time: '13:30', title: 'Almoço', location: 'Quinta das Mangueiras', directions: 'Dez minutos de carro da igreja' },
-      { id: '3', time: '16:00', title: 'Corte do Bolo e Dança', location: 'Jardim da Quinta' }
+      { id: '3', time: '16:00', title: 'Bolo e Marrabenta', location: 'Jardim da Quinta' }
     ],
   } as Invitation,
 
@@ -315,13 +315,13 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       location: 'Triunfo, Maputo',
       splashImage: `${DEMO_ART}/aniversariante.jpg`,
       programItems: [
-        { id: '1', time: '16:00', title: 'Chegada e Petiscos', location: 'Varanda da Casa' },
-        { id: '2', time: '18:00', title: 'Jantar', location: 'Quintal' },
+        { id: '1', time: '16:00', title: 'Chegada e Petiscos', location: 'Varanda da Casa', directions: 'Chamuças, rissóis e badjias' },
+        { id: '2', time: '18:00', title: 'Jantar', location: 'Quintal', directions: 'Matapa e frango à zambeziana' },
         { id: '3', time: '20:00', title: 'Bolo e Parabéns', location: 'Debaixo da Acácia' },
       ],
       showGallery: true,
       galleryImages: [
-        { url: `${DEMO_ART}/aniversariante.jpg`, caption: 'Pronta para os trinta' },
+        { url: `${DEMO_ART}/aniversariante.jpg`, caption: 'Capulana nova para os trinta' },
         { url: `${DEMO_ART}/bolo-velas.jpg`, caption: 'O bolo do ano passado' },
         { url: `${DEMO_ART}/baloes.jpg`, caption: 'E ainda sobraram balões' },
       ],
@@ -339,13 +339,13 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       splashFocus: '50% 52%',
       programItems: [
         { id: '1', time: '15:00', title: 'Chegada dos Companheiros', location: 'Quintal da Família Sitoe' },
-        { id: '2', time: '16:00', title: 'Torneio de Jogos', location: 'Sala Grande' },
+        { id: '2', time: '16:00', title: 'Torneio de Jogos', location: 'Sala Grande', directions: 'Da consola ao ntxuva' },
         { id: '3', time: '19:00', title: 'Bolo e Parabéns', location: 'Terraço' },
       ],
       showGallery: true,
       galleryImages: [
         { url: `${DEMO_ART}/otaku/olhar.jpg`, caption: 'Quando ouviu que havia bolo' },
-        { url: `${DEMO_ART}/otaku/comando.jpg`, caption: 'Só mais uma partida' },
+        { url: `${DEMO_ART}/otaku/chapa.jpg`, caption: 'O chapa não espera!' },
         { url: `${DEMO_ART}/otaku/salto.jpg`, caption: 'Fim das aulas!' },
         { url: `${DEMO_ART}/otaku/bolo.jpg`, caption: 'O grande final' },
       ],
@@ -370,8 +370,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       galleryImages: [
         { url: `${DEMO_ART}/futebol/chuteiras.jpg`, caption: 'As chuteiras novas' },
         { url: `${DEMO_ART}/futebol/golo.jpg`, caption: 'O golo de domingo' },
-        { url: `${DEMO_ART}/futebol/taca.jpg`, caption: 'A taça da escola' },
-        { url: `${DEMO_ART}/futebol/bola.jpg`, caption: 'A melhor amiga' },
+        { url: `${DEMO_ART}/futebol/taca.jpg`, caption: 'A taça do bairro' },
+        { url: `${DEMO_ART}/futebol/xingufo.jpg`, caption: 'O primeiro xingufo' },
       ],
     },
   ),

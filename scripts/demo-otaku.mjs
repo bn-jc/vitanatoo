@@ -1,10 +1,11 @@
 /**
  * Draws the "Otaku" demo's pictures: public/demo-art/otaku/{name}.jpg.
  * A character of our own, inked like a manga page: never one from a series.
- *   node scripts/demo-otaku.mjs
+ *   npx tsx scripts/demo-otaku.mjs
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
+import { printPattern } from "../src/components/invite/cloth/prints.ts";
 
 const OUT = process.env.OUT ?? "public/demo-art/otaku";
 const INK = "#111111", SUN = "#FFD400", PAPER = "#FFFFFF", SKIN = "#8A5638", SHADE = "#643A25", TONE = "#C9C9C9";
@@ -56,7 +57,7 @@ const body = `
   <path d="M-470 760Q-452 420-250 340L-96 268Q0 372 96 268L250 340Q452 420 470 760Z" fill="${SUN}" stroke="${INK}" stroke-width="11" stroke-linejoin="round"/>
   <path d="M470 760Q452 420 250 340L176 306Q330 470 318 760Z" fill="#E0A800"/><path d="M470 760Q452 420 250 340" fill="none" stroke="${INK}" stroke-width="11"/>
   <path d="M-318 760Q-326 610-286 520M318 760Q326 610 286 520" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
-  <path d="M-196 306Q-150 236-88 246Q0 356 88 246Q150 236 196 306Q120 430 0 440Q-120 430-196 306Z" fill="${SUN}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M-196 306Q-150 236-88 246Q0 356 88 246Q150 236 196 306Q120 430 0 440Q-120 430-196 306Z" fill="url(#cloth)" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
   <path d="M-108 268Q0 400 108 268Q60 396 0 400Q-60 396-108 268Z" fill="${INK}"/>
   <path d="M-46 424V566M46 424V540" stroke="${PAPER}" stroke-width="13" stroke-linecap="round"/><path d="M-46 424V566M46 424V540" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
   <path d="M-176 330Q-196 470 0 482Q196 470 176 330" fill="none" stroke="${INK}" stroke-width="30"/><path d="M-176 330Q-196 470 0 482Q196 470 176 330" fill="none" stroke="${PAPER}" stroke-width="14"/>
@@ -70,14 +71,23 @@ const leap = `<g fill="${INK}" stroke="${INK}" stroke-linejoin="round" stroke-li
   <g fill="none" stroke-width="50"><path d="M70-142L168-226L226-352"/><path d="M-8-140L-112-84L-196-140"/><path d="M66 30L176 70L150 200"/><path d="M0 36L-108 124L-250 132"/></g>
   <circle cx="230" cy="-372" r="38"/><circle cx="-208" cy="-150" r="34"/><path d="M118 192H214L208 232H116ZM-252 104L-300 100L-306 190L-262 176Z" stroke-width="16"/></g>`;
 
-const pad = `
-  <path d="M-300-110Q-250-170-150-158H150Q250-170 300-110Q372 60 344 176Q312 246 236 176L172 104H-172L-236 176Q-312 246-344 176Q-372 60-300-110Z" fill="${PAPER}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>
-  <path d="M300-110Q372 60 344 176Q312 246 236 176L214 152Q300 120 270-150Z" fill="${TONE}"/>
-  <path d="M-300-110Q-250-170-150-158H150Q250-170 300-110Q372 60 344 176Q312 246 236 176L172 104H-172L-236 176Q-312 246-344 176Q-372 60-300-110Z" fill="none" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>
-  <path d="M-228-96H-180V-54H-138V-6H-180V36H-228V-6H-270V-54H-228Z" fill="${INK}"/>
-  ${[[204, -94], [204, 26], [146, -34], [262, -34]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="27" fill="${i % 3 ? INK : SUN}" stroke="${INK}" stroke-width="9"/>`).join("")}
-  ${[-78, 78].map((x) => `<circle cx="${x}" cy="54" r="44" fill="${INK}"/><circle cx="${x - 6}" cy="46" r="26" fill="#4A4A4A"/>`).join("")}
-  <rect x="-52" y="-92" width="104" height="22" rx="11" fill="${INK}"/>`;
+/** The chapa, coming straight at us, its cobrador at the door. */
+const chapa = `
+  <g stroke="${INK}" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M262 40L372 6L360-92" fill="none" stroke-width="58"/><path d="M262 40L372 6L360-92" fill="none" stroke="${SKIN}" stroke-width="38"/><path d="M262 40L322 22" fill="none" stroke="${SUN}" stroke-width="42"/><circle cx="358" cy="-112" r="32" fill="${SKIN}" stroke-width="10"/>
+  <path d="M-236 250H-140V352Q-140 372-160 372H-216Q-236 372-236 352ZM140 250H236V352Q236 372 216 372H160Q140 372 140 352Z" fill="${INK}" stroke-width="12"/>
+  <path d="M-228-330Q-222-372-180-372H180Q222-372 228-330L268-40V260Q268 290 238 290H-238Q-268 290-268 260V-40Z" fill="${PAPER}" stroke-width="16"/>
+  <path d="M-150-440H150V-372H-150Z" fill="${INK}" stroke-width="12"/>
+  <path d="M-196-316H196L232-62H-232Z" fill="#2B2B2B" stroke-width="13"/>
+  <path d="M-270 30H270V92H-270Z" fill="${SUN}" stroke-width="12"/>
+  <path d="M-268-120L-330-134V-46L-268-52ZM268-120L330-134V-46L268-52Z" fill="${INK}" stroke-width="8"/>
+  <circle cx="-190" cy="160" r="42" fill="${PAPER}" stroke-width="13"/><circle cx="190" cy="160" r="42" fill="${PAPER}" stroke-width="13"/>
+  <path d="M-116 130H116V190H-116Z" fill="${INK}" stroke-width="10"/><path d="M-282 218H282V268H-282Z" fill="${TONE}" stroke-width="13"/></g>
+  <path d="M-100 150H100M-100 170H100" stroke="${TONE}" stroke-width="7"/>
+  <text y="-388" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="4" fill="${SUN}">BAIXA</text>
+  <g transform="translate(-188 0)"><g fill="${SKIN}"><circle cx="98" cy="-168" r="42"/><path d="M34-68Q40-124 98-124Q156-124 162-68Z" fill="${PAPER}"/></g><path d="M54-178Q58-226 98-226Q138-226 142-178Z" fill="${SUN}"/><path d="M36-186H100V-170H36Z" fill="${SUN}"/>
+  <path d="M34-76Q60-130 98-130Q136-130 162-76" fill="none" stroke="${INK}" stroke-width="15"/></g>
+  <path d="M96-296H170L116-82H60Z" fill="${PAPER}" opacity=".28"/><path d="M30-296H60L6-82H-24Z" fill="${PAPER}" opacity=".28"/>`;
 
 const bolo = `
   <ellipse cy="236" rx="330" ry="40" fill="${INK}"/>
@@ -90,11 +100,11 @@ const PICTURES = {
   heroi: [1000, 1250, (w, h) => `<rect width="${w}" height="${h}" fill="${PAPER}"/>${speed(w, h, 500, 560, 420, 500)}${at(500, 610, hero, 1.14, -4)}`],
   olhar: [1200, 750, (w, h) => `<rect width="${w}" height="${h}" fill="${SKIN}"/>${at(600, 330, head, 2.1, -3)}`],
   salto: [900, 1100, (w, h) => `<rect width="${w}" height="${h}" fill="${SUN}"/>${speed(w, h, 450, 560, 330, 400, INK, 70, 11)}${at(450, 560, `<path d="${burst(400, 330, 22)}" fill="${PAPER}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`)}${at(450, 620, leap, 1.02)}`],
-  comando: [900, 1100, (w, h) => `<defs>${dots("t", 7, 26, INK)}</defs><rect width="${w}" height="${h}" fill="${PAPER}"/><path d="M0 0H${w}V420L0 760Z" fill="url(#t)"/><path d="M0 760L${w} 420V${h}H0Z" fill="${SUN}"/><path d="M-20 768L${w + 20} 412" stroke="${INK}" stroke-width="14"/>${at(450, 560, pad, 1.08, -14)}`],
+  chapa: [900, 1100, (w, h) => `<rect width="${w}" height="${h}" fill="${SUN}"/>${speed(w, h, 450, 520, 390, 420, INK, 80, 23)}<path d="M-20 912L920 868V1120H-20Z" fill="${INK}"/><path d="M400 1100L432 960H468L500 1100Z" fill="${PAPER}"/>${at(436, 590, chapa, 1.08, -5)}`],
   bolo: [1200, 750, (w, h) => `<rect width="${w}" height="${h}" fill="${INK}"/>${speed(w, h, 600, 400, 400, 300, PAPER, 90, 17)}${at(600, 420, bolo, 1.06)}`],
 };
 
 mkdirSync(OUT, { recursive: true });
 await Promise.all(Object.entries(PICTURES).map(([name, [w, h, draw]]) =>
-  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${draw(w, h)}</svg>`))
+  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${printPattern("cloth", 2, SUN, 0.9, [INK, PAPER, INK])}</defs>${draw(w, h)}</svg>`))
     .flatten({ background: "#fff" }).jpeg({ quality: 84, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`)));

@@ -20,6 +20,12 @@ export function Drip({ colour, className, style }: { colour: string; className?:
   return <div aria-hidden="true" className={className} style={{ height: 44, backgroundImage: dripTile(colour), backgroundRepeat: "repeat-x", backgroundPosition: "center top", pointerEvents: "none", ...style }} />;
 }
 
+/** A capulana's border, piped round the foot of a tier: teeth between two lines. */
+export function ClothBand({ colour, inner }: { colour: string; inner: string }) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="30" viewBox="0 0 28 30"><path d="M0 1.5H28M0 28.5H28" stroke="${colour}" stroke-width="3"/><path d="M0 26L14 5L28 26Z" fill="${colour}"/><path d="M8 26L14 17L20 26Z" fill="${inner}"/></svg>`;
+  return <div data-testid="cloth-band" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 9, height: 30, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, backgroundPosition: "center", pointerEvents: "none" }} />;
+}
+
 /** How wide a digit's candle is, and how far from its middle the wick stands (some digits peak off-centre). */
 const digitWidth = (digit: string) => (digit === "1" ? 84 : 128);
 const WICK: Record<string, number> = { "1": 4, "4": 10, "6": 4 };

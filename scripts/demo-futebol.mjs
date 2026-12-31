@@ -1,10 +1,11 @@
 /**
  * Draws the "Futebol" demo's pictures: public/demo-art/futebol/{name}.jpg.
  * A boy and a team of our own: no club's shirt, crest or player.
- *   node scripts/demo-futebol.mjs
+ *   npx tsx scripts/demo-futebol.mjs
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
+import { printPattern } from "../src/components/invite/cloth/prints.ts";
 
 const OUT = process.env.OUT ?? "public/demo-art/futebol";
 const BLUE = "#1238C9", DEEP = "#0B2690", GRASS = "#0A7A3F", MOWN = "#0B8A47", WHITE = "#FFFFFF", INK = "#14161F", GOLD = "#F5B91F", SUN = "#FFD66B";
@@ -57,9 +58,18 @@ const boot = `<path d="M-170-150L-60-160Q-30-60 60-20Q190 20 200 90V120H-190Q-21
 const cup = `<path d="M-120-190H-200Q-230-20-86 0M120-190H200Q230-20 86 0" fill="none" stroke="${GOLD}" stroke-width="30"/><path d="M-142-230H142Q150 20 34 70V150H-34V70Q-150 20-142-230Z" fill="${GOLD}"/><path d="M60-230H142Q150 20 34 70V150H10V60Q80 0 60-230Z" fill="#CE9410"/><path d="M-100-200Q-100-60-50-4" stroke="${WHITE}" stroke-width="16" stroke-linecap="round" fill="none" opacity=".7"/><path d="M-100 150H100V196H-100Z" fill="#CE9410"/><path d="M-140 196H140V262H-140Z" fill="${INK}"/><path d="M0-150L22-104L72-98L36-62L44-12L0-36L-44-12L-36-62L-72-98L-22-104Z" fill="${WHITE}"/>`;
 const paper = (w, h, n, seed) => { const d = dice(seed); return many(n, () => `<rect x="${(d() * w).toFixed(0)}" y="${(d() * h).toFixed(0)}" width="24" height="12" rx="2" fill="${[WHITE, GOLD, "#8FA5F5"][Math.floor(d() * 3)]}" transform="rotate(${(d() * 180).toFixed(0)} ${(d() * w).toFixed(0)} ${(d() * h).toFixed(0)})" opacity=".9"/>`); };
 
+/** A xingufo: the ball children make from rags and plastic bags, bound with string. */
+const xingufo = `<clipPath id="xi"><circle r="100"/></clipPath><g clip-path="url(#xi)"><rect x="-100" y="-100" width="200" height="200" fill="#E9E2D3"/>
+  <path d="M-110-60L-20-110L10-30L-60 20Z" fill="url(#cloth)"/><path d="M10-30L60-110L120-40L70 30Z" fill="${WHITE}"/><path d="M-60 20L10-30L70 30L40 110L-40 110Z" fill="${BLUE}"/><path d="M70 30L120-40V110H40Z" fill="url(#cloth)"/><path d="M-110-60L-60 20L-40 110H-110Z" fill="#C7B48E"/>
+  <path d="M100 0A100 100 0 0 1-60 80Q60 70 72-70Q100-40 100 0Z" fill="#000" opacity=".2"/>
+  <g fill="none" stroke="#5B3A1E" stroke-width="7"><path d="M-110-20Q0-60 110-10M-100 40Q0 10 100 50M-30-110Q-70 0-20 110M44-110Q10 0 60 110M-90-70Q20 0 80 90"/></g>
+  <g fill="none" stroke="#C99A5B" stroke-width="3"><path d="M-110-20Q0-60 110-10M-100 40Q0 10 100 50M-30-110Q-70 0-20 110M44-110Q10 0 60 110M-90-70Q20 0 80 90"/></g></g><circle r="100" fill="none" stroke="#5B3A1E" stroke-width="5"/>`;
+/** A flip-flop, stuck in the sand for a goalpost. */
+const slipper = (colour) => `<path d="M-30 0Q-46-110-30-180Q0-226 30-180Q46-110 30 0Z" fill="${colour}"/><path d="M-26-70Q-14-136 0-150Q14-136 26-70" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><ellipse cy="4" rx="56" ry="13" fill="#A9642F"/>`;
+
 const PICTURES = {
   craque: [1000, 1250, (w) => `${crowd(w, 900, "#2A4FE0")}${lights(130, 150, 0.9)}${lights(880, 190, 0.8)}${pitch(w, 880, 370, 4)}<rect y="872" width="${w}" height="16" fill="${WHITE}"/>${at(470, 600, boy + holding, 1.02)}`],
-  bola: [900, 1200, (w, h) => `${pitch(w, 0, h, 8)}<g fill="none" stroke="${WHITE}" stroke-width="16"><circle cx="450" cy="600" r="330"/><path d="M0 600H${w}"/></g><ellipse cx="480" cy="800" rx="190" ry="34" fill="#000" opacity=".22"/>${at(450, 600, ball(), 2, -12)}`],
+  xingufo: [900, 1200, (w, h) => { const d = dice(31); return `<rect width="${w}" height="${h}" fill="#BFE3F2"/><circle cx="690" cy="170" r="80" fill="#FFF0BF"/><path d="M0 400H${w}V${h}H0Z" fill="#D08A4B"/><path d="M0 400Q240 372 460 398T${w} 392V430H0Z" fill="#7FA653"/>${many(90, () => `<ellipse cx="${(d() * w).toFixed(0)}" cy="${(450 + d() * 750).toFixed(0)}" rx="${(5 + d() * 12).toFixed(0)}" ry="4" fill="${d() > 0.5 ? "#B8733A" : "#E0A466"}"/>`)}${at(230, 560, slipper(GOLD), 0.8, -6)}${at(680, 560, slipper(BLUE), 0.8, 5)}<path d="M250 566H660" stroke="${WHITE}" stroke-width="10" stroke-dasharray="46 16" opacity=".8"/><ellipse cx="480" cy="1010" rx="210" ry="36" fill="#7A431B" opacity=".45"/>${at(450, 815, xingufo, 2.05, -10)}`; }],
   taca: [900, 1200, (w, h) => `${crowd(w, h, BLUE)}${paper(w, h, 70, 21)}${at(450, 610, cup, 1.5)}`],
   chuteiras: [900, 1200, (w, h) => `<rect width="${w}" height="${h}" fill="${SUN}"/><circle cx="450" cy="560" r="360" fill="#FFE59E"/>${pitch(w, 860, 340, 4)}<rect y="852" width="${w}" height="14" fill="${WHITE}"/>${at(560, 560, boot, 1.25, -16)}${at(390, 830, boot, 1.5, 0)}`],
   golo: [900, 1200, (w) => `${crowd(w, 900, DEEP)}<g transform="translate(0 200)">${net(w + 700, 720, 74)}</g><path d="M60 940V200H840V940" fill="none" stroke="${WHITE}" stroke-width="30" stroke-linejoin="round"/>${pitch(w, 930, 270, 4)}<rect y="924" width="${w}" height="14" fill="${WHITE}"/>${at(620, 420, ball(), 1.15, 24)}<path d="M150 1080Q230 760 480 520" fill="none" stroke="${WHITE}" stroke-width="12" stroke-dasharray="4 34" stroke-linecap="round"/>`],
@@ -67,5 +77,5 @@ const PICTURES = {
 
 mkdirSync(OUT, { recursive: true });
 await Promise.all(Object.entries(PICTURES).map(([name, [w, h, draw]]) =>
-  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${draw(w, h)}</svg>`))
+  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${printPattern("cloth", 0, BLUE, 0.4)}</defs>${draw(w, h)}</svg>`))
     .flatten({ background: "#fff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`)));

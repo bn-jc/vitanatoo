@@ -2,10 +2,10 @@
 import React from "react";
 import type { InviteColors, InviteFonts, ProgramItem } from "@/lib/invitations";
 import { momentMapUrl } from "@/lib/first-moment";
-import { AgeCandles, Drip, iceColour } from "./cake";
+import { AgeCandles, ClothBand, Drip, iceColour } from "./cake";
 
 /** The party as a tiered cake: a moment on each tier, from the small one at
- * the top to the widest, icing running from one onto the next. */
+ * the top to the widest, icing running from one onto the next and a capulana's border round each. */
 export default function CakeProgramme({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
   const ice = iceColour(c);
   const narrowest = items.length > 1 ? 76 : 100;
@@ -18,9 +18,10 @@ export default function CakeProgramme({ items, c, f }: { items: ProgramItem[]; c
           const ink = iced ? "#FFFFFF" : c.text;
           const href = momentMapUrl(item);
           return (
-            <li key={item.id} style={{ position: "relative", width: `${narrowest + (items.length > 1 ? (i * (100 - narrowest)) / (items.length - 1) : 0)}%`, boxSizing: "border-box", overflow: "hidden", borderRadius: i === 0 ? "1.5rem 1.5rem 0 0" : "1.1rem 1.1rem 0 0", padding: `${i ? "3.6rem" : "1.9rem"} 1rem 1.7rem`, background: iced ? ice : c.accent ?? c.card, color: ink, textAlign: "center" }}>
+            <li key={item.id} style={{ position: "relative", width: `${narrowest + (items.length > 1 ? (i * (100 - narrowest)) / (items.length - 1) : 0)}%`, boxSizing: "border-box", overflow: "hidden", borderRadius: i === 0 ? "1.5rem 1.5rem 0 0" : "1.1rem 1.1rem 0 0", padding: `${i ? "3.6rem" : "1.9rem"} 1rem calc(1.3rem + 39px)`, background: iced ? ice : c.accent ?? c.card, color: ink, textAlign: "center" }}>
               {/* The tier above's icing, run down onto this one. */}
               {i > 0 && <Drip colour={iced ? c.accent ?? c.card : ice} style={{ position: "absolute", top: 0, left: 0, right: 0 }} />}
+              <ClothBand colour={iced ? c.accent ?? "#FFFFFF" : ice} inner={iced ? ice : c.accent ?? c.card} />
               {item.time && <p style={{ margin: 0, fontFamily: `'${f.heading}', sans-serif`, fontSize: "clamp(2rem, 9vw, 2.75rem)", fontWeight: 800, lineHeight: 1, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{item.time}</p>}
               <h3 style={{ margin: "0.4rem 0 0", fontSize: "1.25rem", fontWeight: 600, lineHeight: 1.25, overflowWrap: "anywhere" }}>{item.title}</h3>
               {item.location && <p style={{ margin: "0.25rem 0 0", fontSize: "1.02rem", lineHeight: 1.4, overflowWrap: "anywhere" }}>{item.location}</p>}
