@@ -444,6 +444,8 @@ test.describe("owner's invitation", () => {
           await page.waitForTimeout(1500);
           // Not bounced to /login or elsewhere: that page would be checked instead.
           expect(new URL(page.url()).pathname).toBe(path.split("?")[0]);
+          // The brand once in the tab's title, whichever layout it comes from.
+          await expect(page).toHaveTitle(/^[^|]+ \| Vitana\.rsvp$/);
           await expectNoOverflow(page);
           await page.context().close();
         });
