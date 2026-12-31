@@ -18,10 +18,10 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
  * it as their own settings and can change any of it afterwards.
  */
 export interface TemplateSetup {
-  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string';
   programStyle: 'list' | 'timeline';
 }
 
@@ -555,6 +555,63 @@ export const TEMPLATES: Template[] = [
     }
   },
   {
+    // Vitana's own wedding template, in the brand's colours (globals.css,
+    // .mkt-root: one crimson, white paper, ink). "Dar o nó": a crimson thread
+    // the guest ties into a heart between the names, that then runs through the
+    // whole page (layout 'thread') with the photos hanging from it.
+    id: 'vitana-casamentos',
+    name: 'Vitana Casamentos',
+    about: 'Dêem o nó: um fio carmim ata-se num coração entre os vossos nomes e percorre o convite até ao fim.',
+    category: 'Moderno',
+    tag: 'Vitana',
+    colors: {
+      primary: '#CA1640', // Vitana Crimson
+      secondary: '#8F1130', // Wound Thread
+      bg: '#FFFFFF',
+      card: '#FDF3F5', // Blush Paper
+      text: '#16171D', // Ink
+      muted: '#5F6474',
+      accent: '#F9DCE3',
+      splash: '#FFFFFF'
+    },
+    darkColors: {
+      primary: '#F5708F', // Vitana Crimson, lit
+      secondary: '#F7A3B6',
+      bg: '#0D0E12',
+      card: '#191A1F',
+      text: '#F5F5F5',
+      muted: '#A9ABB5',
+      accent: '#3A1822',
+      onPrimary: '#2B0812',
+      onFill: '#2B0812',
+      splash: '#0D0E12'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'squircle',
+      layout: 'thread',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'knot', galleryLayout: 'string', programStyle: 'list' },
+    starter: {
+      words: {
+        splashButton: 'Dar o nó',
+        message: 'Cada um de nós trouxe a sua ponta do fio. Venham ver-nos dar o nó, com toda a nossa gente à volta.',
+        coupleTitle: 'Vamos Dar o Nó',
+        coupleSubtitle: 'Duas pontas, um só fio',
+        storyTitle: 'O Fio da História',
+        storyContent: 'Olhando para trás, parece que houve sempre um fio a aproximar-nos.\nFomos puxando, cada um do seu lado, até ficarmos lado a lado. Agora só falta o nó.',
+        programTitle: 'O Fio do Dia',
+        galleryTitle: 'No Fio do Tempo',
+        rsvpTitle: 'Podemos contar consigo?'
+      }
+    }
+  },
+  {
     // The first birthday template, in the spirit of the gift page made for
     // Ayla's first birthday: light sky blue with a warm yellow, round photo,
     // confetti.
@@ -901,6 +958,66 @@ export const TEMPLATES: Template[] = [
           { id: '1', time: '14:00', title: 'Capítulo 1: A Chegada', location: '' },
           { id: '2', time: '15:00', title: 'Capítulo 2: Jogos e Música', location: '' },
           { id: '3', time: '16:30', title: 'Capítulo 3: O Bolo', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // Vitana's own birthday template, in the same brand colours: a cake. The
+    // guest blows out the age, standing on it as number candles; crimson icing
+    // drips over the page and the programme is the cake's tiers (layout
+    // 'candles'). For a child or a grown-up alike.
+    id: 'vitana-aniversarios',
+    name: 'Vitana Aniversários',
+    about: 'A idade em velas para soprar, cobertura carmim a escorrer e a festa servida em andares de bolo.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Vitana',
+    colors: {
+      primary: '#CA1640', // Vitana Crimson
+      secondary: '#8F1130', // Cherry
+      bg: '#FFF7F8', // Whipped Cream
+      card: '#FFFFFF',
+      text: '#16171D', // Ink
+      muted: '#5F6474',
+      accent: '#F9DCE3' // Pink Icing
+    },
+    darkColors: {
+      primary: '#F5708F',
+      secondary: '#F7A3B6',
+      bg: '#0D0E12',
+      card: '#191A1F',
+      text: '#F5F5F5',
+      muted: '#A9ABB5',
+      accent: '#3A1822',
+      onPrimary: '#2B0812',
+      onFill: '#2B0812',
+      splash: '#0D0E12'
+    },
+    fonts: {
+      heading: 'Outfit',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'squircle',
+      layout: 'candles',
+      borderStyle: 'none',
+      specialEffect: 'confetti'
+    },
+    setup: { splashStyle: 'candle', galleryLayout: 'carousel', programStyle: 'list' },
+    starter: {
+      words: {
+        splashButton: 'Soprar e abrir',
+        message: 'As velas já estão no bolo. Só faltam as pessoas de quem mais gostamos para as soprar connosco.',
+        programTitle: 'A Festa, Fatia a Fatia',
+        galleryTitle: 'Momentos Doces',
+        rsvpTitle: 'Guardamos uma fatia?'
+      },
+      fresh: {
+        programItems: [
+          { id: '1', time: '15:00', title: 'Chegada', location: '' },
+          { id: '2', time: '16:00', title: 'Convívio', location: '' },
+          { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
         ]
       }
     }

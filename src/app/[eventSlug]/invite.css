@@ -843,6 +843,96 @@ body::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) { .mag-cover-photo { animation: none; } }
 
 /* ═══════════════════════════════════════
+   VITANA'S OWN LAYOUTS (src/lib/layouts.ts "thread" and "candles"), with the
+   covers and the gallery made for them ("knot", "candle", "string").
+═══════════════════════════════════════ */
+/* Breaks out of <main>'s max-width, like .mag-bleed (no transform: on an odd
+   width it leaves a hairline of page down one side of the colour). */
+.own-bleed, .thread-panel {
+  position: relative;
+  left: calc(50% - 50vw);
+  align-self: flex-start;
+  width: 100vw;
+  max-width: none;
+  box-sizing: border-box;
+}
+.own-open-btn {
+  min-height: 52px;
+  padding: 0.9rem 2.4rem;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.18s ease-out;
+}
+.own-open-btn:hover { transform: translateY(-2px); }
+.own-open-btn:active { transform: scale(0.97); }
+.own-map-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.own-map-link:hover { text-decoration-thickness: 2px; }
+:is(.invite-thread, .invite-candles) .invite-hero { min-height: 0 !important; padding-top: 2.5rem; }
+.invite-thread .couple-row { margin-bottom: 1.75rem; }
+:is(.invite-thread, .invite-candles) .invite-hero p { font-style: normal !important; }
+:is(.invite-thread, .invite-candles) .invite-hero > button { display: none !important; }
+:is(.invite-thread, .invite-candles) #gallery { min-height: 0 !important; }
+:is(.invite-thread, .invite-candles) .rsvp-card { box-shadow: none !important; }
+:is(.invite-thread, .invite-candles) .countdown-val { animation: none; font-variant-numeric: lining-nums tabular-nums; }
+
+.thread-panel {
+  min-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 5rem 1.5rem;
+  text-align: center;
+  overflow: hidden;
+}
+.invite-main > section.thread-panel { margin-top: 4rem !important; }
+.invite-thread .rsvp-card { border: 2px solid var(--own-primary) !important; }
+
+/* Icing over the top of the answer's card, as over everything else. */
+.invite-candles .rsvp-card { border: none !important; padding-top: 5rem; background-image: var(--icing) !important; background-repeat: repeat-x !important; background-position: center top !important; }
+
+.string-gallery { display: flex; flex-wrap: wrap; width: 100vw; row-gap: 2.75rem; }
+.string-gallery-item { position: relative; flex: 1 1 44%; min-width: 0; box-sizing: border-box; padding: 34px 0.65rem 0; display: flex; justify-content: center; }
+.string-gallery-photo { position: relative; width: 100%; max-width: 300px; height: fit-content; transform-origin: 50% 0; cursor: zoom-in; }
+@media (min-width: 769px) { .string-gallery-item { flex-basis: 22%; padding-inline: 1.25rem; } }
+
+.candle-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: candle-flicker 1.7s ease-in-out infinite alternate; }
+@keyframes candle-flicker {
+  0% { transform: scale(1) rotate(-2deg); }
+  40% { transform: scale(0.94, 1.07) rotate(2deg); }
+  70% { transform: scale(1.04, 0.95) rotate(-1deg); }
+  100% { transform: scale(0.97, 1.05) rotate(3deg); }
+}
+.candle-flame-out { animation: candle-blow 0.5s ease-in both; }
+@keyframes candle-blow {
+  0% { transform: none; opacity: 1; }
+  55% { transform: rotate(58deg) scale(1.1, 0.75); opacity: 1; }
+  100% { transform: rotate(78deg) scale(0.2, 0.1); opacity: 0; }
+}
+.candle-smoke { opacity: 0; animation: candle-smoke 0.95s ease-out both; }
+@keyframes candle-smoke {
+  0% { opacity: 0; transform: translateY(10px); }
+  30% { opacity: 0.75; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+/* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,
    older ones keep their look. After the media queries, which it overrides.
 ═══════════════════════════════════════ */

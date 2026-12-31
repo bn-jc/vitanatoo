@@ -4,6 +4,8 @@ import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIc
 import SectionTitle from "./SectionTitle";
 import DressCode from "./DressCode";
 import MagazineProgramme from "./magazine/MagazineProgramme";
+import ThreadProgramme from "./thread/ThreadProgramme";
+import CakeProgramme from "./candles/CakeProgramme";
 import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
@@ -17,7 +19,8 @@ interface ProgramSectionProps {
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
   const dressCode = inv.dressCode?.trim();
   const programNote = inv.programNote?.trim();
   if (!inv.showProgram || !inv.programItems?.length) {
@@ -57,6 +60,10 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         <ProgramTimeline items={inv.programItems} c={c} f={f} />
       ) : magazine ? (
         <MagazineProgramme items={inv.programItems} dressCode={dressCode} c={c} f={f} />
+      ) : layout === "thread" ? (
+        <ThreadProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "candles" ? (
+        <CakeProgramme items={inv.programItems} c={c} f={f} />
       ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (

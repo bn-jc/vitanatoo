@@ -16,6 +16,16 @@ describe("<TemplateMiniPreview />", () => {
     }
   });
 
+  it("draws Vitana's own two: the names either side of the thread, the name on the icing", () => {
+    const { container } = render(<TemplateMiniPreview template={getTemplate("vitana-casamentos")} names="Celso & Tânia" date="" />);
+    expect(container.querySelector("[data-layout]")).toHaveAttribute("data-layout", "thread");
+    expect(screen.getByText("Celso")).toBeInTheDocument();
+    expect(screen.getByText("Tânia")).toBeInTheDocument();
+    render(<TemplateMiniPreview template={getTemplate("vitana-aniversarios")} names="Nádia" date="" />);
+    expect(screen.getByText("Nádia")).toBeInTheDocument();
+    expect(screen.getByTestId("age-candles")).toBeInTheDocument();
+  });
+
   it("lets an explicit layout override the template's", () => {
     const { container } = render(<TemplateMiniPreview template={getTemplate("vitana")} names="A & B" date="" layout="card" />);
     expect(container.querySelector("[data-layout]")).toHaveAttribute("data-layout", "card");

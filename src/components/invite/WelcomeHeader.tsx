@@ -6,6 +6,8 @@ import { type InviteLayout } from "@/lib/layouts";
 import { parentRows } from "@/lib/parents";
 import ParentName from "./ParentName";
 import MagazineWelcome from "./magazine/MagazineWelcome";
+import ThreadWelcome from "./thread/ThreadWelcome";
+import CandlesWelcome from "./candles/CandlesWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
@@ -36,6 +38,8 @@ export interface WelcomeHeaderProps {
 export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "editorial") return <EditorialWelcome {...props} />;
   if (props.layout === "magazine") return <MagazineWelcome {...props} />;
+  if (props.layout === "thread") return <ThreadWelcome {...props} />;
+  if (props.layout === "candles" && isBirthday(props.inv)) return <CandlesWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
   // Built around the birthday person's photo, so only a birthday has it.
   if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;
@@ -67,7 +71,7 @@ function ScrollButton({ color, onClick, label = "Ver os noivos" }: { color: stri
 
 /** Addressed like an envelope: a small "Para" label over the guest's name,
  * set large in the heading font so it reads as the invitation's addressee. */
-function GuestGreeting({ guest, c, f, onImage, onSeeDetails }: { guest?: Guest | null; c: InviteColors; f: InviteFonts; onImage?: boolean; onSeeDetails?: () => void }) {
+export function GuestGreeting({ guest, c, f, onImage, onSeeDetails }: { guest?: Guest | null; c: InviteColors; f: InviteFonts; onImage?: boolean; onSeeDetails?: () => void }) {
   if (!guest) return null;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", maxWidth: "100%" }}>
@@ -122,7 +126,7 @@ export function ConfirmedLine({ color, onClick, align = "center" }: { color: str
 
 /** Parents grid: groom | bride columns (Mozambican convention), fathers row
  * first, then mothers; one centred column when only one family is named. */
-function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
+export function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
   inv: Invitation; c: InviteColors; f: InviteFonts; textColor: string; labelColor: string; marginBottom: string;
 }) {
   const rows = parentRows(inv);

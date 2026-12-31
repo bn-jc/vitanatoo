@@ -53,3 +53,23 @@ export function inkOn(colour: string): string {
   if (!c || contrastRatio("#FFFFFF", colour) >= 3) return "#FFFFFF";
   return toHex(c.map((v) => v * 0.15));
 }
+
+/**
+ * `colour` made deep enough for white to read on it, keeping its hue and
+ * strength: a pale pink goes back to the crimson it was lit from, where
+ * readableOn() would turn it dusty. For large areas of the main colour.
+ */
+export function deepForWhite(colour: string): string {
+  const c = parseHex(colour);
+  if (!c || contrastRatio(colour, "#FFFFFF") >= 4.5) return colour;
+  const [max, min] = [Math.max(...c), Math.min(...c)];
+  const light = (max + min) / 510;
+  // No stronger than 0.8, and a little past AA: a lit pink would come back neon.
+  const strength = max === min ? 0 : Math.min(0.8, (max - min) / 255 / (1 - Math.abs(2 * light - 1)));
+  for (let l = Math.round(light * 100); l > 0; l--) {
+    const spread = strength * (1 - Math.abs((2 * l) / 100 - 1));
+    const next = toHex(c.map((v) => (l / 100 - spread / 2 + (max === min ? 0 : ((v - min) / (max - min)) * spread)) * 255));
+    if (contrastRatio(next, "#FFFFFF") >= 5.5) return next;
+  }
+  return "#000000";
+}

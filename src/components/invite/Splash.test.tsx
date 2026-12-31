@@ -198,3 +198,37 @@ describe("<Splash /> text over the cover photo", () => {
     expect(hint("album")).toBe("rgb(17, 17, 17)");
   });
 });
+
+describe("<Splash /> knot and candle covers", () => {
+  const wedding: Invitation = { ...DEMO_INVITATIONS["demo-vitana-casamentos"] };
+  const birthday: Invitation = { ...DEMO_INVITATIONS["demo-vitana-aniversarios"] };
+
+  it("ties the thread between the couple's first names, once per tap", () => {
+    const open = renderSplash(wedding, vi.fn(), "Ana Silva", 2);
+    expect(screen.getByRole("heading", { name: /Celso.*&.*Tânia/ })).toBeInTheDocument();
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Dar o nó" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("knot-cover"));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("says the age in words beside the candles, and leaves it out when it isn't known", () => {
+    renderSplash(birthday);
+    expect(screen.getByRole("heading", { name: /Nádia.*30 anos/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Soprar e abrir" })).toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...birthday, honoreeAge: null });
+    expect(screen.queryByText(/anos/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("age-candles")).toBeInTheDocument();
+  });
+
+  it("keeps each to its own kind of event", () => {
+    renderSplash({ ...birthday, splashStyle: "knot" });
+    expect(screen.queryByTestId("knot-cover")).not.toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...wedding, splashStyle: "candle" });
+    expect(screen.queryByTestId("candle-cover")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+  });
+});

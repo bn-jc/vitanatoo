@@ -1,5 +1,7 @@
 import React from 'react';
 import { type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { ThreadRule, TiedThread } from "./thread/thread";
+import { Sprinkles } from "./candles/cake";
 import { useInviteLayout } from "./InviteLayoutContext";
 
 interface SectionTitleProps {
@@ -26,6 +28,25 @@ export default function SectionTitle({ title, colors, fonts, compact }: SectionT
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "left", width: "100%" }}>
         <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(1.9rem, 8.6vw, 2.75rem)" : "clamp(2.5rem, 12vw, 4.25rem)", fontWeight: 500, lineHeight: 1.02, letterSpacing: "-0.025em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
+      </div>
+    );
+  }
+
+  if (layout === "thread") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.75rem", textAlign: "center", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(1.7rem, 7.4vw, 2.2rem)" : "clamp(2.1rem, 9.4vw, 3.2rem)", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
+        {/* The heart is kept for where something is tied: the names, the line about the couple, the answer. */}
+        {compact ? <TiedThread color={colors.primary} style={{ width: 120, margin: "0.35rem auto 0" }} strokeWidth={5} /> : <ThreadRule color={colors.primary} />}
+      </div>
+    );
+  }
+
+  if (layout === "candles") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.5rem" : "2.5rem", textAlign: "center", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', sans-serif`, fontSize: compact ? "clamp(1.6rem, 7vw, 2.1rem)" : "clamp(2rem, 9vw, 3.1rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.03em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
+        <Sprinkles c={colors} />
       </div>
     );
   }

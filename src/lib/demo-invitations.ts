@@ -191,6 +191,25 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ],
   } as Invitation,
 
+  "demo-vitana-casamentos": {
+    ...DEMO_BASE,
+    ...templateStart('vitana-casamentos'),
+    id: 'demo-vitana-casamentos',
+    title: 'Vitana Casamentos Demo: Tânia & Celso',
+    brideName: 'Tânia',
+    groomName: 'Celso',
+    eventDate: '2027-11-20T11:00:00.000Z',
+    location: 'Matola',
+    ...couplePhotos('vitana', 'historia'),
+    galleryImages: coupleGallery('vitana', undefined, undefined, undefined, undefined),
+    storyContent: 'Tudo começou com um botão solto e uma agulha emprestada. O botão ficou preso, e nós também. Sete anos depois, continuamos na mesma linha.',
+    programItems: [
+      { id: '1', time: '11:00', title: 'Cerimónia Religiosa', location: 'Paróquia da Matola' },
+      { id: '2', time: '13:30', title: 'Almoço', location: 'Quinta das Mangueiras', directions: 'Dez minutos de carro da igreja' },
+      { id: '3', time: '16:00', title: 'Corte do Bolo e Dança', location: 'Jardim da Quinta' }
+    ],
+  } as Invitation,
+
   // A little girl's first birthday, set up the way a real family used the
   // template: envelope, arch all in gold, balloons, verse, captioned gallery
   // and a closing note. Everyone and everywhere in it is made up.
@@ -283,6 +302,28 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
         { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
         { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },
         { url: `${DEMO_ART}/bolo.jpg`, caption: 'E chegou a festa' },
+      ],
+    },
+  ),
+
+  "demo-vitana-aniversarios": birthdayDemo(
+    { honoreeName: 'Nádia Zandamela', honoreePronoun: 'ela', honoreeAge: 30, honoreeRelation: 'proprio', templateId: 'vitana-aniversarios' },
+    {
+      id: 'demo-vitana-aniversarios',
+      title: 'Vitana Aniversários Demo: Nádia',
+      eventDate: '2027-10-23T16:00:00.000Z',
+      location: 'Triunfo, Maputo',
+      splashImage: `${DEMO_ART}/aniversariante.jpg`,
+      programItems: [
+        { id: '1', time: '16:00', title: 'Chegada e Petiscos', location: 'Varanda da Casa' },
+        { id: '2', time: '18:00', title: 'Jantar', location: 'Quintal' },
+        { id: '3', time: '20:00', title: 'Bolo e Parabéns', location: 'Debaixo da Acácia' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/aniversariante.jpg`, caption: 'Pronta para os trinta' },
+        { url: `${DEMO_ART}/bolo-velas.jpg`, caption: 'O bolo do ano passado' },
+        { url: `${DEMO_ART}/baloes.jpg`, caption: 'E ainda sobraram balões' },
       ],
     },
   ),

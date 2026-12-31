@@ -936,7 +936,8 @@ invitation, no signup funnel, no payments, no admin surface.
    templates always have white (the clean cover's button, the timeline's last
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
-   `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
+   `portas-do-jardim`, `album`, `vitana-casamentos`, and `livro-de-historias` and
+   `vitana-aniversarios` for birthdays) also
    choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
@@ -1013,6 +1014,19 @@ invitation, no signup funnel, no payments, no admin surface.
    in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
    are Bodoni Moda (bundled in `public/fonts` for the card images too) and
    Archivo. It ignores `programAlignment`.
+   **Vitana's own two** wear the brand's colours (crimson `#CA1640`, white, ink;
+   `#F5708F` in the dark), each with a layout and a cover of its own, one idea
+   from start to end. `vitana-casamentos` is one thread ("dar o nó", layout
+   `thread`, `src/components/invite/thread/`): the guest ties it into a heart
+   (cover `knot`), it runs through the programme and photos hang from it
+   (gallery `string`). `vitana-aniversarios` is the cake (layout `candles`,
+   `src/components/invite/candles/`): the age as number candles the guest blows out
+   (cover `candle`; three plain candles without an age), icing dripping down the
+   page, the programme as its tiers. `layoutFor()` keeps each layout to its kind
+   of event, as `Splash` does the covers. Both covers finish their gesture before
+   fading (`GESTURE_MS`, `useSplashOpening()`), and large areas of the main colour
+   under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is
+   another, retired template.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

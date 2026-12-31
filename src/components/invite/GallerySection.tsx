@@ -4,6 +4,7 @@ import type { GalleryImage, Invitation, InviteColors, InviteFonts } from "@/lib/
 import { photoPosition } from "@/lib/cover-focus";
 import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
+import StringGallery from "./thread/StringGallery";
 import SmallPhoto from "./SmallPhoto";
 
 interface GallerySectionProps {
@@ -119,6 +120,7 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
           ))}
         </div>
       )}
+      {inv.galleryLayout === 'string' && <StringGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {renderScrollButton('gallery')}
     </section>
   );

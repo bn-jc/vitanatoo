@@ -18,6 +18,9 @@ const COUPLES = {
   portas: { skin: "#8A5A3C", skin2: "#7A4B31", hair: "#1E1512", suit: "#8A9A86", lapel: "#74856F", tie: "#2F4F6B", dress: "#FFFFFF", trim: "#CFE0CF", veil: null, updo: "afro", beard: true, flowers: ["#F7C9CF", "#FFFFFF", "#E88F9B"], leaf: "#4F7F4C" },
   album: { skin: "#75452C", skin2: "#8B5639", hair: "#1B1311", suit: "#8FA3B8", lapel: "#7A8FA6", tie: "#F2E6D2", dress: "#FFF8F0", trim: "#E7CDB4", veil: "#FFF8F0", updo: "long", beard: false, flowers: ["#F0A07C", "#FBE3C8", "#E9765B"], leaf: "#6E8F78" },
   revista: { skin: "#603722", skin2: "#75452C", hair: "#140D0B", suit: "#6E1F2C", lapel: "#571722", tie: "#1C1214", dress: "#FBF3EC", trim: "#E3C9BC", veil: null, updo: "short", beard: false, flowers: ["#A62B3B", "#E9B9A9", "#F6E4D8"], leaf: "#5D6A4B" },
+  // Vitana's own templates: the brand's crimson, blush and white.
+  vitana: { skin: "#6E422B", skin2: "#84522F", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#FFFFFF", trim: "#F3C3CF", veil: null, updo: "bun", beard: true, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
+  festa: { skin: "#6E422B", skin2: "#75452C", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#CA1640", trim: "#FBE3E9", veil: null, updo: "afro", beard: false, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
 };
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -113,9 +116,12 @@ const lagoon = (w, h) => `${sky(w, h, "#BFE1E8", "#FBE6CC", "#F9CFA8")}<circle c
 const sunset = (w, h) => `${sky(w, h, "#3B1220", "#8E2C36", "#E0785A", "#F3BE93")}<circle cx="${w * 0.5}" cy="${h * 0.56}" r="${w * 0.17}" fill="#FCE3BF"/>${glow(w * 0.5, h * 0.56, w * 0.45, "#FCE3BF", 0.6)}<rect y="${h * 0.64}" width="${w}" height="${h * 0.12}" fill="#5B1B2A"/>${many(9, (i) => `<rect x="${w * (0.36 + (i % 3) * 0.05)}" y="${h * (0.65 + i * 0.011)}" width="${w * 0.18}" height="4" rx="2" fill="#F6C79B" opacity=".6"/>`)}<rect y="${h * 0.75}" width="${w}" height="${h * 0.25}" fill="#2A0D17"/>`;
 const shade = (w, h, from, to, color, o) => `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="${from}" stop-color="${color}" stop-opacity="0"/><stop offset="${to}" stop-color="${color}" stop-opacity="${o}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#shade)"/>`;
 const plain = (w, h, a, b, light) => `${sky(w, h, a, b)}${glow(w / 2, h * 0.36, w * 0.62, light, 0.75)}`;
+const blush = (w, h) => plain(w, h, "#FDEEF1", "#F4B9C6", "#FFFFFF");
+const balloon = (x, y, r, color) => `<path d="M${x} ${y + r * 1.2}q${r * 0.3} ${r * 1.4} 0 ${r * 3}" fill="none" stroke="#8F1130" stroke-opacity=".45" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.18}" fill="${color}"/><path d="M${x - 9} ${y + r * 1.3}L${x} ${y + r * 1.13}L${x + 9} ${y + r * 1.3}Z" fill="${color}"/><ellipse cx="${x - r * 0.35}" cy="${y - r * 0.45}" rx="${r * 0.16}" ry="${r * 0.3}" fill="#fff" opacity=".45" transform="rotate(24 ${x - r * 0.35} ${y - r * 0.45})"/>`;
+const balloons = (w, h) => balloon(w * 0.1, h * 0.2, w * 0.1, "#CA1640") + balloon(w * 0.23, h * 0.09, w * 0.08, "#FFFFFF") + balloon(w * 0.9, h * 0.17, w * 0.11, "#CA1640") + balloon(w * 0.77, h * 0.08, w * 0.075, "#F48BA3");
 const person = (draw) => (w, h, c) => at(w / 2, h * 0.36, draw(c), { s: w / 560 });
 
-const { mpingo, marfim, portas, album, revista } = COUPLES;
+const { mpingo, marfim, portas, album, revista, vitana, festa } = COUPLES;
 const PICTURES = {
   "mpingo-capa": [1000, 1146, (w, h) => night(w, h) + lights(w, 60, 60, "#F5CB6B") + glow(w / 2, 440, 620, "#E0AE48", 0.7) + close(mpingo, w / 2, 470, 1.3)],
   "mpingo-noiva": [700, 870, (w, h) => plain(w, h, "#17130F", "#4A3717", "#B98A2C") + person(bride)(w, h, mpingo)],
@@ -145,6 +151,20 @@ const PICTURES = {
   "album-2": [1000, 750, (w, h) => lagoon(w, h) + palm(890, 640, 0.9, "#4E7467", -70) + together(album, 460, 715, 0.45, { back: true })],
   "album-3": [800, 1120, (w, h) => plain(w, h, "#F7D6BC", "#E79C7A", "#FFF4E2") + `<ellipse cx="400" cy="850" rx="290" ry="30" fill="#000" opacity=".16"/><rect x="170" y="230" width="460" height="380" rx="46" fill="#8E3B34"/><rect x="198" y="258" width="404" height="350" rx="30" fill="#F6E1C4"/><rect x="198" y="258" width="404" height="60" rx="30" fill="#000" opacity=".06"/>` + ring(400, 560, 104, true) + `<path d="M150 600H650L628 820Q624 846 598 846H202Q176 846 172 820Z" fill="#A8483F"/><path d="M176 600Q400 560 624 600V626H176Z" fill="#FFF3DF"/><path d="M150 616H650L647 650H153Z" fill="#C15A4E"/><rect x="374" y="634" width="52" height="34" rx="10" fill="#F0CF7C"/>`],
   "album-4": [900, 959, (w, h) => lagoon(w, h) + palm(70, 760, 0.95, "#4E7467", 50) + close(album, w / 2 + 20, 400, 1.08)],
+
+  "vitana-capa": [1000, 1250, (w, h) => blush(w, h) + garland(vitana, archPoints(500, h, 440, 60, 34), 42) + close(vitana, w / 2, 540, 1.2)],
+  "vitana-noiva": [700, 875, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + person(bride)(w, h, vitana)],
+  "vitana-noivo": [700, 875, (w, h) => plain(w, h, "#D93A5E", "#A81036", "#F0708C") + person(groom)(w, h, vitana)],
+  "vitana-historia": [1000, 1250, (w, h) => blush(w, h) + balloons(w, h) + `<path d="M0 1130H${w}V${h}H0Z" fill="#F0A9B9"/>` + together(vitana, w / 2, 1185, 0.78)],
+  "vitana-1": [900, 1125, (w, h) => blush(w, h) + `<path d="M0 1000H${w}V${h}H0Z" fill="#F0A9B9"/>` + garland(vitana, archPoints(450, 1020, 340, 70, 36), 36) + together(vitana, w / 2, 1050, 0.68, { back: true })],
+  "vitana-2": [900, 1125, (w, h) => plain(w, h, "#CA1640", "#8F1130", "#F0607F") + ring(385, 600, 150) + ring(560, 625, 132, true)],
+  "vitana-3": [900, 1125, (w, h) => blush(w, h) + bouquet(vitana, 450, 500, 2.9)],
+  "vitana-4": [900, 1125, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + close(vitana, w / 2, 500, 1.06)],
+
+  // Vitana Aniversários' demo: someone's birthday, no one's wedding.
+  "public/demo-art/aniversariante": [1000, 1000, (w, h) => blush(w, h) + balloons(w, h) + at(w / 2, 440, bride(festa, { flowers: false, tilt: -4 }), { s: 1.45 })],
+  "public/demo-art/bolo-velas": [900, 1125, (w, h) => plain(w, h, "#CA1640", "#8F1130", "#F0607F") + candle(400, 460, 90, "#FFFFFF") + candle(450, 460, 120, "#F9DCE3") + candle(500, 460, 90, "#FFFFFF") + cake(festa, 450, 880, 1.05)],
+  "public/demo-art/baloes": [900, 1125, (w, h) => blush(w, h) + balloon(250, 420, 150, "#CA1640") + balloon(640, 340, 165, "#F48BA3") + balloon(450, 620, 160, "#FFFFFF") + balloon(740, 700, 110, "#CA1640") + balloon(170, 760, 100, "#F7B6C5")],
 
   // The photo cover of a real invitation without a photo (HeroCover): a wedding or a birthday, so nobody and nothing of either.
   "public/demo-art/luzes": [1200, 1600, (w, h) => sky(w, h, "#1C1520", "#4A2D33", "#8A5440", "#C98B5E") + stars(w, h * 0.45, 60, "#F8E3B8") + glow(w / 2, h, w * 0.8, "#F6C58A", 0.55) + `<path d="M0 1330Q300 1220 620 1310T1200 1270V1600H0Z" fill="#3A2329"/><path d="M0 1430Q360 1340 740 1420T1200 1390V1600H0Z" fill="#26171D"/>` + many(5, (i) => lights(w, 110 + i * 190, i % 2 ? 40 : 70, "#FFD58A"))],

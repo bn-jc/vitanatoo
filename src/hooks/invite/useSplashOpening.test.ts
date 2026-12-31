@@ -34,6 +34,18 @@ describe("useSplashOpening", () => {
     expect(result.current.isOpened).toBe(true);
   });
 
+  it.each([["knot", 1500], ["candle", 1300]] as const)("lets the %s cover finish its gesture before it fades", (splashStyle, gesture) => {
+    const { result } = renderHook(() => useSplashOpening(inv({ splashStyle })));
+    act(() => { result.current.openInvite(); result.current.openInvite(); });
+    expect(result.current.envelopeState).toBe("opening");
+    wait(gesture - 1);
+    expect(result.current.isClosing).toBe(false);
+    wait(1);
+    expect(result.current.isClosing).toBe(true);
+    wait(800);
+    expect(result.current.isOpened).toBe(true);
+  });
+
   it("opens in under a second, without the photo again, for a guest who comes back", () => {
     const again = inv({ splashReveal: true, splashImage: "/a.jpg" });
     const first = renderHook(() => useSplashOpening(again, true));

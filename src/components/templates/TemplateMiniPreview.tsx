@@ -6,6 +6,8 @@ import type { InviteLayout } from "@/lib/layouts";
 import { patternBackground } from "@/lib/templatePatterns";
 import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
+import { TiedThread } from "@/components/invite/thread/thread";
+import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
 interface TemplateMiniPreviewProps {
   template: Template;
@@ -28,7 +30,7 @@ const H = 190;
 
 /**
  * A miniature of a template's opening screen — its layout (classic,
- * editorial or card, see src/lib/layouts.ts), colors, fonts, photo shape
+ * editorial, card…, see src/lib/layouts.ts), colors, fonts, photo shape
  * background pattern, corner flowers and opening doors — for template pickers and demo cards. Fills its
  * parent; plain markup with no hooks, so it renders on the server too.
  */
@@ -64,6 +66,8 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "magazine" && <Magazine t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
+        {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
+        {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
       {t.setup?.splashStyle === "gatefold" && <OpenDoors t={t} />}
@@ -145,6 +149,36 @@ function Magazine({ t, names, date, title }: PartProps) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 9, paddingTop: 6, borderTop: "1px solid rgba(255,255,255,0.65)", fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 8.5, fontWeight: 600 }}>
         <span>{date}</span><span>{title}</span>
       </div>
+    </div>
+  );
+}
+
+/** The names either side of the thread, tied into a heart between them. */
+function Thread({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const [first, second] = names.split(" & ");
+  const name: React.CSSProperties = { fontFamily: `'${t.fonts.heading}', serif`, color: c.text, fontSize: 36, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.03em" };
+  return (
+    <div style={{ width: "100%", padding: "0 18px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      <div style={name}>{first}</div>
+      <TiedThread color={c.primary} strokeWidth={5} ends filled style={{ width: 82, margin: "3px auto 6px" }} />
+      {second && <div style={{ ...name, textAlign: "right" }}>{second}</div>}
+      <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 10, textAlign: "center", marginTop: 12 }}>{date}</div>
+    </div>
+  );
+}
+
+/** The name on icing dripping from the top, over the candles. */
+function Candles({ t, names, date }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", textAlign: "center" }}>
+      <div style={{ position: "relative", alignSelf: "stretch", margin: "0 -300px", padding: "26px 0 8px", background: c.primary, color: "#fff", boxShadow: `0 -200px 0 200px ${c.primary}`, clipPath: "inset(-400px 0 -44px)" }}>
+        <div style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 34, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.04em" }}>{names}</div>
+        <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 10, marginTop: 7 }}>{date}</div>
+        <Drip colour={c.primary} style={{ position: "absolute", top: "100%", left: 0, right: 0, height: 22, backgroundSize: "90px 22px" }} />
+      </div>
+      <AgeCandles fill={c.primary} stripe={c.accent ?? c.card} still style={{ height: 74 }} />
     </div>
   );
 }
