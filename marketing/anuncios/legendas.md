@@ -213,3 +213,18 @@ Criem o vosso convite grátis em vitana.rsvp
 Já vos aconteceu mudar alguma coisa depois de imprimir? 👇
 
 #Casamento #Noivas #ConviteDigital #ConviteDeCasamento #Maputo #Moçambique
+
+## E o 7? (Ano Novo)
+Vídeo: `reel-feliz-2027-mocambique-20s.mp4`; para o estado do WhatsApp, `reel-feliz-2027-mini.mp4`
+
+«Estou a vir!» 🚐😂
+
+(Ainda estava no banho.)
+
+Todos temos um 7 na família. Identifique o seu aqui. 👇
+
+Feliz 2027, Moçambique! 🇲🇿 Do Rovuma ao Maputo, que este ano ninguém falte à sua festa. 🎉
+
+vitana.rsvp
+
+#Feliz2027 #Moçambique #AnoNovo #Moz #Chapa
