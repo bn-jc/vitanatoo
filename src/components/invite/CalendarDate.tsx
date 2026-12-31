@@ -3,6 +3,7 @@ import React, { useSyncExternalStore } from "react";
 import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/invite-calendar";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import { useInviteLayout } from "./InviteLayoutContext";
+import { onShirt, shirtColour } from "./pitch/football";
 import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
 const noSubscribe = () => () => {};
@@ -36,6 +37,9 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
   // These layouts keep to their own two typefaces, with no handwriting.
   const layout = useInviteLayout();
   const plain = layout === "thread" || layout === "panels" || layout === "pitch";
+  // On these two it's as wide as the page's other blocks, with bigger letters.
+  const wide = layout === "panels" || layout === "pitch";
+  const band = layout === "pitch" ? shirtColour(c) : null;
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
@@ -48,7 +52,7 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
       data-testid="calendar-date"
       style={{
         width: "100%",
-        maxWidth: 340,
+        maxWidth: wide ? 640 : 340,
         margin: "0 auto",
         boxSizing: "border-box",
         background: c.card,
@@ -61,14 +65,14 @@ function WeddingCalendar({ date, c, f, birthday }: Pick<CalendarDateProps, "date
         color: c.text,
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
-        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: c.text } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
-        <span style={plain ? { fontSize: "1rem", fontWeight: 600, color: c.primary } : { fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem", ...(band ? { margin: "-1.1rem -1.1rem 0", padding: "0.7rem 1.1rem 0.6rem", background: band } : {}) }}>
+        <span style={plain ? { fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.015em", color: band ? onShirt(band) : c.text, ...(band ? { fontSize: "2.1rem", fontWeight: 900, textTransform: "uppercase" } : {}) } : { fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
+        <span style={plain ? { fontSize: "1rem", fontWeight: 600, color: band ? onShirt(band) : c.primary } : { fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
       </div>
-      <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: "0.8rem", color: c.muted }}>
+      <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: wide ? "0.95rem" : "0.8rem", color: c.muted }}>
         <div role="row" style={{ display: "contents" }}>
           {WEEKDAY_LABELS.map((d) => (
-            <span key={d} role="columnheader" style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.08em", color: c.primary }}>{d}</span>
+            <span key={d} role="columnheader" style={{ fontSize: wide ? "0.75rem" : "0.6rem", fontWeight: 700, letterSpacing: wide ? "0.02em" : "0.08em", color: c.primary }}>{d}</span>
           ))}
         </div>
         {grid.weeks.map((week, w) => (

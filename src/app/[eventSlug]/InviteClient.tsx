@@ -33,6 +33,7 @@ import GallerySection from "@/components/invite/GallerySection";
 import VideoSection from "@/components/invite/VideoSection";
 import DemoTemplateCta from "@/components/invite/DemoTemplateCta";
 import ScrollNextButton from "@/components/invite/ScrollNextButton";
+import { onShirt, shirtColour } from "@/components/invite/pitch/football";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
@@ -164,7 +165,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
     <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || layout === "candles" || layout === "panels" || layout === "pitch" ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+      ...(layout === "thread" || layout === "candles" || layout === "panels" || layout === "pitch" ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",

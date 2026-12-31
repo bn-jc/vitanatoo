@@ -958,9 +958,18 @@ body::-webkit-scrollbar {
 /* How a chapter ends. */
 .invite-panels .rsvp-card::after { content: "Continua…"; position: absolute; right: -4px; bottom: -2.35rem; padding: 0.35rem 1rem 0.45rem; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 1rem; line-height: 1.4; }
 .invite-panels #rsvp { padding-bottom: 5.5rem !important; }
-.manga-bubble { position: relative; margin: 1.5rem 0 1.75rem; padding: 1.35rem 1.4rem; border: 4px solid var(--ink); border-radius: 2.25rem; background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.6 !important; }
-.manga-bubble::before, .manga-bubble::after { content: ""; position: absolute; left: 3.1rem; bottom: -30px; width: 34px; height: 30px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 12% 100%); }
-.manga-bubble::after { left: calc(3.1rem + 5px); bottom: -19px; width: 22px; height: 23px; background: var(--paper); }
+/* Ink to the last page: the form, and each message a speech bubble from whoever wrote it. */
+.invite-panels .rsvp-decline-btn { border: 3px solid var(--ink) !important; }
+.invite-panels #messages .guestbook-form { border: 4px solid var(--ink) !important; background: var(--paper) !important; padding: 1.5rem 1.25rem !important; }
+.invite-panels .guestbook-form :is(input, textarea) { border: 2px solid var(--ink) !important; }
+.invite-panels .guestbook-form button[type="button"] { border: 2px solid var(--ink) !important; background: var(--paper) !important; }
+.invite-panels #messages .guestbook-card { position: relative; margin-left: 14px; border: 3px solid var(--ink) !important; border-radius: 1.6rem !important; background: var(--paper) !important; }
+.invite-panels .guestbook-card::before, .invite-panels .guestbook-card::after { content: ""; position: absolute; top: 1.7rem; left: -20px; width: 20px; height: 24px; background: var(--ink); clip-path: polygon(100% 0, 100% 100%, 0 8%); }
+.invite-panels .guestbook-card::after { top: calc(1.7rem + 3px); left: -11px; width: 14px; height: 15px; background: var(--paper); }
+/* Said by whoever is in the frame above it. */
+.manga-bubble { position: relative; margin: 2.4rem 0 1.4rem; padding: 1.2rem 1.4rem; border: 4px solid var(--ink); border-radius: 2.25rem; background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.55; }
+.manga-bubble::before, .manga-bubble::after { content: ""; position: absolute; right: 3.4rem; top: -34px; width: 34px; height: 31px; background: var(--ink); clip-path: polygon(0 100%, 100% 100%, 82% 0); }
+.manga-bubble::after { right: calc(3.4rem + 5px); top: -21px; width: 23px; height: 23px; background: var(--paper); }
 .manga-yes { animation: manga-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; rotate: 9deg; }
 @keyframes manga-pop { 0% { transform: scale(0.2); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
@@ -979,10 +988,28 @@ body::-webkit-scrollbar {
 .invite-pitch #gallery { padding-inline: 0.9rem !important; }
 .invite-pitch :is(#gallery, #messages, #registry, .story-img) { box-shadow: none !important; }
 .invite-pitch :is(.music-player-trigger, .music-player-btn, .music-player-lyrics-btn) { background: var(--own-card) !important; backdrop-filter: none !important; }
-.invite-pitch .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-top: 10px solid var(--own-primary) !important; border-radius: 6px 6px 20px 20px !important; }
-.sticker-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; width: 100%; max-width: 820px; }
+/* The answer is the last piece of the pitch: the chalk line, and the area at the top. */
+.invite-pitch .rsvp-card { position: relative; overflow: visible !important; border: none !important; border-radius: 14px !important; padding: 4.6rem 2rem 2.6rem !important; }
+.invite-pitch .rsvp-card::before { content: ""; position: absolute; inset: 14px; border: 4px solid #fff; pointer-events: none; }
+.invite-pitch .rsvp-card::after { content: ""; position: absolute; top: 14px; left: 50%; width: 46%; height: 34px; transform: translateX(-50%); box-sizing: border-box; border: 4px solid #fff; opacity: 0.45; pointer-events: none; }
+.invite-pitch .rsvp-decline-btn { border: 2px solid #fff !important; }
+.invite-pitch [data-testid="calendar-date"] { border: 2px solid var(--ink) !important; border-radius: 8px !important; overflow: hidden; }
+.invite-pitch .invite-hero-loc-btn { border: 2px solid var(--ink) !important; border-radius: 8px !important; background: var(--paper) !important; color: var(--ink) !important; }
+/* The mural keeps the shirts' sharp edges, and its writers are the players on the board. */
+.invite-pitch .guestbook-form, .invite-pitch .guestbook-card { border: 2px solid var(--ink) !important; border-radius: 8px !important; background: var(--paper) !important; }
+.invite-pitch .guestbook-form { padding: 1.5rem 1.25rem !important; }
+.invite-pitch .guestbook-form :is(input, textarea, button[type="button"]) { border-radius: 6px !important; }
+.invite-pitch .guestbook-avatar { background: var(--team) !important; color: var(--on-team) !important; }
+/* On a wide screen every block is as wide as the next. */
+:is(.invite-panels, .invite-pitch) #hero > div { width: 100%; max-width: 640px !important; }
+:is(.invite-panels, .invite-pitch) :is(#messages, #registry) > * { max-width: 640px !important; }
+@media (min-width: 769px) {
+  :is(.invite-panels, .invite-pitch) :is(#program, #gallery) > * { max-width: 640px !important; }
+  :is(.invite-panels, .invite-pitch) .rsvp-card { max-width: 640px !important; }
+}
+.sticker-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; width: 100%; max-width: 640px; }
 .sticker-gallery-item:only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
-@media (min-width: 769px) { .sticker-gallery { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.4rem; } }
+@media (min-width: 769px) { .sticker-gallery { gap: 1.4rem; } }
 
 /* Into the top corner: up and away, so smaller, then it drops down the net. */
 .penalty-ball { animation: penalty-shot 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both; }

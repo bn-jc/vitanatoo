@@ -25,8 +25,9 @@ export default function PitchWelcome({ inv, c, f, guest, formatDate, onSeeDetail
         <Shirt name={name} number={age} colour={shirtColour(c)} font={f.heading} style={{ width: "min(76vw, 420px)" }} />
       </div>
       <p style={{ margin: "min(4vw, 1.75rem) 0 0", fontFamily: `'${f.heading}', sans-serif`, fontSize: "clamp(2rem, 9.4vw, 3.2rem)", fontWeight: 800, lineHeight: 1, textWrap: "balance" }}>{formatDate(inv.eventDate || "")}</p>
+      {inv.location && <p style={{ margin: "-0.9rem 0 0", fontSize: "1.2rem", fontWeight: 600, lineHeight: 1.35 }}>{inv.location}</p>}
       {photo && (
-        <Sticker label={name} number={age === null ? undefined : String(age)} colour={shirtColour(c)} body={f.body} heading={f.heading} style={{ maxWidth: 400, transform: "rotate(-2deg)", marginTop: "0.6rem" }}>
+        <Sticker label={name} colour={shirtColour(c)} body={f.body} heading={f.heading} style={{ maxWidth: 400, transform: "rotate(-2deg)", marginTop: "0.6rem" }}>
           <img src={photo} alt="" style={{ display: "block", width: "100%", aspectRatio: "4 / 5", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }} />
         </Sticker>
       )}

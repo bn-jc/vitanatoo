@@ -8,7 +8,7 @@ import type { InviteFonts } from "@/lib/invitations";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { getTemplate } from "@/lib/templates";
 import PenaltyCover from "../splash/PenaltyCover";
-import { onShirt, shirtColour, shirtName } from "./football";
+import { onGrass, onShirt, shirtColour, shirtName } from "./football";
 import MatchProgramme from "./MatchProgramme";
 import PitchWelcome from "./PitchWelcome";
 
@@ -33,6 +33,14 @@ describe("the Futebol template", () => {
         expect(team).toBe(primary);
         expect(contrastRatio(onShirt(team), team)).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it("writes the answer in chalk on the grass, in both themes", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const g = onGrass(resolveInviteColors(inv, tmpl, theme));
+      for (const ink of [g.text, g.muted, g.primary]) expect(contrastRatio(ink, g.card)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(g.onPrimary!, g.primary)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

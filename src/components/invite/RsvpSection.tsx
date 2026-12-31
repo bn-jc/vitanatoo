@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
 import { Burst, INK, spotColour } from "./panels/manga";
-import { WHITE, onShirt, shirtColour } from "./pitch/football";
+import { WHITE, grass, onGrass, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -52,7 +52,7 @@ interface RsvpSectionProps {
 }
 
 export default function RsvpSection({
-  inv, guest, c, f, rsvpDone, rsvpStatus, rsvpError = null, whatsappReplyComing = false, setRsvpDone,
+  inv, guest, c: page, f, rsvpDone, rsvpStatus, rsvpError = null, whatsappReplyComing = false, setRsvpDone,
   handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton, countdownTick,
 }: RsvpSectionProps) {
   // The calendar message's {{link}}: this page, known only in the browser.
@@ -121,6 +121,8 @@ export default function RsvpSection({
   // The magazine layout's RSVP is a coupon to cut out (dashed in invite.css).
   const layout = useInviteLayout();
   const coupon = layout === "magazine";
+  // In the pitch layout the card is a piece of the pitch, chalk on grass in either theme.
+  const c = layout === "pitch" ? onGrass(page) : page;
 
   return (
     <div
@@ -129,7 +131,7 @@ export default function RsvpSection({
     >
       {inv.showCountdown && inv.eventDate && (
         <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
-          <Countdown date={inv.eventDate} colors={c} fonts={f} tick={countdownTick} />
+          <Countdown date={inv.eventDate} colors={page} fonts={f} tick={countdownTick} />
         </div>
       )}
 
@@ -140,7 +142,7 @@ export default function RsvpSection({
         id="rsvp-card"
         tabIndex={-1}
         className="rsvp-card"
-        style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden", outline: "none" }}
+        style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden", outline: "none", ...(layout === "pitch" ? grass(56) : {}) }}
       >
         <p role="status" className="sr-only">
           {rsvpDone ? (rsvpStatus === "DECLINED" ? "Resposta guardada: não vai poder ir." : "Presença confirmada.") : ""}
@@ -457,6 +459,7 @@ export default function RsvpSection({
                 ) : "Confirmar Presença"}
               </button>
               <button
+                className="rsvp-decline-btn"
                 onClick={() => handleRsvpClick("DECLINED")}
                 disabled={isLoading}
                 style={{

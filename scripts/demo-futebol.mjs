@@ -29,14 +29,16 @@ const crowd = (w, h, base) => { const d = dice(9); return `<rect width="${w}" he
 const lights = (x, y, s) => at(x, y, `<path d="M-6 0H6V600H-6Z" fill="${DEEP}"/><rect x="-90" y="-70" width="180" height="84" rx="10" fill="${DEEP}"/>${many(8, (i) => `<circle cx="${-63 + (i % 4) * 42}" cy="${-48 + (i >> 2) * 38}" r="14" fill="#FFF6D6"/>`)}<circle cy="-28" r="200" fill="#FFF6D6" opacity=".12"/>`, s);
 const net = (w, h, gap, colour = WHITE, o = 0.5) => `<g stroke="${colour}" stroke-width="4" opacity="${o}">${many(Math.ceil((w + h) / gap), (i) => `<path d="M${i * gap} 0L${i * gap - h} ${h}M${i * gap - h} 0L${i * gap} ${h}"/>`)}</g>`;
 
+const STAR = `<path d="M0-46L13-16L46-14L20 7L30 39L0 21L-30 39L-20 7L-46-14L-13-16Z" fill="${WHITE}"/>`;
+
 /** Him, from the waist up, the ball held over his shoulder. His face is around 0,0. */
 const boy = `
   <path d="M-330 640Q-350 330-190 262L-80 226H80L190 262Q350 330 330 640Z" fill="${BLUE}"/>
   <path d="M190 262Q350 330 330 640H236Q260 380 150 250Z" fill="${DEEP}"/>
-  <path d="M-330 470Q-326 408-306 366L-214 402Q-236 440-240 500ZM330 470Q326 408 306 366L214 402Q236 440 240 500Z" fill="${WHITE}"/>
+  <path d="M-330 470Q-326 408-306 366L-214 402Q-236 440-240 500Z" fill="${WHITE}"/>
   <path d="M-96 222Q0 350 96 222L70 208H-70Z" fill="${WHITE}"/>
   <path d="M-66 120V220Q0 306 66 220V120Z" fill="${SKIN}"/><path d="M-64 158Q0 226 64 158V200Q0 250-64 200Z" fill="${SHADE}"/>
-  <text x="0" y="560" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="800" font-size="210" fill="${WHITE}">8</text>
+  ${at(0, 470, STAR, 1.5)}
   <path d="M-156-24Q-196-34-190 18Q-182 60-148 50ZM156-24Q196-34 190 18Q182 60 148 50Z" fill="${SKIN}"/><path d="M-176-4Q-162 6-164 30M176-4Q162 6 164 30" fill="none" stroke="${SHADE}" stroke-width="7" stroke-linecap="round"/>
   <path d="M-158-60Q-164 70-108 132Q-54 178 0 178Q54 178 108 132Q164 70 158-60Q150-190 0-190Q-150-190-158-60Z" fill="${SKIN}"/>
   <path d="M-164-34Q-186-236 0-240Q186-236 164-34Q148-52 146-96Q92-128 0-128Q-92-128-146-96Q-148-52-164-34Z" fill="${HAIR}"/>
@@ -46,7 +48,9 @@ const boy = `
   <ellipse cx="-104" cy="44" rx="27" ry="16" fill="#B4553C" opacity=".45"/><ellipse cx="104" cy="44" rx="27" ry="16" fill="#B4553C" opacity=".45"/>
   <path d="M-15 32Q0 46 15 32" fill="none" stroke="${SHADE}" stroke-width="9" stroke-linecap="round"/>
   <path d="M-72 68Q0 92 72 68Q62 140 0 142Q-62 140-72 68Z" fill="#4A1712"/><path d="M-60 74Q0 92 60 74Q58 92 50 98Q0 108-50 98Q-58 92-60 74Z" fill="${WHITE}"/><path d="M-32 130Q0 106 32 130Q16 142 0 142Q-16 142-32 130Z" fill="#D8604E"/>`;
-const holding = `${at(292, 70, ball(), 1.18, 18)}<path d="M330 640Q440 470 412 210Q404 150 366 160Q336 172 346 236Q352 350 262 420Z" fill="${SKIN}"/><path d="M262 420L330 640Q386 552 404 440L336 346Q312 386 262 420Z" fill="${BLUE}"/><path d="M336 346L404 440L412 396L342 316Z" fill="${WHITE}"/>${many(4, (i) => `<rect x="${318 + i * 27}" y="${148 - (i % 3) * 8}" width="24" height="66" rx="12" fill="${SKIN}" stroke="${SHADE}" stroke-width="4" transform="rotate(${-14 + i * 6} ${330 + i * 27} 180)"/>`)}`;
+const holding = `<path d="M284 398L400 470L366 226" fill="none" stroke="${SKIN}" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M176 268Q262 286 372 402L300 492Q250 452 196 440Z" fill="${BLUE}"/><path d="M372 402L300 492L276 471L347 379Z" fill="${WHITE}"/>
+  ${at(330, 74, ball(), 1.18, 18)}${many(4, (i) => `<rect x="${318 + i * 27}" y="${150 - (i % 3) * 8}" width="25" height="74" rx="12" fill="${SKIN}" stroke="${SHADE}" stroke-width="4" transform="rotate(${-14 + i * 6} ${330 + i * 27} 185)"/>`)}`;
 
 const boot = `<path d="M-170-150L-60-160Q-30-60 60-20Q190 20 200 90V120H-190Q-210-20-170-150Z" fill="${GOLD}"/><path d="M-190 120H200V96Q60 110-196 60Z" fill="${INK}"/><path d="M-170-150L-60-160L-50-128L-178-116Z" fill="${WHITE}"/>
   <path d="M-30-88L-66-60M0-54L-36-22M36-28L4 8" stroke="${WHITE}" stroke-width="13" stroke-linecap="round"/>${at(-104, 2, `<path d="M0-46L13-16L46-14L20 7L30 39L0 21L-30 39L-20 7L-46-14L-13-16Z" fill="${WHITE}"/>`)}${[-160, -90, 60, 130].map((x) => `<rect x="${x}" y="118" width="32" height="34" rx="6" fill="${INK}"/>`).join("")}`;

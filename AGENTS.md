@@ -1037,7 +1037,8 @@ invitation, no signup funnel, no payments, no admin surface.
    `src/components/invite/panels/`; cover `slash`, a volume the tap cuts in two;
    gallery `panels`): ink frames cut at a slant, speed lines, one spot colour
    (`accent`, the yellow, kept whatever main colour is chosen), nothing rounded
-   but the speech bubble. Its fonts are Dela Gothic One (bundled for the card
+   but the speech bubbles (the hosts' words, and each mural message). It opens on a
+   close-up of the cover photo, never the cover again. Its fonts are Dela Gothic One (bundled for the card
    images too) and M PLUS 1. Never a series' characters or logos, nor Japanese
    lettering as decoration; say "mangá" (a "manga" is a mango or a sleeve). Its
    demo's drawings are `scripts/demo-otaku.mjs`.
@@ -1047,7 +1048,8 @@ invitation, no signup funnel, no payments, no admin surface.
    on the centre circle, the programme on the tactics board. The main colour is the
    team's: `resolveInviteColors()` keeps it as picked in `team` (only a template
    with `colors.team` gets it) for filled areas, with lettering from `onShirt()`,
-   while `primary` is still corrected for text. Never a club's name, crest or
+   while `primary` is still corrected for text. The answer's card is grass too, in
+   chalk white (`onGrass()`). Never a club's name, crest or
    player. Its demo's drawings are `scripts/demo-futebol.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the

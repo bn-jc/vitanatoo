@@ -1111,15 +1111,15 @@ export const TEMPLATES: Template[] = [
       accent: '#0A7A3F'
     },
     darkColors: {
-      primary: '#9DB2FF',
+      primary: '#FFFFFF', // Chalk
       secondary: '#7FD6A3',
       bg: '#08110C', // Night Match
       card: '#122019',
       text: '#F5F8F6',
       muted: '#AFBDB5',
       accent: '#0A7A3F',
-      onPrimary: '#0B1233',
-      onFill: '#0B1233',
+      onPrimary: '#14161F',
+      onFill: '#14161F',
       splash: '#08110C'
     },
     fonts: {

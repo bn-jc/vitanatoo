@@ -45,6 +45,10 @@ describe("the Otaku template", () => {
     const props = { inv: { ...inv, splashImage: "", honoreeAge: null }, c, f, formatDate };
     render(<PanelsWelcome {...(props as unknown as ComponentProps<typeof PanelsWelcome>)} />);
     expect(screen.getByText("É festa!")).toBeInTheDocument();
+    // The calendar right below already says the date.
+    expect(screen.queryByText("Setembro")).not.toBeInTheDocument();
+    cleanup();
+    render(<PanelsWelcome {...({ ...props, inv: { ...props.inv, dateStyle: "text" } } as unknown as ComponentProps<typeof PanelsWelcome>)} />);
     expect(screen.getByText("Setembro")).toBeInTheDocument();
   });
 

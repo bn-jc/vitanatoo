@@ -55,6 +55,11 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
   );
 }
 
+/** What the hosts say: the guest's own message, the invitation's, or the usual words. */
+export function heroMessage(inv: Invitation, guest: Guest | null | undefined, c: InviteColors) {
+  return renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+}
+
 interface InviteHeroProps {
   inv: Invitation;
   tmpl: Template;
@@ -124,8 +129,8 @@ export default function InviteHero({
   const birthday = isBirthday(inv);
   const layout = useInviteLayout();
   const magazine = layout === "magazine";
-  // In the panels layout it's said in a speech bubble, which needs no quote marks.
-  const bubble = layout === "panels";
+  // In the panels layout the person says it themselves, on the opening page (PanelsWelcome).
+  const saidAlready = layout === "panels";
   // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
@@ -204,7 +209,7 @@ export default function InviteHero({
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
     ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
-  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+  const message = heroMessage(inv, guest, c);
   const hosts = birthday ? inv.hostsLine?.trim() : "";
 
   if (magazine) {
@@ -270,11 +275,11 @@ export default function InviteHero({
             </a>
           )}
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
-          <p className={bubble ? "manga-bubble" : undefined} style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
-            {!bubble && <>&ldquo;</>}
-            {message}
-            {!bubble && <>&rdquo;</>}
-          </p>
+          {!saidAlready && (
+            <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
+              &ldquo;{message}&rdquo;
+            </p>
+          )}
           {hosts && (
             <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>
               {/* Written on several lines, the names start on their own, under "Com carinho,". */}

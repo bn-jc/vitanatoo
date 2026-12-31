@@ -18,6 +18,9 @@ export const shirtColour = (c: InviteColors) => c.team || c.primary;
 /** What reads on it: white, or ink on a yellow or white shirt. */
 export const onShirt = (colour: string) => (contrastRatio(WHITE, colour) >= 4.5 ? WHITE : INK);
 
+/** The invitation's colours for something written on the grass: chalk white, the same in both themes. */
+export const onGrass = (c: InviteColors): InviteColors => ({ ...c, bg: GRASS, card: GRASS, primary: WHITE, secondary: WHITE, text: WHITE, muted: "#E6F2EA", onPrimary: INK, onFill: INK });
+
 /** The name as shirts carry it: one word, or the first of a double name, when all of it would be too small to read. */
 export function shirtName(name: string): string {
   if (name.length <= 13) return name;
