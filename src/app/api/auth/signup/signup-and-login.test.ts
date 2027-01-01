@@ -69,7 +69,8 @@ describe("sign-up", () => {
     prismaMock.user.findMany.mockResolvedValue([{ handle: "luisa-chambule" }] as never);
     const body = await (await post(signupCheck, { name: "Luísa Chambule", handle: "luisa" })).json();
     expect(body.handle).toMatch(/em uso/);
-    expect(body.suggestions).toEqual(["luisa-chambule-2027", "luisa-2027", "luisa-chambule-convites"]);
+    const nextYear = new Date().getFullYear() + 1;
+    expect(body.suggestions).toEqual([`luisa-chambule-${nextYear}`, `luisa-${nextYear}`, "luisa-chambule-convites"]);
   });
 });
 
