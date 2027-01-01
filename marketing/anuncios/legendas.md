@@ -169,7 +169,7 @@ A festa foi às 15h. São 18h40. «Era hoje?!» «Ainda há bolo?» Não. 😭
 
 Para a próxima, todos se lembram. 🎈
 
-# Histórias (37 e 39 segundos)
+# Histórias (22 a 39 segundos)
 
 Personagens inventadas e desenhadas por nós: não as apresentar como clientes reais.
 
@@ -180,9 +180,51 @@ A Kiara vai fazer 6 anos e só quer saber uma coisa: «O Yuran vem?» 🎂
 
 Uma festa com quem mais importa. 🎈
 
-## A cadeira da avó (casamento)
+## A cadeira da avó (casamento), não publicar
 Vídeo: `reel-historia-avo.mp4`
 
 A Lara ligou três vezes. A avó Celeste não atendeu. Depois, chegou um convite com o nome dela. 💌
 
 Um lugar para cada pessoa. ❤️
+
+## O convite da avó (casamento), não publicar
+Vídeo: `reel-convite-da-avo.mp4`
+
+## A noite antes (casamento)
+Vídeo: `reel-noite-antes.mp4`
+
+23 horas. Amanhã é o casamento. Noutras casas, ainda se fazem chamadas: «Afinal, vens?» 🌙
+
+Nesta, a luz já se apagou. Durmam descansados. ❤️
+
+## Mudou a hora (casamento)
+Vídeo: `reel-mudou-a-hora-calmo.mp4`
+
+Os convites já estavam impressos. E a hora mudou. 🕒
+
+Acontece: a igreja, a conservatória, o salão…
+
+Num convite digital, mudam a hora uma vez. O link é o mesmo, e quem o abrir já vê a hora certa. ❤️
+
+(E avisem os convidados que já o tinham visto. 😉)
+
+Criem o vosso convite grátis em vitana.rsvp
+
+Já vos aconteceu mudar alguma coisa depois de imprimir? 👇
+
+#Casamento #Noivas #ConviteDigital #ConviteDeCasamento #Maputo #Moçambique
+
+## E o 7? (Ano Novo)
+Vídeo: `reel-feliz-2027-mocambique-20s.mp4`; para o estado do WhatsApp, `reel-feliz-2027-mini.mp4`
+
+«Estou a vir!» 🚐😂
+
+(Ainda estava no banho.)
+
+Todos temos um 7 na família. Identifique o seu aqui. 👇
+
+Feliz 2027, Moçambique! 🇲🇿 Do Rovuma ao Maputo, que este ano ninguém falte à sua festa. 🎉
+
+vitana.rsvp
+
+#Feliz2027 #Moçambique #AnoNovo #Moz #Chapa
