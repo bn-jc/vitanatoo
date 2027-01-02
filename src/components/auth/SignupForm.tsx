@@ -5,10 +5,6 @@ import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
 import type { SignupField } from "@/lib/signup";
-import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl } from "@/lib/instance-mode";
-import SalesContactLink from "@/components/marketing/SalesContactLink";
-import { maybeForeignPhone } from "@/lib/signup-problems";
 import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import AuthAlert from "./AuthAlert";
 import AuthHelp from "./AuthHelp";
@@ -16,6 +12,7 @@ import AuthHeading from "./AuthHeading";
 import AuthSubmitButton from "./AuthSubmitButton";
 import OtpInput from "./OtpInput";
 import PhoneField from "./PhoneField";
+import PhoneProblem, { PHONE_PROBLEM_ID } from "./PhoneProblem";
 import ResendButton from "./ResendButton";
 
 const problemStyle = { color: "hsl(var(--error))", fontSize: "0.875rem", marginTop: "0.35rem", fontWeight: 500 } as const;
@@ -27,7 +24,6 @@ const FIELD_IDS: Record<SignupField, string> = { name: "signup-name", phone: "au
 export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false, kept }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean; /** The invitation they made first, which the account will keep. */ kept?: ReactNode }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
-  const abroadHref = buildSalesContactUrl(useInstance().sales, "Olá! Quero criar conta no Vitana.rsvp, mas o meu número não é de Moçambique.");
   // The link name fills itself in from their name: it's only a field once they
   // want another, or this one can't be used.
   const [changingHandle, setChangingHandle] = useState(false);
@@ -85,13 +81,11 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         </div>
 
         <div>
-          <PhoneField value={details.phone} onChange={(v) => s.set("phone", v)} problemId={problems.phone ? "auth-phone-problem" : undefined} />
+          <PhoneField value={details.phone} onChange={(v) => s.set("phone", v)} problemId={problems.phone ? PHONE_PROBLEM_ID : undefined} />
           {problems.phone && (
-            <div id="auth-phone-problem" style={problemStyle}>
-              {problems.phone}{" "}
+            <PhoneProblem problem={problems.phone} phone={details.phone} placement="signup">
               {/já tem conta/.test(problems.phone) && <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
-              {abroadHref && maybeForeignPhone(details.phone) && <>O seu é de outro país? <SalesContactLink href={abroadHref} placement="signup" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Fale connosco</SalesContactLink></>}
-            </div>
+            </PhoneProblem>
           )}
           {!problems.phone && <div style={hintStyle}>O código chega ao WhatsApp deste número.</div>}
         </div>

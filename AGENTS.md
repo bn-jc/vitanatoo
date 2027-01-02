@@ -243,7 +243,9 @@ invitation, no signup funnel, no payments, no admin surface.
      what's missing and goes there; the link name fills itself in and is only a line with
      "Mudar", numbered when the name's usual ones are taken (`freeHandleSuggestions()`), so
      nobody is ever asked to invent one. A refused number says what's wrong with it (`phoneProblemText()`),
-     and the code's sixth digit goes ahead by itself, there and on `/login`. Before the first guest, Convidados and Mensagens show only the button to add
+     and the code's sixth digit goes ahead by itself, there and on `/login`, which also keeps the code step
+     across a reload (`src/lib/login-draft.ts`), offers "Criar conta" there (it never says a number has no account) and sends
+     whoever is already logged in straight on. Before the first guest, Convidados and Mensagens show only the button to add
      one (and the Excel menu), and Mensagens never shows two notices at once.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›
