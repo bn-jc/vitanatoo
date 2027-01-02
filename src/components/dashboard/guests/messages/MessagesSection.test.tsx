@@ -245,6 +245,25 @@ describe("<MessagesSection />", () => {
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
   });
 
+  it("refreshes the guest list after a cancelled bulk send, for the guests already messaged", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })], refreshData });
+    let finishFirst: (ok: boolean) => void = () => {};
+    logSentMessageMock.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }));
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
+    await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
+    await user.click(await screen.findByText("Cancelar"));
+    expect(refreshData).not.toHaveBeenCalled();
+    await act(async () => finishFirst(true));
+
+    expect(await screen.findByText("Envio cancelado")).toBeInTheDocument();
+    expect(logSentMessageMock).toHaveBeenCalledTimes(1);
+    expect(refreshData).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves guests the automatic reminder just reached out of a bulk send", async () => {
     const remindedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const nudged: Partial<Guest> = { status: "PENDING", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: remindedAt };

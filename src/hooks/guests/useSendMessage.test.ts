@@ -126,7 +126,7 @@ describe("useBulkWhatsAppSend", () => {
     // Guest "3" was seeded as "queued" up front but never actually dispatched.
     expect(result.current.statuses["3"]).toBe("queued");
     expect(logSentMessageMock).toHaveBeenCalledTimes(2);
-    expect(result.current.running).toBe(false);
+    expect(result.current).toMatchObject({ running: false, done: false, cancelled: true, finished: true });
   });
 
   it("reset clears statuses", async () => {

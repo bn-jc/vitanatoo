@@ -20,6 +20,7 @@ describe("<BulkSendProgressModal />", () => {
         statuses={{ "1": "sent", "2": "sending" }}
         running
         done={false}
+        cancelled={false}
         sentCount={1}
         failedCount={0}
         onCancel={onCancel}
@@ -38,6 +39,7 @@ describe("<BulkSendProgressModal />", () => {
         statuses={{ "1": "sent", "2": "failed" }}
         running={false}
         done
+        cancelled={false}
         sentCount={1}
         failedCount={1}
         onCancel={vi.fn()}
@@ -58,6 +60,7 @@ describe("<BulkSendProgressModal />", () => {
         statuses={{ "1": "sent", "2": "failed" }}
         running={false}
         done
+        cancelled={false}
         sentCount={1}
         failedCount={1}
         onCancel={vi.fn()}
@@ -79,6 +82,7 @@ describe("<BulkSendProgressModal /> while sending", () => {
         statuses={{ "1": "sent", "2": "sending" }}
         running
         done={false}
+        cancelled={false}
         sentCount={1}
         failedCount={0}
         onCancel={vi.fn()}
@@ -88,5 +92,23 @@ describe("<BulkSendProgressModal /> while sending", () => {
     );
     expect(screen.getByText(/Mantenha esta página aberta/)).toBeTruthy();
     expect(screen.queryByText(/pausas/)).toBeNull();
+  });
+});
+
+describe("<BulkSendProgressModal /> when cancelled", () => {
+  const guests = [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" }), makeGuest({ id: "3", name: "Carla" })];
+  const props = { guests, done: false, cancelled: true, sentCount: 1, failedCount: 0, onCancel: vi.fn(), onClose: vi.fn(), onRetryFailed: vi.fn() };
+
+  it("says it is cancelling while the message in flight finishes", () => {
+    render(<BulkSendProgressModal {...props} running statuses={{ "1": "sent", "2": "sending", "3": "queued" }} />);
+    expect(screen.getByText("A cancelar...")).toBeInTheDocument();
+    expect(screen.getByText("Cancelar")).toBeDisabled();
+  });
+
+  it("then says it was cancelled and how many guests were not messaged", () => {
+    render(<BulkSendProgressModal {...props} running={false} sentCount={2} statuses={{ "1": "sent", "2": "sent", "3": "queued" }} />);
+    expect(screen.getByText("Envio cancelado")).toBeInTheDocument();
+    expect(screen.getByText(/1 por enviar/)).toBeInTheDocument();
+    expect(screen.getByText("Fechar")).toBeInTheDocument();
   });
 });
