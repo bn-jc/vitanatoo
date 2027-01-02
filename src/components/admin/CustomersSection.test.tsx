@@ -282,7 +282,7 @@ describe("CustomersSection", () => {
       fireEvent.click(row(/Mover convite/));
       fireEvent.click(row(/^Mover$/));
       const message = await screen.findByText(/"Anos da Ayla" está agora nesta conta/);
-      expect(document.activeElement).toBe(message);
+      await waitFor(() => expect(document.activeElement).toBe(message));
       expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true");
       fireEvent.click(row(/^Plano Grátis 41/));
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Rui Matsinhe/ })).toBeNull());

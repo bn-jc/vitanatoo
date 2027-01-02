@@ -9,7 +9,7 @@ import { DEFAULT_STORY } from "@/lib/default-words";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { peopleComing } from "@/lib/guests/attending";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
-import { birthdayRsvpDeadline, invitationType, invitesThemselves, isBirthday, ofHonoree, type InvitationType } from "@/lib/invitation-types";
+import { birthdayRsvpDeadline, invitationType, invitesThemselves, isBirthday, isChildAge, ofHonoree, type InvitationType } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
 import { hasPaidTools, isFreeEvent } from "@/lib/plans";
@@ -82,7 +82,7 @@ function hasOwnStory(inv: Invitation): boolean {
 /** Every idea for this invitation, in the order the full list shows them. */
 export function invitationIdeas(inv: Invitation, guests: Guest[], mode: InstanceMode, now: Date = new Date()): Idea[] {
   const birthday = isBirthday(inv);
-  const child = birthday && !!inv.honoreeAge && inv.honoreeAge < 13;
+  const child = birthday && isChildAge(inv.honoreeAge);
   const noSending = isFreeEvent(mode, inv);
   const noTools = !hasPaidTools(mode, inv);
   const section = (id: string) => `/dashboard/${inv.id}/settings/sections#${id}`;

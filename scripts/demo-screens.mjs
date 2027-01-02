@@ -22,7 +22,7 @@ const SCREENS = {
   "demo-princesa": ["top", ["#gallery", 0]],
   "demo-princesa-de-deus": ["top", ["#program", 0]],
   "demo-noite-de-festa": ["top", ["#hero", 0]],
-  "demo-livro-de-historias": ["cover", ["#program", 0]],
+  "demo-livro-de-historias": ["cover", ["#gallery", 0]],
   "demo-vitana-aniversarios": ["cover", ["#program", 0]],
   "demo-otaku": ["cover", ["#program", 0]],
   "demo-safari": ["cover", ["#program", 0]],

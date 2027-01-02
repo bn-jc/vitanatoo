@@ -375,8 +375,8 @@ invitation, no signup funnel, no payments, no admin surface.
      what the invitation can't do without (names and date; a birthday also
      ela/ele and an optional age), `LookStep` shows three templates that suit it
      (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
-     already chosen (a birthday under 13 gets the playful ones, led by
-     `livro-de-historias`), with the rest behind "Ver todos". The chosen one is
+     already chosen (a birthday under 13 gets `boneca` or
+     `safari`, from 13 or with no age `disco-de-ouro`), with the rest behind "Ver todos". The chosen one is
      the real invitation with their names, in an iframe of `/onboarding/preview`,
      which reads the unsaved invitation from the tab's storage
      (`src/lib/new-invitation.ts`), never from the address. Don't add
@@ -719,7 +719,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
+     bride/groom names empty, starts on `boneca` (her) or `safari` (him) for a child, without the note about children (`isChildAge()`), or `disco-de-ouro`
      from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks

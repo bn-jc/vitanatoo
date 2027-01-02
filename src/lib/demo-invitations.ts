@@ -299,9 +299,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       showGallery: true,
       galleryImages: [
-        { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
-        { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },
-        { url: `${DEMO_ART}/bolo.jpg`, caption: 'E chegou a festa' },
+        { url: `${DEMO_ART}/livro/denzel.jpg`, caption: 'O herói da história' },
+        { url: `${DEMO_ART}/livro/contos.jpg`, caption: 'O coelho e o cágado, outra vez' },
+        { url: `${DEMO_ART}/livro/bolo.jpg`, caption: 'E chegou a festa' },
       ],
     },
   ),
