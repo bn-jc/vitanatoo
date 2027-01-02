@@ -77,6 +77,15 @@ describe("before having an account (/criar-convite)", () => {
     back.mockRestore();
   });
 
+  it("says on the first step that it's free and the account comes last, but not to who has one", () => {
+    at("/criar-convite");
+    const { unmount } = render(<InvitationWizard visitor />);
+    expect(screen.getByText("Grátis até 100 pessoas. A conta só no fim.")).toBeInTheDocument();
+    unmount();
+    render(<InvitationWizard />);
+    expect(screen.queryByText(/A conta só no fim/)).not.toBeInTheDocument();
+  });
+
   it("another template asked for since wins, with the names kept", async () => {
     keepReady(READY);
     at("/criar-convite?template=album");
@@ -84,8 +93,8 @@ describe("before having an account (/criar-convite)", () => {
     render(<InvitationWizard visitor />);
     await waitFor(() => expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia"));
     await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
-    expect(screen.getAllByRole("radio")[0]).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Mpingo Real" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Álbum" })).toBeChecked();
+    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
   });
 
   it("opens the invitation whole, and closes it", async () => {

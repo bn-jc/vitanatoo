@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { ConfirmChange } from "@/components/ui/ConfirmModal";
+import type { PlanOffer } from "@/lib/plan-offer";
 import { formatMeticais, type PlanInfo } from "@/lib/plans";
 
-/** A plan as /admin lists it: how many invitations, and accounts of their own, have it too. */
-export type AdminPlan = PlanInfo & { customers: number; invitations: number };
+/** A plan as /admin lists it: how many invitations, and accounts of their own, have it too, and its price in the offer running now. */
+export type AdminPlan = PlanInfo & { customers: number; invitations: number; offerPrice?: number | null };
 
 /** The fields /admin's plan form edits, as typed (numbers as text, features one per line). */
 export interface PlanDraft {
@@ -92,6 +93,7 @@ async function call(url: string, method: string, body?: unknown): Promise<{ ok: 
 /** /admin's price plans: the list, and creating, changing, reordering and deleting them. */
 export function useAdminPlans() {
   const [plans, setPlans] = useState<AdminPlan[] | null>(null);
+  const [offer, setOffer] = useState<PlanOffer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -100,7 +102,7 @@ export function useAdminPlans() {
     let current = true;
     call("/api/admin/plans", "GET").then(({ ok, data }) => {
       if (!current) return;
-      if (ok) { setPlans(data.plans as AdminPlan[]); setError(null); }
+      if (ok) { setPlans(data.plans as AdminPlan[]); setOffer((data.offer as PlanOffer | undefined) ?? null); setError(null); }
       else setError((data.error as string) ?? "Erro ao carregar os planos.");
     });
     return () => { current = false; };
@@ -131,7 +133,16 @@ export function useAdminPlans() {
     return results.some((r) => r && !r.ok) ? "Erro ao mudar a ordem dos planos." : null;
   };
 
-  return { plans, error, reload, save, remove, reorder };
+  /** Sets the offer on the prices, or ends it with null; returns the error to show, or null. */
+  const saveOffer = async (next: PlanOffer | null): Promise<string | null> => {
+    const { ok, data } = await call("/api/admin/plan-offer", next ? "PUT" : "DELETE", next ?? undefined);
+    if (!ok) return (data.error as string) ?? "Erro ao guardar a oferta.";
+    setOffer(next);
+    reload();
+    return null;
+  };
+
+  return { plans, offer, error, reload, save, remove, reorder, saveOffer };
 }
 
 /** Takes away an account's own plan; returns the error to show, or null. */

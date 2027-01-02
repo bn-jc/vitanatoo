@@ -89,7 +89,7 @@ invitation, no signup funnel, no payments, no admin surface.
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
      features section (`FeatureJourney.tsx`) follows the guest (where the page has
-     prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures and leave out two of the "E ainda" items, which the FAQ says): four rows
+     prices, what the free plan lacks is tagged "Plano pago"; phones show only the dashboard's picture and leave out two of the "E ainda" items, which the FAQ says): four rows
      (open the invitation, answer, see their table and the gift list, then
      the couple's dashboard), each drawn as a small static copy of the real
      screen (`aria-hidden`, `demo-marfim`'s picture, programme and account,
@@ -241,7 +241,11 @@ invitation, no signup funnel, no payments, no admin surface.
      keeps those another of their invitations shows (a copy shares them).
      On the sign-up form "Receber código" is never greyed out: tapped too early it says
      what's missing and goes there; the link name fills itself in and is only a line with
-     "Mudar". Before the first guest, Convidados and Mensagens show only the button to add
+     "Mudar", numbered when the name's usual ones are taken (`freeHandleSuggestions()`), so
+     nobody is ever asked to invent one. A refused number says what's wrong with it (`phoneProblemText()`),
+     and the code's sixth digit goes ahead by itself, there and on `/login`, which also keeps the code step
+     across a reload (`src/lib/login-draft.ts`), offers "Criar conta" there (it never says a number has no account) and sends
+     whoever is already logged in straight on. Before the first guest, Convidados and Mensagens show only the button to add
      one (and the Excel menu), and Mensagens never shows two notices at once.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›
@@ -279,13 +283,19 @@ invitation, no signup funnel, no payments, no admin surface.
      page lists the public plans (`PricingSection`, read by `src/app/page.tsx`
      through a dynamic import of `src/lib/public-plans.ts`, only on
      `platform`: `marketing` has no database). A boot step
-     (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
+     (`migration.plans`) gives customers who already
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
      `EVENT_PLANS`, and `migration.publicEventPlans` shows those on the landing page
-     in place of the older ones. The free plan's card there is in `PricingSection`, not a
+     in place of the older ones; `migration.launchPrices` (`src/lib/price-list.ts`) set the
+     launch prices there and removed the older ones nobody has. The free plan's card there is in `PricingSection`, not a
      `Plan` row, and what more people or another day cost is worked out by
      `planExtras()`; the copy about plans shows only with plans (`priced`).
+     An offer (`src/lib/plan-offer.ts`, one at a time, set in `/admin/planos`, kept in `PlatformConfig`) lowers
+     chosen prices between two days by itself: `getPublicPlans()` answers today's price, with what it
+     normally is in `offer`, so never write an offer into `Plan.price`, and say the last day wherever its price shows.
+     Under the cards, so "Preços" opens on a price, `PROMISES` says what every plan gives (no cut of the gifts, free past the
+     party, a link per guest, an optional gift list): keep each true on the free plan too, and never name a competitor.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name; the wizard names it too, if it's one we sell.
@@ -369,8 +379,8 @@ invitation, no signup funnel, no payments, no admin surface.
      what the invitation can't do without (names and date; a birthday also
      ela/ele and an optional age), `LookStep` shows three templates that suit it
      (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
-     already chosen (a birthday under 13 gets the playful ones, led by
-     `livro-de-historias`), with the rest behind "Ver todos". The chosen one is
+     already chosen (a birthday under 13 gets `boneca` or
+     `safari`, from 13 or with no age `disco-de-ouro`), with the rest behind "Ver todos". The chosen one is
      the real invitation with their names, in an iframe of `/onboarding/preview`,
      which reads the unsaved invitation from the tab's storage
      (`src/lib/new-invitation.ts`), never from the address. Don't add
@@ -402,7 +412,7 @@ invitation, no signup funnel, no payments, no admin surface.
      takes the cover photo or turns the balloons on itself, as their card does (`EssentialsCard`, right after
      the next step, above `PlanNotice`; `useCoverPhoto()`, whose failure stays on the page, `PhotoFailed`); a section that's
      off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
-     messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
+     messages guests); the "Publicar" question shows the hours and place to check (`scheduleCheck()`: the hours start as our guess) and names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a
@@ -526,6 +536,14 @@ invitation, no signup funnel, no payments, no admin surface.
      `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
      guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`
      so neither path thanks anyone twice.
+   - Nothing goes to guests while an invitation is a draft, since their links
+     don't open: the notify route refuses a WhatsApp (409) and the automatic
+     messages look only at published invitations. Every bulk send from
+     Mensagens confirms first and gets its guests from `planBulkSend()`
+     (`src/lib/guests/messageTemplates.ts`), which leaves out, and says so,
+     those without a phone, who declined, already thanked, or still
+     unanswered but messaged in the last `RSVP_REMINDER_RECENT_CONTACT_DAYS`
+     days. "Reenviar convite" and a single send stay the owner's call.
    - A guest can have a second number (`Guest.secondPhone`, "Adicionar outro
      número" in the guest drawer, "Telefone 2" as the last column of the guest
      Excel file), e.g. a wife's and a husband's on one invitation. Every
@@ -713,7 +731,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
+     bride/groom names empty, starts on `boneca` (her) or `safari` (him) for a child, without the note about children (`isChildAge()`), or `disco-de-ouro`
      from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks

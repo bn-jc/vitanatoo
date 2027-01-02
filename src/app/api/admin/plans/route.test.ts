@@ -6,7 +6,7 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 import { GET, POST } from "./route";
 import { PUT, DELETE } from "./[id]/route";
 import { DELETE as REMOVE_ACCOUNT_PLAN } from "../customers/[id]/plan/route";
-import { DEFAULT_PLANS } from "@/lib/plans";
+import { SAMPLE_PLANS } from "@/test/samplePlans";
 
 const req = (method: string, body?: unknown, secret: string | null = "s3cret") =>
   new Request("http://localhost/api/admin/plans", {
@@ -15,7 +15,7 @@ const req = (method: string, body?: unknown, secret: string | null = "s3cret") =
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const stored = { id: "p1", ...DEFAULT_PLANS.find((p) => p.name === "Casamento Essencial")!, createdAt: new Date(), updatedAt: new Date() };
+const stored = { id: "p1", ...SAMPLE_PLANS.find((p) => p.name === "Casamento Essencial")!, createdAt: new Date(), updatedAt: new Date() };
 
 beforeEach(() => {
   resetPrismaMock();

@@ -27,6 +27,25 @@ export function phoneProblemReason(phone: string): SignupProblemReason | null {
   return "unknown_prefix";
 }
 
+/** What to tell them about a number that can't have an account: what's wrong with this one, and what a right one looks like. */
+export function phoneProblemText(phone: string): string {
+  const reason = phoneProblemReason(phone);
+  if (reason === "missing") return "Escreva o seu número de telemóvel.";
+  if (reason === "other_country") return "Por agora, a conta precisa de um número moçambicano.";
+  const digits = phone.replace(/\D/g, "").replace(/^(00)?258/, "");
+  // Before counting digits: a landline is short too, and one more wouldn't make it right.
+  if (digits.length >= 2 && !/^8[2-7]/.test(digits)) return "Os telemóveis moçambicanos começam por 82, 83, 84, 85, 86 ou 87.";
+  const off = digits.length - 9;
+  if (off < 0) return `${off === -1 ? "Falta 1 dígito" : `Faltam ${-off} dígitos`}. São 9, como em 84 123 4567.`;
+  return `${off === 1 ? "Tem 1 dígito a mais" : `Tem ${off} dígitos a mais`}. São 9, como em 84 123 4567.`;
+}
+
+/** Whether theirs may be a number from another country, which only we can help with. */
+export function maybeForeignPhone(phone: string): boolean {
+  const reason = phoneProblemReason(phone);
+  return reason === "other_country" || (!!reason && reason !== "missing" && !/^(00)?(258)?8?$|^(00)?(258)?8[2-7]/.test(phone.replace(/\D/g, "")));
+}
+
 /** The reason for each field the form or the server refused. */
 export function signupProblemReasons(details: Record<SignupField, string>, problems: SignupProblems): [SignupField, SignupProblemReason][] {
   return (Object.keys(problems) as SignupField[]).filter((f) => problems[f]).map((field) => {

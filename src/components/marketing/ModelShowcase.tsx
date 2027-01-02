@@ -7,10 +7,10 @@ import { demoScreens } from "@/components/templates/DemoScreens";
 
 /** The models shown, two weddings, a child's birthday and an adult's, as unlike each other as they come, and which of the
  * demo's two screens (public/demo-art/ecras) says most about it. Marfim is
- * left out: the hero and the features are already drawn in it. */
+ * left out: the hero and the features are already drawn in it; Mpingo Real has the couple's own words just below. */
 export const SHOWCASE = [
   { slug: "demo-revista", screen: 0 },
-  { slug: "demo-mpingo", screen: 1 },
+  { slug: "demo-nossa-capulana", screen: 0 },
   { slug: "demo-princesa", screen: 0 },
   { slug: "demo-noite-de-festa", screen: 0 },
 ];

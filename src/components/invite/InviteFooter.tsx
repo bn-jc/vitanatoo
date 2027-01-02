@@ -74,13 +74,20 @@ export default function InviteFooter({ colors: c, source, plain = false, trackin
           {credit}
         </a>}
         {!plain && <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{
+          // A real button, readable and easy to tap, but only outlined: it comes last and never outshines the answer.
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: 48,
+          margin: "0.5rem 0",
           color: c.primary,
-          fontSize: "0.65rem",
+          fontSize: "1rem",
           fontWeight: 700,
-          letterSpacing: "0.06em",
-          padding: "0.45rem 1rem",
+          letterSpacing: "normal",
+          textTransform: "none",
+          padding: "0.6rem 1.6rem",
           borderRadius: "999px",
-          border: `1px solid ${c.primary}40`,
+          border: `1.5px solid ${c.primary}`,
           textDecoration: "none"
         }}>
           Quero um convite assim →

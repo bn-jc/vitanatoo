@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH } from "@/lib/invitation-types";
 import { parsedAge, type InvitationDetails } from "@/lib/new-invitation";
 import { isPastDay } from "@/lib/rsvp-deadline";
+import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import { validateName } from "@/lib/validation";
 import ChoicePair from "./ChoicePair";
 
@@ -29,10 +30,12 @@ export function detailProblems(d: InvitationDetails): [Field, string][] {
 }
 
 /** Step 1: what's celebrated, whose it is and when. Everything else has a good default or waits for Settings. */
-export default function DetailsStep({ details: d, returned, onChange, onNext }: {
+export default function DetailsStep({ details: d, returned, visitor = false, onChange, onNext }: {
   details: InvitationDetails;
   /** Back from step 2: a screen reader hears where it is again. */
   returned: boolean;
+  /** Before having an account (/criar-convite): what the ad said, that it costs nothing and the account comes last. */
+  visitor?: boolean;
   onChange: (change: Partial<InvitationDetails>) => void;
   onNext: () => void;
 }) {
@@ -96,6 +99,7 @@ export default function DetailsStep({ details: d, returned, onChange, onNext }: 
       )}
 
       <div className="onb-actions">
+        {visitor && <p className="onb-last" style={{ textWrap: "balance" }}>Grátis até {FREE_GUEST_LIMIT} pessoas. A conta só no fim.</p>}
         <button type="submit" className="btn btn-primary">Escolher o modelo <ArrowRight size={18} /></button>
       </div>
     </form>

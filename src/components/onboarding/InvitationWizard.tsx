@@ -226,7 +226,7 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
         {look ? (
           <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} visitor={visitor} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
         ) : (
-          <DetailsStep details={details} returned={returned} onChange={change} onNext={goToLook} />
+          <DetailsStep visitor={visitor} details={details} returned={returned} onChange={change} onNext={goToLook} />
         )}
       </div>
       {!look && (visitor || resume) && <AnswersScene />}

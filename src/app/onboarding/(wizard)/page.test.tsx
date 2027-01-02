@@ -120,7 +120,7 @@ describe("<OnboardingPage />", () => {
     await user.click(next());
     await user.click(create());
     await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
-    expect(createInvitationMock.mock.calls[0][0]).toMatchObject({ type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: null, templateId: "noite-de-festa", rsvpDeadlineDate: "2030-12-30" });
+    expect(createInvitationMock.mock.calls[0][0]).toMatchObject({ type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: null, templateId: "disco-de-ouro", rsvpDeadlineDate: "2030-12-30" });
   });
 
   it("Voltar keeps what was typed", async () => {

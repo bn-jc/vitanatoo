@@ -3,11 +3,8 @@ import { useRef, useState } from "react";
 import { Loader2, MapPin, X } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { saveInvitationResult, type Invitation, type ProgramItem } from "@/lib/invitations";
-import { withPlace } from "@/lib/event-place";
+import { momentName, withPlace } from "@/lib/event-place";
 import { isBirthday } from "@/lib/invitation-types";
-
-/** "Capítulo 1: A Chegada" is how the storybook template writes it; here it's only "A Chegada". */
-const momentName = (title: string) => title.replace(/^Capítulo \d+: /, "");
 
 /**
  * The first next step of a new invitation: where it is, and its hours, which

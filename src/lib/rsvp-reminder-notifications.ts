@@ -25,6 +25,16 @@ export function wasRecentlyAutoReminded(
   return !Number.isNaN(at.getTime()) && at.getTime() >= recentContactCutoff(now).getTime();
 }
 
+/** True when a still-pending guest's last message, by hand or automatic, went out recently (see RSVP_REMINDER_RECENT_CONTACT_DAYS). */
+export function wasRecentlyContacted(
+  guest: { status?: string | null; lastMessageStatus?: string | null; lastMessageAt?: string | Date | null },
+  now: Date = new Date()
+): boolean {
+  if (guest.status !== "PENDING" || guest.lastMessageStatus !== "SENT" || !guest.lastMessageAt) return false;
+  const at = new Date(guest.lastMessageAt);
+  return !Number.isNaN(at.getTime()) && at.getTime() >= recentContactCutoff(now).getTime();
+}
+
 /** UTC calendar day the reminder should go out on, given the RSVP deadline. */
 export function computeReminderTriggerDate(deadline: Date): Date {
   return new Date(Date.UTC(deadline.getUTCFullYear(), deadline.getUTCMonth(), deadline.getUTCDate() - RSVP_REMINDER_DAYS_BEFORE));

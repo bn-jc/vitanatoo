@@ -24,7 +24,7 @@ describe("/terms", () => {
     expect(text).toContain("mantêm os 6 meses que tinham");
     expect(text).toContain("avisamos por e-mail pelo menos 3 dias antes");
     // And the plans' rules (src/lib/plan-limits.ts).
-    expect(text).toContain("até 50 pessoas e um convite publicado de cada vez por conta");
+    expect(text).toContain("até 100 pessoas e um convite publicado de cada vez por conta");
   });
 
   it("shares the brand pages' nav and offers the contact on the brand site", () => {

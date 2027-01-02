@@ -27,6 +27,8 @@ export async function POST(req: NextRequest) {
 
   const invitations = await prisma.invitation.findMany({
     where: {
+      // A draft's guest links don't open.
+      status: "PUBLISHED",
       showSeating: true,
       // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
       type: { in: WHATSAPP_TEMPLATE_TYPES },

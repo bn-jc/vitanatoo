@@ -106,7 +106,7 @@ describe("CustomersSection", () => {
       expect(sent).not.toHaveBeenCalled();
       fireEvent.click(row(/Guardar plano/));
       expect(sent).not.toHaveBeenCalled();
-      expect(screen.getByRole("alertdialog").textContent).toMatch(/Grátis.*Essencial.*Até 50.*Até 225/);
+      expect(screen.getByRole("alertdialog").textContent).toMatch(/Grátis.*Essencial.*Até 100.*Até 225/);
       confirm("Dar plano");
       expect(await screen.findByText("Guardado.")).toBeTruthy();
       expect(screen.queryByRole("button", { name: /Mudar plano/ })).toBeNull(); // only with "Alterar conta" on
@@ -282,7 +282,7 @@ describe("CustomersSection", () => {
       fireEvent.click(row(/Mover convite/));
       fireEvent.click(row(/^Mover$/));
       const message = await screen.findByText(/"Anos da Ayla" está agora nesta conta/);
-      expect(document.activeElement).toBe(message);
+      await waitFor(() => expect(document.activeElement).toBe(message));
       expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true");
       fireEvent.click(row(/^Plano Grátis 41/));
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Rui Matsinhe/ })).toBeNull());

@@ -2273,9 +2273,15 @@ html:has(.mkt-root) .pricing-tag {
 html:has(.mkt-root) :is(.pricing-price, .step-num) { font-variant-numeric: lining-nums; }
 /* Clear of the top bar when a link jumps here. */
 #precos { scroll-margin-top: 2.5rem; }
+/* What every plan promises, under the cards. */
+.pricing-promises { display: grid; gap: 1.25rem 2rem; margin: 3rem 0 !important; }
+.pricing-promises li { border-top: 2px solid hsl(var(--p)); padding-top: 0.8rem; min-width: 0; }
+@media (min-width: 600px) { .pricing-promises { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .pricing-promises { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .pricing-layout { display: grid; gap: 2.5rem; }
 .pricing-paid { display: flex; flex-direction: column; gap: 1.75rem; min-width: 0; }
 .pricing-paid-head { display: grid; gap: 0.9rem; }
+.pricing-offer { padding: 0.8rem 1rem; border-radius: 14px; background: hsl(var(--p) / 0.09); line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
 .pricing-grid { display: grid; gap: 1.5rem 1rem; }
 @media (min-width: 700px) {
   .pricing-shared { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2408,11 +2414,14 @@ html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-s
 .onb-kept p { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; font-size: 0.9rem; color: hsl(var(--fg2)); }
 .onb-kept strong { font-family: var(--serif); font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; color: hsl(var(--fg)); }
 .onb-kept p { padding-block: 0.75rem; }
-@media (max-width: 349px) {
-  .onb-kept { gap: 0.75rem; padding: 0 0.75rem; }
-  .onb-kept strong { font-size: 1rem; }
-  .onb-kept-phone { width: 90px; height: 122px; }
-  .onb-kept-phone iframe { transform: scale(0.224); }
+/* On phones just enough to see it's theirs: the fields are what the step is for. */
+@media (max-width: 560px) {
+  .onb-kept { gap: 0.75rem; padding: 0 0.75rem; margin-bottom: 1rem; }
+  .onb-kept strong { font-size: 1.05rem; }
+  .onb-kept p { gap: 0; font-size: 0.875rem; }
+  .onb-kept .onb-kept-model { display: none; }
+  .onb-kept-phone { width: 72px; height: 84px; margin-top: 0.6rem; }
+  .onb-kept-phone iframe { transform: scale(0.176); }
 }
 /* Under the landing page's main button (ContinueInvitation). */
 .hero-cta-row .hero-try { flex: 0 0 100%; margin: 0 !important; font-size: 0.95rem; line-height: 1.5; color: hsl(var(--fg2)); }

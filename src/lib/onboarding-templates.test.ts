@@ -8,9 +8,10 @@ const ids = (...args: Parameters<typeof startingTemplates>) => startingTemplates
 describe("startingTemplates", () => {
   it("suggests by event, age and ela/ele", () => {
     expect(ids({ type: "wedding" })[0]).toBe("marfim");
-    expect(ids({ type: "birthday", age: 5, pronoun: "ele" })).toEqual(["livro-de-historias", "festa", "noite-de-festa"]);
-    expect(ids({ type: "birthday", age: 5, pronoun: "ela" })).toEqual(["livro-de-historias", "festa", "lilas-ouro-rosa"]);
-    expect(ids({ type: "birthday", age: 13, pronoun: "ela" })).toEqual(["noite-de-festa", "lilas-ouro-rosa", "festa"]);
+    expect(ids({ type: "birthday", age: 5, pronoun: "ele" })).toEqual(["safari", "futebol", "livro-de-historias"]);
+    expect(ids({ type: "birthday", age: 5, pronoun: "ela" })).toEqual(["boneca", "safari", "livro-de-historias"]);
+    expect(ids({ type: "birthday", age: 13, pronoun: "ela" })).toEqual(["disco-de-ouro", "vitana-aniversarios", "noite-de-festa"]);
+    expect(ids({ type: "birthday", age: null, pronoun: "ele" })[0]).toBe("disco-de-ouro");
   });
 
   it("puts one asked for first, unless it's for the other kind of event", () => {
