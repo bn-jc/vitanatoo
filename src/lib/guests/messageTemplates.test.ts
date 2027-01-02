@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
-  getAutoMessageOverlap,
+  getBulkSkipReason,
+  planBulkSend,
   getGuestMessageBucket,
   guestMessageText,
   forSendingByHand,
@@ -108,21 +109,48 @@ describe("the invitation sent by hand", () => {
   });
 });
 
-describe("getAutoMessageOverlap", () => {
+describe("getBulkSkipReason", () => {
   const now = new Date("2026-06-15T09:00:00Z");
-  const guest = (overrides: Record<string, unknown>) => ({ id: "g1", name: "Ana", status: "PENDING", ...overrides }) as unknown as Guest;
 
-  it("flags a guest the automatic thank-you already reached", () => {
-    expect(getAutoMessageOverlap(guest({ status: "CONFIRMED", thankYouNotifiedAt: "2026-06-10T08:00:00Z" }), now)).toBe("thank-you");
+  it("skips a guest who declined", () => {
+    expect(getBulkSkipReason(makeGuest({ status: "DECLINED" }), now)).toBe("declined");
   });
 
-  it("flags a pending guest the automatic reminder just reached", () => {
-    expect(getAutoMessageOverlap(guest({ rsvpReminderNotifiedAt: "2026-06-14T08:00:00Z" }), now)).toBe("reminder");
+  it("skips a guest already thanked", () => {
+    expect(getBulkSkipReason(makeGuest({ status: "CONFIRMED", thankYouNotifiedAt: "2026-06-10T08:00:00Z" }), now)).toBe("thank-you");
+  });
+
+  it("skips a pending guest messaged in the last days, by the automatic reminder or by hand", () => {
+    expect(getBulkSkipReason(makeGuest({ rsvpReminderNotifiedAt: "2026-06-14T08:00:00Z" }), now)).toBe("recent");
+    expect(getBulkSkipReason(makeGuest({ lastMessageStatus: "SENT", lastMessageAt: "2026-06-14T08:00:00Z" }), now)).toBe("recent");
   });
 
   it("leaves everyone else alone", () => {
-    expect(getAutoMessageOverlap(guest({}), now)).toBeNull();
-    expect(getAutoMessageOverlap(guest({ rsvpReminderNotifiedAt: "2026-06-01T08:00:00Z" }), now)).toBeNull();
+    expect(getBulkSkipReason(makeGuest(), now)).toBeNull();
+    expect(getBulkSkipReason(makeGuest({ rsvpReminderNotifiedAt: "2026-06-01T08:00:00Z" }), now)).toBeNull();
+    expect(getBulkSkipReason(makeGuest({ lastMessageStatus: "SENT", lastMessageAt: "2026-06-01T08:00:00Z" }), now)).toBeNull();
+    // A failed send reached nobody, and a confirmed guest isn't getting a reminder.
+    expect(getBulkSkipReason(makeGuest({ lastMessageStatus: "FAILED", lastMessageAt: "2026-06-14T08:00:00Z" }), now)).toBeNull();
+    expect(getBulkSkipReason(makeGuest({ status: "CONFIRMED", lastMessageStatus: "SENT", lastMessageAt: "2026-06-14T08:00:00Z" }), now)).toBeNull();
+  });
+});
+
+describe("planBulkSend", () => {
+  const now = new Date("2026-06-15T09:00:00Z");
+
+  it("says who stays out and why", () => {
+    const { toSend, leftOut } = planBulkSend([
+      makeGuest({ id: "ok", phone: "841111111" }),
+      makeGuest({ id: "no-phone" }),
+      makeGuest({ id: "declined", phone: "842222222", status: "DECLINED" }),
+      makeGuest({ id: "recent", phone: "843333333", lastMessageStatus: "SENT", lastMessageAt: "2026-06-14T08:00:00Z" }),
+    ], now);
+    expect(toSend.map((g) => g.id)).toEqual(["ok"]);
+    expect(leftOut).toBe("Ficam de fora: 1 sem número de telemóvel; 1 que recusou; e 1 sem resposta, contactado nos últimos 3 dias.");
+  });
+
+  it("says nothing when everyone is included", () => {
+    expect(planBulkSend([makeGuest({ phone: "841111111" })], now).leftOut).toBe("");
   });
 });
 
