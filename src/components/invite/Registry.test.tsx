@@ -29,6 +29,11 @@ describe("<Registry />", () => {
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
   });
 
+  it.each<InviteLayout>(["classic", "magazine"])("opens a shop link typed without https:// (%s)", (layout) => {
+    renderRegistry(makeInv({ registryItems: [{ id: "i1", name: "Torradeira", link: " www.loja.example/x" }] }), layout);
+    expect(screen.getByRole("link", { name: /Ver loja/i })).toHaveAttribute("href", "https://www.loja.example/x");
+  });
+
   it.each<InviteLayout>(["classic", "magazine"])("leaves out gifts and accounts never filled in (%s)", (layout) => {
     const blankItem = { id: "i2", name: " " };
     const blankAccount = { id: "a2", type: "IBAN" as const, bankName: "BCI", accountHolder: "", accountNumber: "" };

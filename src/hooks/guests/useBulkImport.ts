@@ -197,7 +197,7 @@ export function useBulkImport({
       }
       if (updatedGuests?.length) {
         const updatedById = new Map(updatedGuests.map((g: Guest) => [g.id, g]));
-        setGuests((prev) => prev.map((g) => (updatedById.has(g.id) ? (updatedById.get(g.id) as Guest) : g)));
+        setGuests((prev) => prev.map((g) => (updatedById.has(g.id) ? { ...g, ...(updatedById.get(g.id) as Guest) } : g)));
       }
       if (createdGuests?.length) {
         setGuests((prev) => [...prev, ...createdGuests]);

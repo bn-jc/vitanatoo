@@ -7,7 +7,7 @@ import MagazineRegistry from "./magazine/MagazineRegistry";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import CopyNumberButton from "./CopyNumberButton";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
-import { isBlankAccount, isBlankGift } from "@/lib/registry-entries";
+import { giftLink, isBlankAccount, isBlankGift } from "@/lib/registry-entries";
 import { formatDate } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
@@ -125,8 +125,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                     <div style={{ fontWeight: 700, marginBottom: "1rem", color: c.text }}>{item.name}</div>
                   </div>
 
-                  {item.link && (
-                    <a href={item.link} target="_blank" rel="noopener noreferrer" style={{ padding: "0.5rem 1.25rem", borderRadius: "999px", background: "transparent", color: c.primary, border: `1px solid ${c.primary}40`, textDecoration: "none", fontSize: "0.82rem", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                  {item.link?.trim() && (
+                    <a href={giftLink(item.link)} target="_blank" rel="noopener noreferrer" style={{ padding: "0.5rem 1.25rem", borderRadius: "999px", background: "transparent", color: c.primary, border: `1px solid ${c.primary}40`, textDecoration: "none", fontSize: "0.82rem", fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                       Ver Loja
                     </a>
                   )}

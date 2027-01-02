@@ -32,7 +32,8 @@ export function useGuestRowActions({ eventSlug, tables, setGuests, onSuccess, on
       // null, not undefined (which JSON drops), so "Sem mesa" clears it.
       const updated = await saveGuest({ ...g, tableId: tableId || null });
       if (updated) {
-        setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
+        // Merged: the saved row has no message history, and without it the guest looks never contacted.
+        setGuests(prev => prev.map(x => x.id === g.id ? { ...x, ...updated } : x));
         const table = tables.find(t => t.id === tableId);
         onSuccess(table ? `Mesa de ${g.name}: ${table.name}.` : `${g.name} ficou sem mesa.`);
       }
