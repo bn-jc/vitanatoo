@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { suggestedGroupNames } from "@/lib/guests/groups";
 import GuestGroupsModal from "./GuestGroupsModal";
 import type { Guest, GuestGroup } from "@/lib/invitations";
 
@@ -34,6 +35,12 @@ describe("<GuestGroupsModal />", () => {
     expect(screen.getByRole("button", { name: "Família do Noivo" })).toBeInTheDocument();
   });
 
+  it("suggests a birthday's own groups, never the couple's sides", () => {
+    renderModal({ groups: [], suggestedNames: suggestedGroupNames({ type: "birthday" }) });
+    expect(screen.getByRole("button", { name: "Escola" })).toBeInTheDocument();
+    expect(screen.queryByText(/Noiv/)).not.toBeInTheDocument();
+  });
+
   it("creates a typed group and clears the input on success", async () => {
     const user = userEvent.setup();
     const { onCreate } = renderModal();
@@ -65,7 +72,7 @@ describe("<GuestGroupsModal />", () => {
   it("asks the parent to delete a group", async () => {
     const user = userEvent.setup();
     const { onDelete } = renderModal();
-    await user.click(screen.getByLabelText("Eliminar Família da Noiva"));
+    await user.click(screen.getByLabelText("Remover Família da Noiva"));
     expect(onDelete).toHaveBeenCalledWith(groups[0]);
   });
 });

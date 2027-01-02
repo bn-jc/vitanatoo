@@ -46,6 +46,9 @@ export function isHonoreeAge(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= HONOREE_AGE_MAX;
 }
 
+/** A child's birthday: from 13 it's a teenager's or a grown-up's. No age given isn't taken for a child's. */
+export const isChildAge = (age: unknown): boolean => isHonoreeAge(age) && age < 13;
+
 /** "1 ano", "40 anos"; "" without an age. */
 export function ageLabel(age?: number | null): string {
   if (!isHonoreeAge(age)) return "";
@@ -218,6 +221,8 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     showGuestbook: true,
     showGallery: true,
     showProgram: true,
+    // Its guests are children: "não é extensível a crianças" reads wrong. Settings can turn it on.
+    ...(isChildAge(details.honoreeAge) && { showChildrenNote: false }),
     programItems: [{ id: "1", time: "15:00", title: "Festa", location: "" }],
     coupleTitle: "",
     coupleSubtitle: "",
@@ -297,7 +302,8 @@ export const WHATSAPP_NOT_FOR_TYPE =
  * day before the party, but never a day already gone. A birthday is often
  * set up only days ahead, and the wedding default (a week before) would
  * open it with confirmations already closed. The owner can change it in
- * Settings like any other deadline.
+ * Settings like any other deadline. A wedding created less than a week ahead
+ * starts with it too (newInvitation()).
  */
 export function birthdayRsvpDeadline(eventDate: string, today: Date = new Date()): string {
   const [y, m, d] = eventDate.split("-").map(Number);

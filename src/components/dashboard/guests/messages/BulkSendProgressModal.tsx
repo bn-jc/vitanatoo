@@ -11,6 +11,7 @@ interface BulkSendProgressModalProps {
   statuses: Record<string, BulkSendStatus>;
   running: boolean;
   done: boolean;
+  cancelled: boolean;
   sentCount: number;
   failedCount: number;
   onCancel: () => void;
@@ -22,7 +23,7 @@ const STATUS_ICON: Record<BulkSendStatus, ReactNode> = {
   queued: <span style={{ width: 14, height: 14, borderRadius: "50%", border: "1.5px solid hsl(var(--border))", display: "inline-block" }} />,
   sending: <Loader2 className="spin" size={14} style={{ color: "hsl(var(--p))" }} />,
   sent: <Check size={14} style={{ color: "hsl(var(--ok))" }} />,
-  failed: <X size={14} style={{ color: "hsl(350 75% 55%)" }} />,
+  failed: <X size={14} style={{ color: "hsl(var(--error))" }} />,
 };
 
 const STATUS_LABEL: Record<BulkSendStatus, string> = {
@@ -37,6 +38,7 @@ export default function BulkSendProgressModal({
   statuses,
   running,
   done,
+  cancelled,
   sentCount,
   failedCount,
   onCancel,
@@ -46,6 +48,14 @@ export default function BulkSendProgressModal({
   const total = guests.length;
   const processed = sentCount + failedCount;
   const pct = total > 0 ? Math.round((processed / total) * 100) : 0;
+  const notSent = Object.values(statuses).filter((s) => s === "queued").length;
+  const title = done
+    ? "Envio concluído"
+    : !cancelled
+      ? "A enviar mensagens..."
+      : running
+        ? "A cancelar..."
+        : "Envio cancelado";
   const dialogRef = useRef<HTMLDivElement>(null);
   // Escape closes it only once nothing is sending (Cancelar stops a send).
   useDialogA11y(dialogRef, true, running ? undefined : onClose);
@@ -64,10 +74,10 @@ export default function BulkSendProgressModal({
         >
           <div>
             <h2 id="bulk-send-title" style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>
-              {done ? "Envio concluído" : "A enviar mensagens..."}
+              {title}
             </h2>
             <p aria-live="polite" style={{ margin: "0.35rem 0 0", fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
-              {processed}/{total} processados · {sentCount} enviados{failedCount > 0 ? ` · ${failedCount} falharam` : ""}
+              {processed}/{total} processados · {sentCount} enviados{failedCount > 0 ? ` · ${failedCount} falharam` : ""}{cancelled && !running && notSent > 0 ? ` · ${notSent} por enviar` : ""}
             </p>
             {running && (
               <p style={{ margin: "0.5rem 0 0", fontSize: "0.78rem", color: "hsl(var(--fg2))", lineHeight: 1.45 }}>
@@ -91,7 +101,7 @@ export default function BulkSendProgressModal({
 
           <div style={{ display: "flex", gap: "0.75rem" }}>
             {running ? (
-              <button type="button" onClick={onCancel} className="btn btn-ghost" style={{ flex: 1 }}>
+              <button type="button" onClick={onCancel} disabled={cancelled} className="btn btn-ghost" style={{ flex: 1 }}>
                 Cancelar
               </button>
             ) : (

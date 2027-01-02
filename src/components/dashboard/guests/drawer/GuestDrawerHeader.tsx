@@ -1,7 +1,8 @@
 "use client";
 import { Eye, UserPlus, X } from "lucide-react";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { viewsLabel } from "@/lib/guests/views-label";
 
 interface HeaderGuest {
   name: string;
@@ -27,7 +28,7 @@ export default function GuestDrawerHeader({ guest, onClose }: { guest?: HeaderGu
             width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: "0.85rem", fontWeight: 700, color: "white",
-            background: `linear-gradient(135deg, hsl(${getNameHue(guest.name)} 65% 55%), hsl(${(getNameHue(guest.name) + 40) % 360} 70% 60%))`,
+            background: avatarColour(guest.name),
           }}>
             {getInitials(guest.name)}
           </div>
@@ -45,8 +46,8 @@ export default function GuestDrawerHeader({ guest, onClose }: { guest?: HeaderGu
             {guest ? guest.name : "Novo Convidado"}
           </h2>
           {guest && (
-            <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-              <Eye size={11} /> {guest.openedCount ?? 0} visualizações
+            <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0 0.3rem" }}>
+              <Eye size={11} /> <span style={{ whiteSpace: "nowrap" }}>{viewsLabel(guest.openedCount)}</span>
               {guest.lastOpenedAt && <span data-testid="guest-last-opened">· aberto {formatRelativeTime(guest.lastOpenedAt)}</span>}
             </span>
           )}

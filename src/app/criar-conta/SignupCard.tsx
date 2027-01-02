@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import SignupForm from "@/components/auth/SignupForm";
 import { saveChosenPlan } from "@/lib/chosen-plan";
+import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import KeptInvitation from "@/components/onboarding/KeptInvitation";
 import AccountStep from "@/components/onboarding/AccountStep";
 import { readReady, SAVE_READY_PATH } from "@/lib/ready-invitation";
@@ -14,7 +15,7 @@ import DashboardMarker from "@/components/dashboard/DashboardMarker";
 export default function SignupCard({ siteHost, next, plan, free }: {
   siteHost: string;
   next: string | null;
-  /** The plan chosen on the landing page. */
+  /** The plan chosen on the landing page, its price written out ("750 MZN se pagar até 14 de fevereiro"). */
   plan: { name: string; price: string } | null;
   /** Whether there are plans, so an account starts on the free one. */
   free: boolean;
@@ -29,7 +30,7 @@ export default function SignupCard({ siteHost, next, plan, free }: {
   // Also for whoever opens the link itself, without the landing page's button.
   useEffect(() => { if (planName) saveChosenPlan(planName); }, [planName]);
   const form = (kept: boolean) => (
-    <SignupForm siteHost={siteHost} next={goTo} plan={plan} free={free} kept={kept ? <KeptInvitation /> : undefined} onSignedUp={() => router.replace(goTo ?? "/onboarding")} />
+    <SignupForm siteHost={siteHost} next={goTo} plan={plan} free={free} kept={kept ? <KeptInvitation plan={plan ? `Plano ${plan.name}, ${plan.price}. Paga só depois.` : free ? `Grátis até ${FREE_GUEST_LIMIT} pessoas` : undefined} /> : undefined} onSignedUp={() => router.replace(goTo ?? "/onboarding")} />
   );
   if (goTo === SAVE_READY_PATH) return <AccountStep>{form(true)}</AccountStep>;
   return (

@@ -27,7 +27,9 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "admin/customers/[id]/phones": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/invitations/[id]/plan": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/invitations/[id]/move": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
+  "admin/integrations": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/payment-accounts": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
+  "admin/plan-offer": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans/[id]": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/return": "only an admin acting as a customer, back to their own account",
@@ -52,7 +54,7 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "health/whatsapp": "behind CRON_SECRET",
   "whatsapp/webhook": "signed by Meta; answers only from the guest's own number",
   "guests/[id]/opened": "public: a guest's own visit counter",
-  "integrations/status": "the server's settings, no customer data",
+  "integrations/status": "whether WhatsApp is up, no customer data",
   "upload": "writes under the logged-in user's own folder",
 };
 /** Public methods of routes that are otherwise owner-only: what a guest may do. */

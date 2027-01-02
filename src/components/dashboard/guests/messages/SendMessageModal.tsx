@@ -133,7 +133,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
 
           {lastFailed && hasPhone && (
             <div style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start", padding: "0.75rem 0.9rem", borderRadius: "1rem", border: "1px solid hsl(350 75% 55% / 0.3)", background: "hsl(350 75% 55% / 0.06)", fontSize: "0.84rem", lineHeight: 1.45 }}>
-              <AlertTriangle size={16} style={{ color: "hsl(350 75% 55%)", flexShrink: 0, marginTop: "0.1rem" }} />
+              <AlertTriangle size={16} style={{ color: "hsl(var(--error))", flexShrink: 0, marginTop: "0.1rem" }} />
               <span>O último envio para <strong>{phones.map(displayPhone).join(" e ")}</strong> não chegou. {phones.length > 1 ? "Se os números estiverem errados ou sem WhatsApp, corrija-os" : "Se o número estiver errado ou sem WhatsApp, corrija-o"} no convidado antes de reenviar.
                 {editGuestButton && <span style={{ display: "block" }}>{editGuestButton}</span>}
               </span>
@@ -141,7 +141,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
           )}
 
           {!hasPhone && (
-            <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", fontWeight: 600 }}>
+            <div style={{ color: "hsl(var(--error))", fontSize: "0.85rem", fontWeight: 600 }}>
               ⚠️ Este convidado não tem telemóvel configurado.
               {editGuestButton && <span style={{ display: "block" }}>{editGuestButton}</span>}
             </div>
@@ -153,7 +153,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
             </p>
           )}
           {loadFailed && (
-            <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", fontWeight: 600 }}>Não foi possível preparar a mensagem. Tente novamente.</div>
+            <div style={{ color: "hsl(var(--error))", fontSize: "0.85rem", fontWeight: 600 }}>Não foi possível preparar a mensagem. Tente novamente.</div>
           )}
           {template === null && (
             <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>
@@ -171,14 +171,16 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
                 />
               )}
               <MessagePhonePreview guestName={guest.name} message={template.preview} />
-              <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                Vai com o modelo aprovado pela Meta «{template.name}»{phones.length > 1 && <>, para os dois números: {phones.map(displayPhone).join(" e ")}</>}.
-              </p>
+              {phones.length > 1 && (
+                <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                  Vai para os dois números: {phones.map(displayPhone).join(" e ")}.
+                </p>
+              )}
             </>
           )}
 
           {errorMsg && (
-            <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.82rem", fontWeight: 600 }}>{errorMsg}</div>
+            <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", fontWeight: 600 }}>{errorMsg}</div>
           )}
 
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>

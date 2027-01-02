@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, readableOn } from "./calendar-contrast";
+import { contrastRatio, deepForWhite, inkOn, readableOn } from "./contrast";
 import { TEMPLATES } from "@/lib/templates";
 
 describe("contrastRatio", () => {
@@ -39,5 +39,34 @@ describe("readableOn", () => {
         expect(contrastRatio(readableOn(c.primary, c.card, 4.5), c.card), `${t.id} labels`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe("inkOn", () => {
+  it("writes white where it reads, and a near-black of the same colour where it doesn't", () => {
+    expect(inkOn("#2F64A0")).toBe("#FFFFFF");
+    expect(contrastRatio(inkOn("#D4AF37"), "#D4AF37")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(inkOn("#FFE08A"), "#FFE08A")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("deepForWhite", () => {
+  it("keeps a colour white already reads on, and any it can't parse", () => {
+    expect(deepForWhite("#CA1640")).toBe("#CA1640");
+    expect(deepForWhite("red")).toBe("red");
+  });
+
+  it("deepens a pale colour without greying it", () => {
+    for (const colour of ["#F5708F", "#FFD166", "#A0E0C0", "#CCCCCC"]) {
+      expect(contrastRatio(deepForWhite(colour), "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    }
+    const spread = (hex: string) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); };
+    expect(spread(deepForWhite("#F5708F"))).toBeGreaterThan(spread("#F5708F"));
+  });
+});
+
+describe("readableOn", () => {
+  it("finds a readable colour even when it starts as the one it's on", () => {
+    for (const colour of ["#FFFFFF", "#000000"]) expect(contrastRatio(readableOn(colour, colour, 4.5), colour)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -1,10 +1,11 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
 import React from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import {
   Users, ExternalLink,
-  Layout as LayoutIcon, MessageSquare, Clock
+  Layout as LayoutIcon, MessageSquare, Clock, Loader2
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
@@ -12,9 +13,13 @@ import PublishToggleButton from "@/components/dashboard/PublishToggleButton";
 import { readyToPublish } from "@/lib/event-place";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
 import GuestsSection from "@/components/dashboard/guests/GuestsSection";
-import TablesSection from "@/components/dashboard/guests/TablesSection";
-import LogsSection from "@/components/dashboard/guests/LogsSection";
-import MessagesSection from "@/components/dashboard/guests/messages/MessagesSection";
+import { itemKeys } from "@/lib/tab-keys";
+
+const Waiting = () => <div style={{ display: "flex", justifyContent: "center", padding: "4rem" }}><Loader2 className="spin" size={28} style={{ color: "hsl(var(--p))" }} /></div>;
+// Each fetched when it's opened: the list doesn't wait for what the others need.
+const TablesSection = dynamic(() => import("@/components/dashboard/guests/TablesSection"), { ssr: false, loading: Waiting });
+const LogsSection = dynamic(() => import("@/components/dashboard/guests/LogsSection"), { ssr: false, loading: Waiting });
+const MessagesSection = dynamic(() => import("@/components/dashboard/guests/messages/MessagesSection"), { ssr: false, loading: Waiting });
 
 
 export default function GuestListPage() {
@@ -64,7 +69,7 @@ export default function GuestListPage() {
       />
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
-        <div className="segmented-control" role="tablist" aria-label={area === "guests" ? "Convidados" : "Mensagens"}>
+        <div className="segmented-control" role="tablist" aria-label={area === "guests" ? "Convidados" : "Mensagens"} onKeyDown={itemKeys}>
           {subTabs.map(item => {
             const isActive = activeSection === item.key;
             return (
@@ -72,7 +77,10 @@ export default function GuestListPage() {
                 key={item.key}
                 type="button"
                 role="tab"
+                id={`tab-${item.key}`}
                 aria-selected={isActive}
+                aria-controls="guests-panel"
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => setActiveSection(item.key)}
                 className={`segmented-item${isActive ? " active" : ""}`}
               >
@@ -83,7 +91,7 @@ export default function GuestListPage() {
           })}
         </div>
 
-        <div className="anim-up">
+        <div className="anim-up" role="tabpanel" id="guests-panel" aria-labelledby={`tab-${activeSection}`}>
           {activeSection === "guests" && <GuestsSection />}
           {activeSection === "tables" && <TablesSection />}
           {activeSection === "broadcast" && <MessagesSection />}

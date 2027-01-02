@@ -44,6 +44,7 @@ export default function ResendButton({
         background: "none",
         border: "none",
         cursor: canResend ? "pointer" : "not-allowed",
+        minHeight: 44,
         padding: "0.25rem 0",
         transition: "color 0.2s",
       }}

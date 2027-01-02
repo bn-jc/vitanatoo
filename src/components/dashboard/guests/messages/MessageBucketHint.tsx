@@ -12,13 +12,15 @@ export const BUCKET_HINTS: Record<MessageFilter, { text: string; template?: stri
 };
 
 /** Sent by hand (no WhatsApp set up in the app): the text, with the guest's link, without image or buttons. */
-const BY_HAND_TEMPLATE: Partial<Record<MessageFilter, string>> = {
-  NOT_SENT: "Convite, com o link pessoal",
+const BY_HAND_HINTS: Partial<Record<MessageFilter, { text?: string; template?: string }>> = {
+  NOT_SENT: { template: "Convite, com o link pessoal" },
+  // There's no "Reenviar convite" by hand.
+  NUDGE: { text: "Já receberam o convite mas ainda não responderam." },
+  CONFIRMED: { text: "Já confirmaram presença. Pode enviar-lhes as informações do dia." },
 };
 
 export default function MessageBucketHint({ filter, byHand = false }: { filter: MessageFilter; byHand?: boolean }) {
-  const base = BUCKET_HINTS[filter];
-  const hint = byHand && BY_HAND_TEMPLATE[filter] ? { ...base, template: BY_HAND_TEMPLATE[filter] } : base;
+  const hint = { ...BUCKET_HINTS[filter], ...(byHand ? BY_HAND_HINTS[filter] : undefined) };
   return (
     <p className="msg-bucket-hint">
       <span>

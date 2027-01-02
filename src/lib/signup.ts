@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { HANDLE_MAX_LENGTH, handleProblem } from "@/lib/customer-handle";
 import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
+import { phoneProblemText } from "@/lib/signup-problems";
 import { slugifyName } from "@/lib/slug";
 import { validateEmail, validateName } from "@/lib/validation";
 
@@ -34,7 +35,7 @@ export function readSignup(body: Record<string, unknown>): { input: SignupInput;
   const problems: SignupProblems = {};
   const nameProblem = validateName(input.name, true);
   if (nameProblem) problems.name = nameProblem;
-  if (!phoneCheck.valid) problems.phone = phoneCheck.error;
+  if (!phoneCheck.valid) problems.phone = phoneProblemText(text("phone"));
   const emailProblem = validateEmail(input.email, true);
   if (emailProblem) problems.email = emailProblem;
   const handle = handleProblem(input.handle);
@@ -64,11 +65,29 @@ export function handleCandidates(name: string, year = new Date().getFullYear()):
   return [...new Set(raw)].filter((h) => h && !handleProblem(h));
 }
 
-/** Up to three free link names for this name, none of them taken. */
+/** "ana-2", "ana-3"…, for when everything else is taken: fifty at a time, from `from`. */
+function numberedHandles(name: string, from: number): string[] {
+  const own = slugifyName(name, "");
+  // A name we can't use as it is ("Demóstenes": demo… is ours) goes after another word.
+  const base = !own ? "convite" : handleProblem(`${own.slice(0, 20).replace(/-+$/, "")}-2`) ? `convite-${own}` : own;
+  return Array.from({ length: 50 }, (_, i) => {
+    const end = `-${from + i}`;
+    return base.slice(0, HANDLE_MAX_LENGTH - end.length).replace(/-+$/, "") + end;
+  }).filter((h) => !handleProblem(h));
+}
+
+/** Link names to offer for this name, up to three, none of them taken. Always at least one,
+ * however many people share the name: without a link name nobody can sign up. */
 export async function freeHandleSuggestions(name: string, except?: string): Promise<string[]> {
-  const candidates = handleCandidates(name).filter((h) => h !== except);
-  if (candidates.length === 0) return [];
-  const taken = await prisma.user.findMany({ where: { handle: { in: candidates } }, select: { handle: true } });
-  const takenSet = new Set(taken.map((u) => u.handle));
-  return candidates.filter((h) => !takenSet.has(h)).slice(0, 3);
+  const free = async (handles: string[]) => {
+    const candidates = handles.filter((h) => h !== except);
+    if (candidates.length === 0) return [];
+    const taken = await prisma.user.findMany({ where: { handle: { in: candidates } }, select: { handle: true } });
+    const takenSet = new Set(taken.map((u) => u.handle));
+    return candidates.filter((h) => !takenSet.has(h)).slice(0, 3);
+  };
+  let found = await free(handleCandidates(name));
+  // 200 rounds are ten thousand people with the same name.
+  for (let round = 0; found.length === 0 && round < 200; round++) found = await free(numberedHandles(name, 2 + round * 50));
+  return found;
 }

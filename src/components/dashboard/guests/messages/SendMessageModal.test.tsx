@@ -43,7 +43,7 @@ describe("<SendMessageModal />", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/guests/g1/whatsapp-preview");
     expect(await screen.findByText(/têm a honra de o\(a\) convidar/)).toBeInTheDocument();
-    expect(screen.getByText(/vitana_convite_casamento/)).toBeInTheDocument();
+    expect(screen.queryByText(/vitana_convite_casamento/)).not.toBeInTheDocument();
     expect(screen.getByTestId("send-invite-image-preview")).toHaveAttribute("src", "/api/guests/g1/whatsapp-preview?image=1");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });

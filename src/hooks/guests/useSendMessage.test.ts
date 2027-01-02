@@ -126,7 +126,16 @@ describe("useBulkWhatsAppSend", () => {
     // Guest "3" was seeded as "queued" up front but never actually dispatched.
     expect(result.current.statuses["3"]).toBe("queued");
     expect(logSentMessageMock).toHaveBeenCalledTimes(2);
-    expect(result.current.running).toBe(false);
+    expect(result.current).toMatchObject({ running: false, done: false, cancelled: true, finished: true });
+  });
+
+  it("keeps the earlier results when the failed ones are repeated", async () => {
+    logSentMessageMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const { result } = renderHook(() => useBulkWhatsAppSend());
+    await act(() => result.current.start([makeGuest({ id: "1" }), makeGuest({ id: "2" })]));
+    await act(() => result.current.start([makeGuest({ id: "2" })]));
+    expect(result.current.statuses).toEqual({ "1": "sent", "2": "sent" });
+    expect(result.current).toMatchObject({ sentCount: 2, failedCount: 0, done: true });
   });
 
   it("reset clears statuses", async () => {

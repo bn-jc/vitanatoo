@@ -3,11 +3,8 @@ import { useRef, useState } from "react";
 import { Loader2, MapPin, X } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { saveInvitationResult, type Invitation, type ProgramItem } from "@/lib/invitations";
-import { withPlace } from "@/lib/event-place";
+import { momentName, withPlace } from "@/lib/event-place";
 import { isBirthday } from "@/lib/invitation-types";
-
-/** "Capítulo 1: A Chegada" is how the storybook template writes it; here it's only "A Chegada". */
-const momentName = (title: string) => title.replace(/^Capítulo \d+: /, "");
 
 /**
  * The first next step of a new invitation: where it is, and its hours, which
@@ -51,7 +48,7 @@ export default function PlaceStep({ inv, onSaved, onLater }: { inv: Invitation; 
       <div className="next-step-icon"><MapPin size={20} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <span className="next-step-eyebrow">Próximo passo</span>
-        <h3 className="next-step-title">Onde e a que horas?</h3>
+        <h2 className="next-step-title">Onde e a que horas?</h2>
         <p className="next-step-text">O convite ainda não diz o local.{showHours && ` As horas são só uma sugestão${items.length > 1 ? ": acerte-as e tire o que não houver" : ""}.`}</p>
         <div className="field" style={{ marginTop: "0.9rem" }}>
           <label htmlFor="place-step-place" className="label">{isBirthday(inv) ? "Local da festa" : "Local do casamento"}</label>

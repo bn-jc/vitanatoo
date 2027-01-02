@@ -73,7 +73,7 @@ describe("<Guestbook />", () => {
     fireEvent.change(document.querySelector("textarea")!, { target: { value: "Oi!" } });
     fireEvent.click(screen.getByRole("button", { name: /Enviar Mensagem/ }));
 
-    await screen.findByText(/Ocorreu um erro ao enviar/);
+    await screen.findByText(/Não conseguimos enviar a sua mensagem/);
   });
 
   it("inserts an emoji into the message content when a quick-pick emoji is clicked", async () => {

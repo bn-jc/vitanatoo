@@ -34,11 +34,11 @@ export async function PATCH(request: Request) {
     const updatedUser = await prisma.user.update({
       where: { id: session.user.id },
       data: updateData,
+      // Only what the profile page shows: the rest of the row is the server's.
+      select: { id: true, phone: true, name: true, email: true },
     });
 
-    const { password, ...userWithoutPassword } = updatedUser;
-    void password;
-    return NextResponse.json({ user: userWithoutPassword });
+    return NextResponse.json({ user: updatedUser });
   } catch (error) {
     logError('Profile update', error);
     return NextResponse.json({ error: 'Erro ao atualizar perfil' }, { status: 500 });

@@ -4,6 +4,7 @@ import { getTemplate } from "@/lib/templates";
 import { formatDate, getPartySizeText } from "@/lib/date-utils";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
+import { keepWhole } from "@/components/marketing/keepWhole";
 
 /**
  * The landing page's "what's included", told from the guest's side first:
@@ -33,7 +34,7 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Abrem o convite no telemóvel",
-    desc: "Cada convidado recebe o seu link pessoal, com o nome dele, e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa e a contagem para o dia.",
+    desc: "Cada convidado recebe um link com o seu nome, que abre sem aplicação nem palavra-passe.",
     points: [{ text: "Um código no link impede que outros o abram" }, { text: "Cada momento do programa com o seu mapa" }],
     visual: <InviteVisual />,
     phonePicture: false,
@@ -44,10 +45,11 @@ const STEPS: Step[] = [
     pricedDesc: "No próprio convite, sem criar conta. Com um plano pago, também pelos botões da mensagem.",
     points: [{ text: "Quantos vêm e o nome dos acompanhantes" }, { text: "Cartão de confirmação para quem confirma", paid: true }, { text: "Lembrete automático a quem não respondeu", paid: true }],
     visual: <RsvpVisual />,
+    phonePicture: false,
   },
   {
     title: "Veem a sua mesa e a lista de presentes",
-    desc: "A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece no próprio convite, quando decidirem revelar.",
+    desc: "A loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece quando decidirem.",
     points: [{ text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
     visual: <TableGiftVisual />,
     phonePicture: false,
@@ -55,16 +57,17 @@ const STEPS: Step[] = [
   {
     title: "E vocês acompanham tudo no painel",
     desc: "Vejam quem abriu, quem confirmou e quantos vêm.",
-    points: [{ text: "A lista de convidados importada de uma folha de Excel ou CSV" }, { text: "Envio a todos de uma vez, pelo número do Vitana.rsvp", paid: true }, { text: "Mapa de mesas e PDF de recordação", paid: true }],
+    points: [{ text: "A lista de convidados, também a partir do Excel" }, { text: "Envio a todos de uma vez, pelo número do Vitana.rsvp", paid: true }, { text: "Mapa de mesas e PDF de recordação", paid: true }],
     visual: <SendVisual />,
   },
 ];
 
+/** `phone: false`: left out on phones, where the page is long and the questions further down say it. */
 const MORE = [
-  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: MessagesSquare, title: "Mural de felicitações", desc: "Os convidados deixam mensagens, que podem ser aprovadas por vocês antes de serem publicadas." },
-  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista." },
-  { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
+  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
+  { icon: MessagesSquare, title: "Mural de felicitações", desc: "As mensagens dos convidados, com a vossa aprovação primeiro, se quiserem." },
+  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista.", phone: false },
+  { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco.", phone: false },
 ];
 
 export default function FeatureJourney({ priced = false }: { priced?: boolean }) {
@@ -75,7 +78,7 @@ export default function FeatureJourney({ priced = false }: { priced?: boolean })
           <div key={step.title} className="journey-row">
             <div className="journey-text">
               <h3 className="journey-title">{step.title}</h3>
-              <p className="journey-desc">{(priced && step.pricedDesc) || step.desc}</p>
+              <p className="journey-desc">{keepWhole((priced && step.pricedDesc) || step.desc)}</p>
               <ul className="journey-points">
                 {step.points.map((p) => (
                   <li key={p.text}><Check size={18} aria-hidden="true" /><span>{p.text}{priced && p.paid && <>{" "}<span className="paid-tag">Plano pago</span></>}</span></li>
@@ -90,7 +93,7 @@ export default function FeatureJourney({ priced = false }: { priced?: boolean })
         <h3 className="journey-more-title">E ainda</h3>
         <ul className="journey-more-list">
           {MORE.map((m) => (
-            <li key={m.title}>
+            <li key={m.title} className={m.phone === false ? "journey-more-wide" : undefined}>
               <m.icon size={20} aria-hidden="true" className="journey-more-icon" />
               <div>
                 <p className="journey-more-name">{m.title}</p>
@@ -121,7 +124,7 @@ function initials(name: string) {
   return name.split(" ").map((w) => w[0]).slice(0, 2).join("");
 }
 
-/** The Messages tab: its lists (useMessageBuckets' labels) and a bulk send. */
+/** The Messages tab on Todos, so each guest's state shows: nothing is sent from that list. */
 function SendVisual() {
   const rows = [
     { name: "Ana Silva", note: "Família da noiva", state: "Confirmou", tone: "ok" },
@@ -132,8 +135,8 @@ function SendVisual() {
   return (
     <AppFrame title="Mensagens">
       <div className="mock-pills">
-        <span className="mock-pill is-active">Por enviar <b>12</b></span>
-        <span className="mock-pill">Sem resposta <b>5</b></span>
+        <span className="mock-pill is-active">Todos <b>48</b></span>
+        <span className="mock-pill">Por enviar <b>12</b></span>
         <span className="mock-pill">Confirmados <b>31</b></span>
       </div>
       <ul className="mock-rows">
@@ -145,7 +148,6 @@ function SendVisual() {
           </li>
         ))}
       </ul>
-      <span className="mock-button">Enviar a 12 convidados</span>
     </AppFrame>
   );
 }

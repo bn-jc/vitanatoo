@@ -42,15 +42,15 @@ describe("off the shared app", () => {
 });
 
 describe("an event on the free plan", () => {
-  beforeEach(() => { people(50); prismaMock.invitation.count.mockResolvedValue(0); });
+  beforeEach(() => { people(100); prismaMock.invitation.count.mockResolvedValue(0); });
 
-  it("publishes with a date and up to 50 people, one at a time", async () => {
+  it("publishes with a date and up to 100 people, one at a time", async () => {
     expect(await publishRefusal(event())).toBeNull();
     expect((await publishRefusal(event({ eventDate: null })))?.error).toBe(FREE_NEEDS_DATE);
-    people(51);
+    people(101);
     const tooMany = await publishRefusal(event());
     expect(tooMany?.code).toBe(PLAN_REQUIRED);
-    expect(tooMany?.error).toMatch(/até 50 pessoas, e a sua lista tem 51/);
+    expect(tooMany?.error).toMatch(/até 100 pessoas, e a sua lista tem 101/);
     people(10);
     prismaMock.invitation.count.mockResolvedValue(1);
     expect((await publishRefusal(event()))?.error).toBe(FREE_ONE_AT_A_TIME);
@@ -60,13 +60,13 @@ describe("an event on the free plan", () => {
     } });
   });
 
-  it("holds any number of guests as a draft, and 50 people once published", async () => {
+  it("holds any number of guests as a draft, and 100 people once published", async () => {
     eventHas(null);
     expect(await guestLimitRefusal("inv1", 500)).toBeNull();
     prismaMock.invitation.findUnique.mockResolvedValue({ plan: null, extraGuests: 0, status: "PUBLISHED" } as never);
-    people(48);
+    people(98);
     expect(await guestLimitRefusal("inv1", 2)).toBeNull();
-    expect((await guestLimitRefusal("inv1", 3))?.error).toMatch(/plano Grátis vai até 50 pessoas, e este convite ficaria com 51/);
+    expect((await guestLimitRefusal("inv1", 3))?.error).toMatch(/plano Grátis vai até 100 pessoas, e este convite ficaria com 101/);
   });
 
   it("has nothing sent by Vitana, no tables and no keepsake, except the tools of one from before the free plan", () => {

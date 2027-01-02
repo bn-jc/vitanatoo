@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import OtpInput from "./OtpInput";
 
 function Harness({ onChange }: { onChange?: (v: string) => void }) {
@@ -39,5 +40,26 @@ describe("OtpInput", () => {
     fireEvent.keyDown(boxes()[1], { key: "Backspace" });
     expect(boxes()[0].value).toBe("");
     expect(document.activeElement).toBe(boxes()[0]);
+  });
+});
+
+function TypedCode() {
+  const [code, setCode] = useState("");
+  return <><OtpInput autoFocus value={code} onChange={setCode} /><output>{code}</output></>;
+}
+
+describe("<OtpInput /> on arriving", () => {
+  it("is ready to type into, one box after the other", async () => {
+    render(<TypedCode />);
+    expect(screen.getByLabelText("Dígito 1 de 6")).toHaveFocus();
+    await userEvent.setup().keyboard("123456");
+    expect(screen.getByRole("status")).toHaveTextContent("123456");
+  });
+
+  it("takes the whole code when the phone fills it into the first box", () => {
+    render(<TypedCode />);
+    fireEvent.change(screen.getByLabelText("Dígito 1 de 6"), { target: { value: "482913" } });
+    expect(screen.getByRole("status")).toHaveTextContent("482913");
+    expect(screen.getByLabelText("Dígito 6 de 6")).toHaveValue("3");
   });
 });

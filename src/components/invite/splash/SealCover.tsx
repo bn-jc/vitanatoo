@@ -134,7 +134,7 @@ export default function SealCover({
           fontSize: "0.82rem",
           textTransform: "uppercase",
           letterSpacing: "0.18em",
-          color: "#ffffff",
+          color: c.onFill ?? "#ffffff",
           background: c.primary,
           border: "none",
           borderRadius: "999px",

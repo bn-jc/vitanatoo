@@ -2,11 +2,12 @@ import ContinueInvitation from "@/components/onboarding/ContinueInvitation";
 import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
-import CustomerQuote from "@/components/marketing/CustomerQuote";
+import CustomerQuote, { BIRTHDAY_QUOTE } from "@/components/marketing/CustomerQuote";
 import PricingSection from "@/components/marketing/PricingSection";
 import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import type { SalesContact, SalesWhatsAppNumber } from "@/lib/instance-mode";
+import { VITANA_INSTAGRAM_URL } from "@/lib/site-url";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import PageProgress from "@/components/marketing/PageProgress";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
@@ -28,17 +29,22 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
 
   // The answer on guests' data must say what the terms do (src/app/terms/page.tsx, section 9).
   const faqs = [
+    // First, so it's the open one: the prices just above already say what's free.
+    {
+      q: "Os convidados precisam de criar conta?",
+      a: `Não. Cada convidado recebe um link pessoal (por exemplo, ${address}/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.`,
+    },
     // The free plan as src/lib/plan-limits.ts and the terms (section 3) have it.
     ...(priced ? [{
       q: "É mesmo grátis?",
       a: `Sim, até ${FREE_GUEST_LIMIT} pessoas, com um convite publicado de cada vez. Os convidados abrem o convite e confirmam a presença como nos outros planos. A diferença é que são vocês a enviar cada convite, do vosso próprio WhatsApp, e a acompanhar as confirmações no painel. Com um plano pago, a Vitana envia os convites, os lembretes e os agradecimentos por vocês, e têm também as mesas e o PDF de recordação.`,
     }, {
       q: "O limite conta pessoas ou convites?",
-      a: "Pessoas. Um convite para uma família de 4 conta como 4. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
+      a: "Pessoas: o convidado e quem vem com ele. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
     }] : []),
     {
-      q: "Os convidados precisam de criar conta?",
-      a: `Não. Cada convidado recebe um link pessoal (por exemplo, ${address}/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.`,
+      q: "Ficam com uma parte das prendas?",
+      a: "Não. Quem quiser oferecer dinheiro envia-o direto para as vossas contas M-Pesa, e-Mola ou mKesh, que mostram no convite. O dinheiro nunca passa pela Vitana e não cobramos percentagem. Quem envia paga só a taxa normal do seu operador, se houver.",
     },
     {
       q: "Também fazem convites de aniversário?",
@@ -125,8 +131,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
 
       <BrandNav contactUrl={contactUrl} selfService={selfService} pricesHref={priced ? "#precos" : undefined} />
 
+      <main>
       {/* HERO */}
-      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
+      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "calc(1200px + 4rem)", margin: "0 auto" }}>
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.4rem,4.2vw,3.5rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
@@ -134,8 +141,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
             <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}
-            {priced && <>{" "}<a href="#precos" className="hero-price-link">Grátis até {FREE_GUEST_LIMIT} pessoas</a>.</>}
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Sem gráfica e sem andar de casa em casa a entregar convites.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}
+            {priced && <>{" "}<a href="#precos" className="hero-price-link">Grátis até {FREE_GUEST_LIMIT} pessoas</a>, enviado por vocês no WhatsApp.</>}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
@@ -145,20 +152,21 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         </div>
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1.25rem", alignItems: "center", justifyContent: "center" }}>
-          <HeroWhatsAppMessage />
-          {/* The message above is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "0.75rem", alignItems: "center", justifyContent: "center" }}>
+          {/* Above it, so it's read first. The message is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
           {priced && (
-            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "0.95rem", lineHeight: 1.6, color: "hsl(var(--fg2))" }}>
-              No plano Grátis, enviam vocês o link pelo vosso WhatsApp. Nos planos pagos, a Vitana envia esta mensagem, com os botões para responder.
+            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "1rem", fontWeight: 600, lineHeight: 1.5 }}>
+              Com um plano pago, a Vitana envia por vocês:
             </p>
           )}
+          <HeroWhatsAppMessage />
         </div>
       </section>
 
       <ModelShowcase />
 
       <CustomerQuote />
+      <CustomerQuote quote={BIRTHDAY_QUOTE} />
 
       {/* FEATURES */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
@@ -205,6 +213,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* JSON-LD structured data */}
       <script
@@ -254,14 +264,17 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
             <span className="brand-name">Vitana.rsvp</span>
           </Link>
           <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginTop: "1rem" }}>
-            <Link href="/terms" style={{ display: "inline-block", padding: "0.7rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+            <Link href="/terms" style={{ display: "inline-block", padding: "0.85rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
               Termos e Condições
             </Link>
             {whatsapp && (
               <p className="footer-copy" style={{ margin: 0 }}>
-                WhatsApp: <SalesContactLink href={whatsapp.href} placement="footer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.7rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>{whatsapp.label}</SalesContactLink>
+                WhatsApp: <SalesContactLink href={whatsapp.href} placement="footer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.85rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>{whatsapp.label}</SalesContactLink>
               </p>
             )}
+            <p className="footer-copy" style={{ margin: 0 }}>
+              Instagram: <a href={VITANA_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.85rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>@vitana.rsvp</a>
+            </p>
             <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com <Heart size={12} fill="currentColor" role="img" aria-label="amor" style={{ display: "inline", verticalAlign: "-1px" }} /> em Moçambique</p>
           </div>
         </div>

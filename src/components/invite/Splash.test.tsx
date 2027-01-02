@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import Splash from "./Splash";
@@ -8,14 +9,14 @@ const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: 
 const fonts = { heading: "Playfair Display", body: "Inter" };
 const envelope: Invitation = { ...DEMO_INVITATIONS.demo, splashStyle: "envelope", splashButton: undefined };
 
-function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string, guestCount?: number) {
+function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string, guestCount?: number, theme: "light" | "dark" = "light") {
   render(
     <Splash
       isOpened={false}
       isClosing={false}
       envelopeState="closed"
       inv={inv}
-      theme="light"
+      theme={theme}
       c={colors}
       f={fonts}
       handleOpenInvite={handleOpenInvite}
@@ -35,6 +36,14 @@ describe("<Splash /> envelope", () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
+  it("opens from anywhere on the envelope, once per tap", () => {
+    const open = renderSplash(envelope);
+    fireEvent.click(screen.getByText("Toque no envelope para abrir"));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("envelope-card-content"));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("uses the couple's own hint text as the seal's name when they set one", () => {
     renderSplash({ ...envelope, splashButton: "Toque no lacre" });
     expect(screen.getByRole("button", { name: "Toque no lacre" })).toBeInTheDocument();
@@ -45,6 +54,26 @@ describe("<Splash /> envelope", () => {
     const seal = screen.getByRole("button", { name: "Abrir convite" });
     expect(seal).toHaveClass("splash-open-btn");
     expect(seal.style.outline).toBe("");
+  });
+});
+
+describe("<Splash /> photo cover", () => {
+  it("shows our own bundled drawing until there's a cover photo, never a stock photo", () => {
+    const { container } = render(
+      <Splash isOpened={false} isClosing={false} envelopeState="closed" inv={{ ...envelope, splashStyle: "hero", splashImage: "" }} theme="light" c={colors} f={fonts}
+        handleOpenInvite={vi.fn()} sanitizeText={(text, fallback = "") => text?.trim() || fallback} formatDate={d => d} />
+    );
+    expect(container.innerHTML).toContain("/demo-art/luzes.jpg");
+    expect(container.innerHTML).not.toContain("unsplash");
+    expect(existsSync("public/demo-art/luzes.jpg")).toBe(true);
+  });
+});
+
+describe("<Splash /> doors", () => {
+  it("names the seal that opens them, whose only content is an icon", () => {
+    const open = renderSplash({ ...envelope, splashStyle: "gatefold" });
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Convite" }));
+    expect(open).toHaveBeenCalledOnce();
   });
 });
 
@@ -70,17 +99,19 @@ describe("<Splash /> envelope without a guest", () => {
 
   it("is addressed to the guest instead when there is one", () => {
     renderSplash(envelope, vi.fn(), "Ana Silva");
-    expect(screen.queryByTestId("envelope-couple")).not.toBeInTheDocument();
+    expect(screen.getByTestId("splash-addressee")).toHaveTextContent("Ana Silva");
+    // The couple stay in view above it, where the seal can't cover them.
+    expect(screen.getAllByTestId("envelope-couple")).toHaveLength(1);
   });
 });
 
 describe("<Splash /> envelope's card behind the seal", () => {
-  it("stays blank until the seal breaks on a template with a setup, and as before on the others", () => {
+  it("stays blank until the seal breaks, on every template, as the seal would cover the names", () => {
     renderSplash({ ...envelope, templateId: "album" }, vi.fn(), "Ana Silva");
     expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
     cleanup();
     renderSplash({ ...envelope, templateId: "onyx" }, vi.fn(), "Ana Silva");
-    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "1" });
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
   });
 });
 
@@ -154,14 +185,56 @@ describe("<Splash /> regal (a birthday)", () => {
 });
 
 describe("<Splash /> text over the cover photo", () => {
-  const hint = (templateId: string) => {
-    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" });
-    return screen.getByText("Clique no lacre de cera para abrir").style.color;
+  const hint = (templateId: string, theme: "light" | "dark" = "light") => {
+    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" }, vi.fn(), undefined, undefined, theme);
+    return screen.getByText("Toque no envelope para abrir").style.color;
   };
-  it("stays white on the older templates", () => {
-    expect(hint("onyx")).toBe("white");
+  it("is white on the older templates in the dark, and dark where the photo is washed pale", () => {
+    expect(hint("onyx", "dark")).toBe("white");
+    cleanup();
+    expect(hint("onyx")).toBe("rgb(17, 17, 17)");
   });
   it("takes the invitation's text colour on a template with a setup", () => {
     expect(hint("album")).toBe("rgb(17, 17, 17)");
+  });
+});
+
+describe("<Splash /> knot and candle covers", () => {
+  const wedding: Invitation = { ...DEMO_INVITATIONS["demo-vitana-casamentos"] };
+  const birthday: Invitation = { ...DEMO_INVITATIONS["demo-vitana-aniversarios"] };
+
+  it("ties the thread between the couple's first names, once per tap", () => {
+    const open = renderSplash(wedding, vi.fn(), "Ana Silva", 2);
+    expect(screen.getByRole("heading", { name: /Celso.*&.*Tânia/ })).toBeInTheDocument();
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Dar o nó" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("knot-cover"));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("says the age in words beside the candles, and leaves it out when it isn't known", () => {
+    renderSplash(birthday);
+    expect(screen.getByRole("heading", { name: /Nádia.*30 anos/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Soprar e abrir" })).toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...birthday, honoreeAge: null });
+    expect(screen.queryByText(/anos/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("age-candles")).toBeInTheDocument();
+  });
+
+  it("keeps each to its own kind of event", () => {
+    renderSplash({ ...birthday, splashStyle: "knot" });
+    expect(screen.queryByTestId("knot-cover")).not.toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...wedding, splashStyle: "penalty" });
+    expect(screen.queryByTestId("penalty-cover")).not.toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...wedding, splashStyle: "slash" });
+    expect(screen.queryByTestId("slash-cover")).not.toBeInTheDocument();
+    cleanup();
+    renderSplash({ ...wedding, splashStyle: "candle" });
+    expect(screen.queryByTestId("candle-cover")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
   });
 });

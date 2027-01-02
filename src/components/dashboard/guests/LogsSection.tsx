@@ -5,7 +5,7 @@ import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext
 import { useToast } from "@/components/ui/Toast";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import SendMessageModal from "@/components/dashboard/guests/messages/SendMessageModal";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
 import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import { groupByDay, matchesHistoryFilter, mergeSends, reachedCount, resolvedFailures, type HistoryFilter, type HistoryMessage } from "@/lib/guests/messageHistory";
@@ -25,7 +25,7 @@ const FILTERS: { id: HistoryFilter; label: string }[] = [
 function StatusLine({ log, resolved }: { log: HistoryMessage; resolved: boolean }) {
   if (log.status === "FAILED") {
     return (
-      <span className="history-status" style={{ color: resolved ? "hsl(var(--fg2))" : "hsl(350 70% 50%)" }}>
+      <span className="history-status" style={{ color: resolved ? "hsl(var(--fg2))" : "hsl(var(--error))" }}>
         <AlertTriangle size={12} /> {resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
       </span>
     );
@@ -108,11 +108,10 @@ export default function LogsSection() {
 
   const handleRetrySend = async (guest: Guest) => {
     const ok = await sendOne(guest, "WHATSAPP");
-    if (ok) {
-      success(`Mensagem enviada para ${guest.name}!`);
-      await refreshData();
-      await loadLogs();
-    }
+    if (ok) success(`Mensagem enviada para ${guest.name}!`);
+    // A failed send is recorded too, and shows on the guest.
+    await refreshData();
+    await loadLogs();
     return ok;
   };
 
@@ -129,7 +128,7 @@ export default function LogsSection() {
     return (
       <div className="glass" style={{ textAlign: "center", padding: "3rem 1.5rem", borderRadius: "1.5rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.85rem" }}>
         <MessageSquare size={30} style={{ color: "hsl(var(--p))" }} />
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", margin: 0 }}>Ainda não enviou mensagens</h3>
+        <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", margin: 0 }}>Ainda não enviou mensagens</h2>
         <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", margin: 0, maxWidth: 420 }}>
           Quando enviar convites ou lembretes aos convidados, cada mensagem aparece aqui, com a indicação se chegou ou não.
         </p>
@@ -145,7 +144,7 @@ export default function LogsSection() {
       <p className="history-summary">
         <strong>{counts.ALL}</strong> {counts.ALL === 1 ? "mensagem" : "mensagens"}
         {openFailures > 0 && (
-          <> · <span style={{ color: "hsl(350 70% 50%)", fontWeight: 700 }}>{openFailures} por reenviar</span></>
+          <> · <span style={{ color: "hsl(var(--error))", fontWeight: 700 }}>{openFailures} por reenviar</span></>
         )}
       </p>
 
@@ -155,6 +154,7 @@ export default function LogsSection() {
           <input
             type="text"
             className="input"
+            aria-label="Procurar nas mensagens"
             placeholder="Procurar por convidado ou texto..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -185,7 +185,7 @@ export default function LogsSection() {
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
           {groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
-              <h4 className="history-day">{group.label}</h4>
+              <h2 className="history-day">{group.label}</h2>
               <div className="history-list glass">
                 {group.messages.map((log) => {
                   const name = log.guest?.name || "Convidado removido";
@@ -203,7 +203,7 @@ export default function LogsSection() {
                       >
                         <span
                           className="history-avatar"
-                          style={{ background: `linear-gradient(135deg, hsl(${getNameHue(name)} 65% 55%), hsl(${(getNameHue(name) + 40) % 360} 70% 60%))` }}
+                          style={{ background: avatarColour(name) }}
                         >
                           {getInitials(name)}
                         </span>

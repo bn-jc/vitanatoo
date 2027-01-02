@@ -30,21 +30,21 @@ function ProgressRing({ percent, label }: { percent: number; label: string }) {
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: "1rem", fontWeight: 800, color: RING_COLOR, lineHeight: 1 }}>{percent}%</span>
-        <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(var(--fg2))", marginTop: "0.2rem" }}>{label}</span>
+        <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--fg2))", marginTop: "0.2rem" }}>{label}</span>
       </div>
     </div>
   );
 }
 
-function CardHeading({ title, badge }: { title: string; badge: string }) {
+function CardHeading({ title, badge }: { title: string; badge?: string }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.35rem", marginBottom: "0.4rem" }}>
-      <span style={{ fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>
+      <span style={{ fontSize: "0.75rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>
         {title}
       </span>
-      <span className="badge" style={{ fontSize: "0.7rem", padding: "0.1rem 0.4rem", background: "hsl(var(--p) / 0.08)", color: RING_COLOR, fontWeight: 700 }}>
+      {badge && <span className="badge" style={{ fontSize: "0.75rem", padding: "0.1rem 0.4rem", background: "hsl(var(--p) / 0.08)", color: RING_COLOR, fontWeight: 700 }}>
         {badge}
-      </span>
+      </span>}
     </div>
   );
 }
@@ -63,14 +63,17 @@ interface PlanningProgressProps {
 export default function PlanningProgress({ inv, guests, id }: PlanningProgressProps) {
   const { total: totalGuests, confirmed, pending } = countPeople(guests);
   const engagementScore = totalGuests > 0 ? Math.round((confirmed / totalGuests) * 100) : 0;
-  const rsvpDesc = totalGuests === 0
-    ? "Ainda sem convidados adicionados."
-    : `${confirmed} de ${totalGuests} convidados confirmaram presença.`;
-
   const deadline = getRsvpDeadline(inv);
   const daysLeft = deadline ? daysUntil(deadline.date) : null;
   const deadlineClosed = daysLeft === 0;
   const deadlineToday = deadline ? isRsvpDeadlineToday(deadline.date) : false;
+
+  // The hero, above, already has the numbers: here only what they mean.
+  const rsvpDesc = totalGuests === 0
+    ? "Ainda sem convidados adicionados."
+    : pending === 0
+      ? "Já toda a gente respondeu."
+      : confirmed === 0 ? "Ainda ninguém confirmou." : deadlineClosed ? "O prazo para responder já passou." : "Ainda há quem não tenha respondido.";
 
   // Invites: counted per guest entry (one invite each), using the Messages
   // tab's own buckets so the numbers match what the owner sees there.
@@ -101,9 +104,9 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
       <div className="planning-progress-header">
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           <ClipboardList size={19} style={{ color: "hsl(var(--p))" }} />
-          <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>
-            Estado do Planeamento
-          </h3>
+          <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>
+            Estado do planeamento
+          </h2>
         </div>
       </div>
 
@@ -111,10 +114,10 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
         {/* 1. RSVP Card */}
         <div className="progress-card">
           <div style={{ display: "flex", gap: "1.25rem", alignItems: "flex-start" }}>
-            <ProgressRing percent={engagementScore} label="RSVP" />
+            <ProgressRing percent={engagementScore} label="Vêm" />
 
             <div style={{ flex: 1 }}>
-              <CardHeading title="Confirmações" badge={`${confirmed}/${totalGuests}`} />
+              <CardHeading title="Confirmações" />
               <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", lineHeight: 1.5, margin: 0 }}>
                 {rsvpDesc}
               </p>
@@ -128,7 +131,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                   <CalendarClock size={15} style={{ color: deadlineClosed ? "hsl(var(--error))" : "hsl(var(--p))", flexShrink: 0 }} />
                   <span>
                     {deadlineClosed ? (
-                      <>RSVP encerrado a <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong></>
+                      <>Respostas fechadas a <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong></>
                     ) : (
                       <>
                         Prazo: <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong>
@@ -143,9 +146,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
               )}
               {pending > 0 && (
                 <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="dash-card-link">
-                  {deadlineClosed
-                    ? `${pending} sem resposta`
-                    : `${pending} ${pending === 1 ? "pendente" : "pendentes"}`}
+                  Ver quem falta responder
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               )}
@@ -164,17 +165,18 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                 {invitesDesc}
               </p>
               {failed > 0 && (
-                <p style={{ color: "hsl(var(--error))", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1.5, margin: "0.35rem 0 0" }}>
-                  {failed === 1 ? "1 envio falhou." : `${failed} envios falharam.`}
-                </p>
+                <Link href={`/dashboard/${id}/guests?section=broadcast&lista=falharam`} className="dash-card-link" style={{ color: "hsl(var(--error))" }}>
+                  {failed === 1 ? "1 envio falhou" : `${failed} envios falharam`}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               )}
             </div>
           </div>
 
-          {(notSent > 0 || failed > 0) && (
+          {notSent > 0 && (
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
               <Link href={`/dashboard/${id}/guests?section=broadcast`} className="dash-card-link">
-                {notSent > 0 ? "Enviar convites" : "Ver mensagens"}
+                Enviar convites
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
@@ -197,7 +199,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
 
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
               <Link href={`/dashboard/${id}/guests?section=tables`} className="dash-card-link">
-                Organizar Mesas
+                Organizar mesas
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>

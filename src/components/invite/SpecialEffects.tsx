@@ -4,7 +4,7 @@ import { useIsClient } from "@/hooks/useIsClient";
 /** "balloons" is drawn by RisingBalloons (behind the content, let go on opening); this draws petals and confetti. */
 export type SpecialEffect = "petals" | "confetti" | "balloons" | "none";
 
-interface Particle {
+export interface Particle {
   id: number;
   x: number;
   y: number;
@@ -38,7 +38,7 @@ export function edgePosition(p: Pick<Particle, "id" | "x" | "size">): React.CSSP
   return p.id % 2 ? { right: offset } : { left: offset };
 }
 
-function makeParticles(type: 'petals' | 'confetti'): Particle[] {
+export function makeParticles(type: 'petals' | 'confetti'): Particle[] {
   const random = seededRandom(type === 'petals' ? 1 : 2);
   const count = PARTICLE_COUNTS[type] || 20;
   return Array.from({ length: count }).map((_, i) => ({
@@ -93,7 +93,7 @@ export default function SpecialEffects({ type, color, edges = false }: { type: S
   };
 
   return (
-    <div className={edges ? "special-effects-edges" : undefined} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: edges ? -1 : 5, overflow: "hidden" }}>
+    <div className="special-effects" aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: edges ? -1 : 5, overflow: "hidden" }}>
       {particles.map(p => renderParticle(p))}
       <style>{`
         @keyframes fall-petals {
@@ -107,7 +107,7 @@ export default function SpecialEffects({ type, color, edges = false }: { type: S
           50% { transform: translateY(50vh) translateX(6px) rotate(360deg); }
           100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
         }
-        @media (prefers-reduced-motion: reduce) { .special-effects-edges { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .special-effects { display: none; } }
         @keyframes fall-confetti {
           0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
           100% { transform: translateY(110vh) translateX(100px) rotate(1440deg); opacity: 0; }

@@ -52,6 +52,20 @@ invitation, no signup funnel, no payments, no admin surface.
      history entry while open). The guest area's sections (Lista/Mesas,
      Enviar/Histórico) are pushed to the address, never replaced, so back
      steps through them.
+   - In the dashboard an answer always reads the same (`getStatusConfig()`,
+     `GuestStatusBadge.tsx`: Pendente amber, Confirmado green, Recusado red,
+     each with its icon), and a guest's initials sit on `avatarColour()`. The
+     guest and message lists draw either the table or the phone cards
+     (`useMediaQuery(PHONE_WIDTH)`), never both; a phone card keeps only the
+     answer, the table and "Enviar", and the drawer has the rest (answer,
+     link, "Ver convite", remove). Mesas leaves out who declined
+     (`waitingForTable()`), and on phones starts with five guests and the
+     tables closed. Mesas, Mensagens, Histórico and the Excel code load when
+     opened. `?section=broadcast&lista=falharam` opens the failed sends. Each
+     dashboard area has its `<title>` (its `layout.tsx`) and one `h1`
+     (`InvitationNav.tsx`, for screen readers). The words are "Guardar",
+     "Remover" and "Resposta", not "Salvar", "Eliminar" or "Status" (the Excel
+     column keeps "Status": files already exported have it).
    - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
      at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
      the page renders, as do `/demos` and `/templates`, which share its top
@@ -63,22 +77,22 @@ invitation, no signup funnel, no payments, no admin surface.
      no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
      or "Ver os modelos" with neither, so the page never loses its main
      button; the nav says the same words, and on phones, where the top bar leaves it out, `StickyContactBar`
-     pins it (sign-up or contact) once neither action row is on screen; unset,
+     pins it (sign-up or contact) once neither action row nor the plans (whose own buttons carry the plan) is on screen; unset,
      `SALES_WHATSAPP` is Vitana's own number on the brand site
      (`VITANA_WHATSAPP`, `src/lib/instance-mode.ts`), written out in the
      footer, under the prices (a plan priced "from" also gets its own "Pedir
      orçamento"), the terms and `PlanNotice`. After the hero, `ModelShowcase`
-     shows real screens of four demos. Sample account numbers in the demos are
+     shows real screens of four demos (two weddings, a child's birthday, an adult's). Sample account numbers in the demos are
      visibly fake (`840000000`): never one someone could send money to. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
      features section (`FeatureJourney.tsx`) follows the guest (where the page has
-     prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures): four rows
+     prices, what the free plan lacks is tagged "Plano pago"; phones show only the dashboard's picture and leave out two of the "E ainda" items, which the FAQ says): four rows
      (open the invitation, answer, see their table and the gift list, then
      the couple's dashboard), each drawn as a small static copy of the real
-     screen (`aria-hidden`, `demo-marfim`'s photo, programme and account,
+     screen (`aria-hidden`, `demo-marfim`'s picture, programme and account,
      Marfim's colours from `getTemplate()`), then a four-item "E ainda"
      list. The "how it starts" steps sit in the closing section.
      It describes the shared app in every mode (`landingCopy()`): an account
@@ -122,8 +136,11 @@ invitation, no signup funnel, no payments, no admin surface.
      `/criar-convite`; each card's "Ver exemplo" opens that template's demo in
      another tab, so a new template needs a demo in `DEMO_INVITATIONS`
      (a card without one just has no "Ver exemplo"). Demos never use a
-     customer's names, photos, venue or words; `demo-princesa` uses drawings
-     bundled in `public/demo-art` instead of photos.
+     customer's names, photos, venue or words, nor any photo at all: every
+     picture in them is our own drawing, bundled in `public/demo-art` (the couples'
+     by `scripts/demo-couples.mjs`; keep their file names, which invitations copied
+     from a demo link to). The photo cover without a photo shows one too
+     (`luzes.jpg`, no people: it's on real invitations), and so do the wedding ads (`marketing/anuncios/casal.jpg`).
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, and on `platform` starts the visitor's own invitation on its
      template (`/criar-convite?template=`, as `/templates` does; a retired
@@ -146,14 +163,18 @@ invitation, no signup funnel, no payments, no admin surface.
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
      refused). Every "Criar o meu convite" goes to `/criar-convite` (only in this mode): the invitation
      first, the account last. A visitor makes it in the same `InvitationWizard`
-     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`, which has the same button to go on), and
+     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir o convite" (`FullPreview`, which has the same button to go on), and
      "Guardar o convite" keeps it in their browser for a week (`keepReady()`,
      `src/lib/ready-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
      `SAVE_READY_PATH`, whose `?guardar=1` saves it by itself once they're in (login and sign-up
      pass `next` to each other; both are drawn as step 3 of 3, `AccountStep`, with that
      invitation). One left unsaved is offered again: under the landing page's button
      (`ContinueInvitation`), on `/criar-conta`, on `/onboarding` (`resume`) and on the dashboard
-     (`UnsavedInvitation`). That the account comes next is said in the sticky button bar. Don't put the account before it again. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
+     (`UnsavedInvitation`). That the account comes next is said in the sticky button bar. Don't put the account before it again.
+     Each step names one problem every host knows and answers it with the thing itself, in our own words (Apple's way of telling, never its phrases or look), in place of
+     small print, never as extra steps or a feature list: "Quantos vêm, afinal?" under step 1's form (`AnswersScene`, first invitations only), "Um PDF no grupo perde-se" over
+     their own invitation, whose picture opens it, "Mais uma palavra-passe para esquecer?" on the account, "A lista ainda está no caderno?" on the first-guests card. Only
+     what the free plan does too, true for a wedding and a birthday. A date already gone is refused on step 1, and a wedding less than a week away starts with answers open until the day before. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also
@@ -176,7 +197,10 @@ invitation, no signup funnel, no payments, no admin surface.
      orders every customer in code (`findCustomers()`, `src/lib/admin-customers.ts`,
      so accents don't matter on any database), so never look for a customer in
      only the ones the page holds (`useCustomerPicker()` finds one). The plans are
-     on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
+     on their own page, `/admin/planos`, and so is whether WhatsApp, storage and email
+     work (`/admin/integracoes`, `GET /api/admin/integrations`): that's ours, never shown
+     in a customer's dashboard, whose `/api/integrations/status` answers only WhatsApp's
+     state. Nor do customers' routes send an exception's own words (`logError()` them). "Mudar endereço" (`PUT /api/admin/
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
      with every copy of it; links under the old one redirect. An
      open row only shows the account: whatever changes it is hidden until "Alterar
@@ -217,7 +241,11 @@ invitation, no signup funnel, no payments, no admin surface.
      keeps those another of their invitations shows (a copy shares them).
      On the sign-up form "Receber código" is never greyed out: tapped too early it says
      what's missing and goes there; the link name fills itself in and is only a line with
-     "Mudar". Before the first guest, Convidados and Mensagens show only the button to add
+     "Mudar", numbered when the name's usual ones are taken (`freeHandleSuggestions()`), so
+     nobody is ever asked to invent one. A refused number says what's wrong with it (`phoneProblemText()`),
+     and the code's sixth digit goes ahead by itself, there and on `/login`, which also keeps the code step
+     across a reload (`src/lib/login-draft.ts`), offers "Criar conta" there (it never says a number has no account) and sends
+     whoever is already logged in straight on. Before the first guest, Convidados and Mensagens show only the button to add
      one (and the Excel menu), and Mensagens never shows two notices at once.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›
@@ -234,10 +262,13 @@ invitation, no signup funnel, no payments, no admin surface.
      people, one upcoming event at a time per account; its owner sends by hand from
      their own WhatsApp (`useOwnWhatsAppSend()`, which then asks "Enviou?" and marks the guest contacted only on a yes), Vitana sends it nothing (notify,
      the reply resends, automatic replies, and the crons via `withPlanWhere()`),
-     and it has no tables or keepsake PDF. Every invitation starts as a draft
+     and it has no tables or keepsake PDF. What the plan lacks is said once, where the
+     feature lives (`PaidPlanNote`); controls elsewhere that could do nothing are hidden
+     (table pickers show only once there are tables). Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
      from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
-     customer. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
+     customer; so is its link (`slug`, `linkLocked()`, `oldTerms` ones too), which only an
+     admin changes then. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
      adds a date of the same event, unpaid until we give it the plan. Invitations
      from before the free plan carry `oldTerms` (boot step `migration.oldTerms`): they keep
      their tools (`hasPaidTools()`), 6 months, and open names. Fields only the
@@ -252,18 +283,26 @@ invitation, no signup funnel, no payments, no admin surface.
      page lists the public plans (`PricingSection`, read by `src/app/page.tsx`
      through a dynamic import of `src/lib/public-plans.ts`, only on
      `platform`: `marketing` has no database). A boot step
-     (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
+     (`migration.plans`) gives customers who already
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
      `EVENT_PLANS`, and `migration.publicEventPlans` shows those on the landing page
-     in place of the older ones. The free plan's card there is in `PricingSection`, not a
+     in place of the older ones; `migration.launchPrices` (`src/lib/price-list.ts`) set the
+     launch prices there and removed the older ones nobody has. The free plan's card there is in `PricingSection`, not a
      `Plan` row, and what more people or another day cost is worked out by
      `planExtras()`; the copy about plans shows only with plans (`priced`).
+     An offer (`src/lib/plan-offer.ts`, one at a time, set in `/admin/planos`, kept in `PlatformConfig`) lowers
+     chosen prices between two days by itself: `getPublicPlans()` answers today's price, with what it
+     normally is in `offer`, so never write an offer into `Plan.price`, and say the last day wherever its price shows.
+     Under the cards, so "Preços" opens on a price, `PROMISES` says what every plan gives (no cut of the gifts, free past the
+     party, a link per guest, an optional gift list): keep each true on the free plan too, and never name a competitor.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
-     (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
-     `CustomerQuote` shows a couple's own words, names and one photo after the models, only with
-     their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
+     (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name; the wizard names it too, if it's one we sell.
+     `CustomerQuote` shows customers' own words, names and one photo after the models (a wedding, then a
+     birthday: its photo is of the parents, never the child, and goes at `photoUntil`, before retention deletes it), only with
+     their agreement, and links to the demo of the template they chose, never to their invitation; on phones a long one
+     shows its first paragraph, the rest behind "Ler tudo" (`QuoteText`). `/criar-conta`, and `/login` on `platform`, carry
      `.mkt-root` too, so they look like the landing page.
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
      on the free plan, 2 months on a paid one, 6 months with `oldTerms` (never one without a date), by the daily `POST /api/cron/
@@ -340,8 +379,8 @@ invitation, no signup funnel, no payments, no admin surface.
      what the invitation can't do without (names and date; a birthday also
      ela/ele and an optional age), `LookStep` shows three templates that suit it
      (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
-     already chosen (a birthday under 13 gets the playful ones, led by
-     `livro-de-historias`), with the rest behind "Ver todos". The chosen one is
+     already chosen (a birthday under 13 gets `boneca` or
+     `safari`, from 13 or with no age `disco-de-ouro`), with the rest behind "Ver todos". The chosen one is
      the real invitation with their names, in an iframe of `/onboarding/preview`,
      which reads the unsaved invitation from the tab's storage
      (`src/lib/new-invitation.ts`), never from the address. Don't add
@@ -373,7 +412,7 @@ invitation, no signup funnel, no payments, no admin surface.
      takes the cover photo or turns the balloons on itself, as their card does (`EssentialsCard`, right after
      the next step, above `PlanNotice`; `useCoverPhoto()`, whose failure stays on the page, `PhotoFailed`); a section that's
      off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
-     messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
+     messages guests); the "Publicar" question shows the hours and place to check (`scheduleCheck()`: the hours start as our guess) and names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a
@@ -497,6 +536,14 @@ invitation, no signup funnel, no payments, no admin surface.
      `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
      guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`
      so neither path thanks anyone twice.
+   - Nothing goes to guests while an invitation is a draft, since their links
+     don't open: the notify route refuses a WhatsApp (409) and the automatic
+     messages look only at published invitations. Every bulk send from
+     Mensagens confirms first and gets its guests from `planBulkSend()`
+     (`src/lib/guests/messageTemplates.ts`), which leaves out, and says so,
+     those without a phone, who declined, already thanked, or still
+     unanswered but messaged in the last `RSVP_REMINDER_RECENT_CONTACT_DAYS`
+     days. "Reenviar convite" and a single send stay the owner's call.
    - A guest can have a second number (`Guest.secondPhone`, "Adicionar outro
      número" in the guest drawer, "Telefone 2" as the last column of the guest
      Excel file), e.g. a wife's and a husband's on one invitation. Every
@@ -684,12 +731,12 @@ invitation, no signup funnel, no payments, no admin surface.
      `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
+     bride/groom names empty, starts on `boneca` (her) or `safari` (him) for a child, without the note about children (`isChildAge()`), or `disco-de-ouro`
      from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Every birthday template starts a new invitation on
-     the "Real" (`regal`) or "Editorial" page layout, never the classic one: the
-     regal templates by their own look, `festa` (editorial), `noite-de-festa` and
+     the "Real" (`regal`) or "Editorial" page layout, or on a world of its own
+     (`isWorld()`), never the classic one: the regal and world templates by their own look, `festa` (editorial), `noite-de-festa` and
      `livro-de-historias` (regal) through `starter.options.layout`, since their own
      look stays classic for the invitations already on them. Its photo is the cover image. The owner picks
      its "Modelo" when creating it and in Settings > Modelo e estilo:
@@ -712,7 +759,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
-     directly, so a birthday never says "noivos" or "casamento". The same goes for
+     directly, so a birthday never says "noivos" or "casamento". Settings shows only
+     what the event's type has: "O Casal" and "Pais & Bênção" are a wedding's (a
+     birthday keeps the latter only while its guests already see a name there), and a
+     birthday's photo shape is in Modelo e estilo. The same goes for
      what the owner reads in Settings, hints in empty fields included
      (`birthday-words.test.tsx`), the calendar styles (`calendarMessageVariants()`)
      and what a cleared text goes back to (`birthdayWords()`).
@@ -908,9 +958,9 @@ invitation, no signup funnel, no payments, no admin surface.
    templates always have white (the clean cover's button, the timeline's last
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
-   `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
-   choose the cover, the cover photo's moment, the gallery, the programme and
-   the date style. Picking one copies those into the invitation as its own
+   `portas-do-jardim`, `album`, `vitana-casamentos`, `nossa-capulana`, and `livro-de-historias`,
+   `vitana-aniversarios`, `otaku`, `futebol`, `boneca`, `safari` and `disco-de-ouro` for birthdays) also
+   choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
    so the owner can change any of them after; changing template takes back
@@ -941,20 +991,48 @@ invitation, no signup funnel, no payments, no admin surface.
    the same place) is for every template: `templateStart()` turns it on for all
    new invitations, `switchTemplate()` never touches it, and invitations from
    before it keep their look. It gives bigger small print and tap targets, a
-   two-column mosaic on phones, and top buttons that step aside while the guest
-   scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   two-column mosaic on phones (`.invite-easy` in `invite.css`).
+   `compactOpening` ("Abertura sem espaço vazio") follows the same rule, for the
+   classic and card layouts: their first screen is only as tall as its text, so
+   the photos follow on it instead of after a mostly empty screen.
+   `giftsFirst` ("Lista antes das felicitações", in Settings > Lista de
+   Presentes) follows it too: the gift list comes before the Felicitações
+   (`orderedInviteSections()` and `InviteClient.tsx` must agree), as one list
+   (`GiftListing.tsx`) instead of a card for each gift; the magazine layout
+   keeps its own listing.
+   **What every invitation gets, those already sent included** (asked for by the
+   owner; `.invite-page` in `invite.css`): never a new look, only what stops a
+   guest from reading, tapping or answering. Text, small print and button
+   words under 3:1 on their background are moved to 4.5:1
+   (`resolveInviteColors()`, `src/lib/contrast.ts`; a template's
+   `openThemeColors` stand in when its main colour can't be read and the couple
+   chose no colours), so the card images and the keepsake follow too. The
+   envelope's card is blank until the seal breaks, with the couple's names above
+   it when it's addressed to a guest, and it opens from anywhere on it. The
+   floating buttons step aside while the guest scrolls down
+   (`useHideWhileReading()`), and "A Minha Mesa" also over the answer's card and
+   for whoever declined. A tap before the page's code has loaded is kept and
+   answered with "A abrir…" (`EarlyTap`, `src/lib/early-tap.ts`: mark whatever
+   opens a cover with `.splash-open-btn` or `data-opens-invite`). From the second
+   visit in the same browser a guest's cover only fades, under a second
+   (`useSplashOpening()`; never the owner's or a demo's), and one who confirmed
+   finds "Ver local e horas" under their name. The bar's last item goes to the
+   answer's own card (`#rsvp-card`), which asks first and explains after, says
+   above the button why an answer wasn't saved, and once confirmed shows the first
+   moment, its place and map (`src/lib/first-moment.ts`). A gift account's number
+   says "Copiado" only when it was (`CopyNumberButton`). Demos never start their
+   music by themselves. With reduced motion nothing loops.
    Each wedding template's `starter` has its
    own welcome `message`. The cards on `/templates` and `/demos` show two real
    screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
    changing a demo or its template's look, redraw them with
    `node scripts/demo-screens.mjs http://localhost:3000`. Each wedding demo has
-   its own couple (free-licence Pexels photos, cropped and bundled in
-   `public/demo-art/casais`).
+   its own drawn couple (`public/demo-art/casais`, `node scripts/demo-couples.mjs`).
    A template with a `setup` also gets, whatever its settings: its own text
    colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
    and petals or balloons kept to the sides of the page, behind its content
    (`edges` on `SpecialEffects`/`RisingBalloons`), mural avatars in its own colour,
-   and an envelope whose card stays blank until the seal breaks. Older templates keep both as
+   and white never used on the photo in the dark either. Older templates keep both as
    they were.
    `revista` has a page layout of its own, `magazine` (`src/lib/layouts.ts`,
    weddings only; drawn by `src/components/invite/magazine/` and the
@@ -962,7 +1040,91 @@ invitation, no signup funnel, no payments, no admin surface.
    corners, ruled lists, everything on the left edge, a page of the main colour
    in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
    are Bodoni Moda (bundled in `public/fonts` for the card images too) and
-   Archivo. It ignores `programAlignment`. Its demo's photos come from Unsplash.
+   Archivo. It ignores `programAlignment`.
+   **Vitana's own two** wear the brand's colours (crimson `#CA1640`, white, ink;
+   `#F5708F` in the dark), each with a layout and a cover of its own, one idea
+   from start to end. `vitana-casamentos` is one thread ("dar o nó", layout
+   `thread`, `src/components/invite/thread/`): the guest ties it into a heart
+   (cover `knot`), it runs from the screen's edge through the programme's knots,
+   photos hang from it (gallery `string`) and it ends as the outline of the
+   answer's card, whose loose heart is tied when the guest confirms. The heart is
+   only for those two places; no thread under titles, no shadows, and its calendar
+   uses the template's own two fonts. `vitana-aniversarios` is the cake (layout `candles`,
+   `src/components/invite/candles/`): the age as number candles the guest blows out
+   (cover `candle`; three plain candles without an age), icing dripping down the
+   page, the programme as its tiers, the photos on plates (gallery `plates`). The cake keeps its colours in the
+   dark (`iceColour()`, `creamColour()`). Blown out on the cover, the candles stay out
+   (`AgeCandles out`); only the programme's cake is lit. Icing and lit candles are for the cover, the
+   welcome, the cake and the calendar's day, nowhere else: the answer is a slice kept for the guest
+   (`CakeSlice`, a flag in it on a yes), the form a card with a doily's edge. Its confetti is sprinkles
+   let go once (`CakeSprinkles`). Both start without the answer's countdown: the
+   calendar already counts the days. `layoutFor()` keeps each layout to its kind
+   of event, as `Splash` does the covers. Both covers finish their gesture before
+   fading (`GESTURE_MS`, `useSplashOpening()`), and in all eight of these templates the page already
+   stands behind the cover as it fades, never an empty screen between (`shown`, `InviteClient`; older
+   layouts keep their own arrival), and large areas of the main colour
+   under white text go through `deepForWhite()` (`contrast.ts`). The id `vitana` is
+   another, retired template.
+   `otaku` (birthdays) is a manga of the guest of honour's own (layout `panels`,
+   `src/components/invite/panels/`; cover `slash`, a volume the tap cuts in two;
+   gallery `panels`): ink frames cut at a slant, speed lines, one spot colour
+   (`accent`, the yellow, kept whatever main colour is chosen), nothing rounded
+   but the speech bubbles (the hosts' words, and each mural message). It opens on a
+   close-up of the cover photo, never the cover again. Its fonts are Dela Gothic One (bundled for the card
+   images too) and M PLUS 1. Never a series' characters or logos, nor Japanese
+   lettering as decoration; say "mangá" (a "manga" is a mango or a sleeve). Its
+   demo's drawings are `scripts/demo-otaku.mjs`.
+   `futebol` (birthdays, a child's or a grown-up's) is a match (layout `pitch`,
+   `src/components/invite/pitch/`; cover `penalty`, the tap scores and "GOLO!"
+   fills the screen; gallery `stickers`): the name and age on the back of a shirt
+   on the centre circle, the programme on the tactics board. The main colour is the
+   team's: `resolveInviteColors()` keeps it as picked in `team` (only a template
+   with `colors.team` gets it) for filled areas, with lettering from `onShirt()`,
+   while `primary` is still corrected for text. The answer's card is grass too, in
+   chalk white (`onGrass()`). Never a club's name, crest or
+   player. Its demo's drawings are `scripts/demo-futebol.mjs`.
+   `boneca` (birthdays, a girl's or a grown-up's pink party) is a toy box of our own
+   (layout `toybox`, `src/components/invite/toybox/`; cover `bow`, the tap pulls it and the
+   front swings open; gallery `booth`): she is in the window, then closer in the hand mirror of the
+   tray inside, whose hollows also hold the age, the day and the hour; the programme is a
+   wardrobe, the answer the box's tag, printed in white on the box in either theme
+   (`onBox()`). Everything pale is made from the main colour (`satin()`, `Template.tintedPage`), so a
+   blue box has no pink in it. Never a brand's name, logo, lettering or doll. Its demo's drawings are
+   `scripts/demo-boneca.mjs`.
+   `safari`, `nossa-capulana` and `disco-de-ouro` share `bold.ts`: `boldColour()` is their
+   one colour for large areas (the main colour, dark enough for white, the same in both
+   themes; `--bold` in `invite.css`) and `onBold()` the answer's card on it. `isWorld()`
+   (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
+   add a new one there instead of growing chains of `layout === …`. That goes for the shared
+   parts too, in all eight of these templates: the calendar's day (`dayMark()`), the answer's card
+   (its title answers back once the guest did, `ANSWERED` in `RsvpSection`; `RsvpProps`: slice, tent, bow, record, a goal the ball goes into on a yes, `otaku`'s big scene in ink) and
+   the message form (`invite.css`: note pad, envelope, cassette, clipboard, a card with a doily's edge, one pegged to the thread, which ends in a knot under the last message)
+   are each a thing from their world, never the plain outlined card. A line round a card is
+   `lineColour()` (`--line`), which shows in the dark; the opening screen shows the cover's photo
+   closer (`closeUp()`, only with a focus point), never the same picture twice.
+   **They belong here**: every template says Mozambique and Africa in what it draws and in its
+   demo, as part of its idea and never as a flag or a stereotype: capulana skirts, a palm basket
+   and a grandmother's rag doll in `boneca`, embondeiros and our own parks in `safari`, tufo and
+   Ilha in `nossa-capulana`, marrabenta and timbila in `disco-de-ouro`,
+   missangas on the thread in `vitana-casamentos` (at each moment, on the day, beside each message), a
+   capulana's border round the cake's tiers in `vitana-aniversarios`, its print as the screentone in
+   `otaku` (and a chapa and the last badjia in the demo), the supporters at the rail with their
+   capulanas in the team's colour in `futebol` (`Supporters.tsx`) (and a xingufo, the ball made of rags). Real places and customs
+   have to be right. A `starter` only gets what's true for anyone.
+   `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
+   the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the
+   savanna, a signpost says age and day, an animal waits at each moment, the answer is a
+   tent. Its animals (`trail/animals.ts`) are also the demo's (`scripts/demo-safari.mjs`).
+   `nossa-capulana` (weddings, a lobolo too, layout `cloth`, `src/components/invite/cloth/`;
+   cover `wrap`, two cloths unfold; gallery `patchwork`): the prints (`cloth/prints.ts`) are
+   our own, never a maker's, and take the main colour as their ground, one loud to every two woven
+   in their ground's own shades (`momentPrint()`); the couple are in diamonds with a woven border; `ClothPanel`
+   replaces the drawn couple. The id `capulana` is another, retired template.
+   `disco-de-ouro` (birthdays, from the teens up, layout `vinyl`,
+   `src/components/invite/vinyl/`; cover `record`, the tap puts the needle down as the music
+   starts; gallery `sleeves`): the photo pressed in gold into a framed record with an engraved plate,
+   the programme as sides A and B (B only from four moments). Never an artist's or a
+   label's name. Its demo's drawings are `scripts/demo-disco.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them
@@ -973,7 +1135,10 @@ invitation, no signup funnel, no payments, no admin surface.
    the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the cover photo
    shown sharp for a moment after the envelope/clean/seal cover opens
    (`splashReveal`, `CoverPhotoReveal.tsx`), the calendar
-   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
+   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`; new
+   invitations start with it on every template, `templateStart()`, and
+   `switchTemplate()` turns it on unless the owner chose "Texto simples",
+   stored as `"text"`), the
    program timeline (`programStyle: "timeline"`) and its per-moment "como
    chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
    `VerseLine.tsx`), a note under the programme (`programNote`, e.g. "Vamos ter

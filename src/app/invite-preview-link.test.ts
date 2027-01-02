@@ -27,7 +27,9 @@ async function render(guestSlug: string, customer: string | null = null) {
 /** The invitation handed to the client component, as rendered into the page. */
 function clientInvitation(page: Awaited<ReturnType<typeof render>>) {
   const children = (page as { props: { children: { props: Record<string, unknown> }[] } }).props.children;
-  return children[1].props.children as { props: { initialInvitation: Record<string, unknown> } };
+  // Inside the <Suspense>, whatever else the page draws beside it.
+  type Client = { props?: { initialInvitation?: unknown } } | undefined;
+  return children.map((child) => child.props.children).find((inner) => (inner as Client)?.props?.initialInvitation) as { props: { initialInvitation: Record<string, unknown> } };
 }
 
 describe("invite preview link", () => {

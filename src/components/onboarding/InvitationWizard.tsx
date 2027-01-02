@@ -12,6 +12,7 @@ import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { authPath } from "@/lib/safe-next-path";
 import { getTemplate } from "@/lib/templates";
+import AnswersScene from "./AnswersScene";
 import DetailsStep, { detailProblems } from "./DetailsStep";
 import LookStep from "./LookStep";
 
@@ -46,8 +47,9 @@ const suggestedFor = (d: InvitationDetails, requested: string | null) => startin
  * to save it, with nothing more to tap.
  * `resume`: with an account that has no invitations yet, one still kept in the
  * browser is what's there to create, on the last step.
+ * `plan`: the paid plan chosen on the landing page, named so the choice shows it was kept.
  */
-export default function InvitationWizard({ visitor = false, resume = false }: { visitor?: boolean; resume?: boolean }) {
+export default function InvitationWizard({ visitor = false, resume = false, plan = null }: { visitor?: boolean; resume?: boolean; plan?: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const { error } = useToast();
@@ -62,6 +64,8 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
     eventDate: params.get("date") || "",
   }));
   const [look, setLook] = useState(false);
+  // Back on step 1 from step 2, not just arrived.
+  const [returned, setReturned] = useState(false);
   // The template they tapped, if any; otherwise the first one suggested.
   const [picked, setPicked] = useState<string | null>(null);
   const [allSeen, setAllSeen] = useState(false);
@@ -85,8 +89,9 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
       setPicked(draft.picked);
       setLook(lookInAddress() && detailProblems(draft.details).length === 0);
       /* eslint-enable react-hooks/set-state-in-effect */
-    } else if (visitor || resume) {
-      // Back from the sign-up page, or on another day. A template they've
+    } else if (visitor || resume || (params.get("guardar") === "1" && !kept)) {
+      // Back from the sign-up page, or on another day (one to save whose date
+      // has passed since is there to correct). A template they've
       // since asked for wins over the one they had chosen.
       const ready = readReady();
       const query = new URLSearchParams(startedFrom());
@@ -105,7 +110,10 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
   useEffect(() => {
     const onPop = () => {
       const onLook = lookInAddress();
-      if (!onLook) cameFromDetails.current = false;
+      if (!onLook) {
+        cameFromDetails.current = false;
+        setReturned(true);
+      }
       setLook(onLook);
     };
     window.addEventListener("popstate", onPop);
@@ -133,6 +141,7 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
 
   const goBack = () => {
     setLook(false);
+    setReturned(true);
     if (!lookInAddress()) return;
     if (cameFromDetails.current) {
       window.history.back();
@@ -212,13 +221,15 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
         </Link>
         <span className="onb-step">Passo {look ? 2 : 1} de {visitor ? 3 : 2}</span>
       </header>
+      {plan && <p className="onb-plan">Plano <strong>{plan}</strong>. Crie primeiro o convite, sem pagar nada.</p>}
       <div className="onb-card">
         {look ? (
           <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} visitor={visitor} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
         ) : (
-          <DetailsStep details={details} onChange={change} onNext={goToLook} />
+          <DetailsStep visitor={visitor} details={details} returned={returned} onChange={change} onNext={goToLook} />
         )}
       </div>
+      {!look && (visitor || resume) && <AnswersScene />}
     </main>
   );
 }

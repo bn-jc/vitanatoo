@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
+import EarlyTap from "@/components/invite/EarlyTap";
 import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 import { eventName } from "@/lib/couple-names";
 import { Suspense } from "react";
@@ -85,6 +86,7 @@ export default async function DemoInvitePage({ params }: Props) {
   return (
     <>
       <NoScriptFallback invitation={resolved.invitation} />
+      <EarlyTap />
       <Suspense fallback={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
           <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />

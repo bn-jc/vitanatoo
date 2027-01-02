@@ -6,7 +6,7 @@ import { readReady, readyName, type ReadyInvitation } from "@/lib/ready-invitati
 import { getTemplate } from "@/lib/templates";
 
 /** On the account step: the invitation they've just made, with their own names, which the account will keep. */
-export default function KeptInvitation() {
+export default function KeptInvitation({ plan }: { /** What it costs, in one line. */ plan?: string }) {
   const [kept, setKept] = useState<ReadyInvitation | null>(null);
   useEffect(() => {
     const ready = readReady();
@@ -25,7 +25,8 @@ export default function KeptInvitation() {
       <p>
         <strong>{readyName(kept)}</strong>
         <span>{formatDate(kept.details.eventDate)}</span>
-        <span>Modelo {template.name}</span>
+        <span className="onb-kept-model">Modelo {template.name}</span>
+        {plan && <span className="onb-kept-plan">{plan}</span>}
       </p>
     </div>
   );

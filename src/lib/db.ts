@@ -238,9 +238,8 @@ async function ensureSmallPhotosBackfilled() {
 const PLANS_SEEDED_KEY = "migration.plans";
 
 /**
- * One-time, on the shared app: the first price list (DEFAULT_PLANS in
- * src/lib/plans.ts), for /admin to change, and a hidden "Fundador" plan with
- * no limits for every customer who already had an invitation before plans
+ * One-time, on the shared app: a hidden "Fundador" plan with no limits for
+ * every customer who already had an invitation before plans
  * existed, so nobody already sending messages is stopped by them. /admin can
  * move those customers to another plan later.
  */
@@ -249,11 +248,7 @@ async function ensurePlansSeeded() {
   try {
     const done = await prisma.platformConfig.findUnique({ where: { key: PLANS_SEEDED_KEY } });
     if (done) return;
-    const { DEFAULT_PLANS } = await import("./plans");
     await prisma.$transaction(async (tx) => {
-      if ((await tx.plan.count()) === 0) {
-        await tx.plan.createMany({ data: DEFAULT_PLANS });
-      }
       const existing = await tx.user.findMany({
         where: { planId: null, invitations: { some: {} } },
         select: { id: true },
@@ -283,8 +278,8 @@ const EVENT_PLANS_KEY = "migration.planPerEvent";
 /**
  * One-time, on the shared app, when plans moved from the account to each event:
  * every invitation of an account with a plan gets that plan, so nothing a
- * customer paid for stops, and the new price list (EVENT_PLANS) is added,
- * hidden from the landing page. Only adds: User.planId stays as it was.
+ * customer paid for stops, and the new price list (EVENT_PLANS) is added.
+ * Only adds: User.planId stays as it was.
  */
 async function ensurePlanPerEvent() {
   if (!isPlatformInstance()) return;
@@ -332,6 +327,22 @@ async function ensureEventPlansPublic() {
   }
 }
 
+/** One-time, on the shared app: the launch prices, and the first price list's plans removed (src/lib/price-list.ts). */
+async function ensureLaunchPrices() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.launchPrices";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    const { applyPriceList } = await import("./price-list");
+    await prisma.$transaction(async (tx) => {
+      await applyPriceList(tx);
+      await tx.platformConfig.create({ data: { key, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to set the launch prices:", error);
+  }
+}
+
 /**
  * One-time, on the shared app, when the free plan arrived: the invitations
  * already there keep what they were made with (their tables, 6 months after
@@ -352,20 +363,35 @@ async function ensureOldTermsMarked() {
   }
 }
 
+/** One-time: the opening line every invitation used to start with was missing its hyphen. Lines the owner wrote stay. */
+async function ensureWelcomeHyphen() {
+  try {
+    const key = "migration.welcomeHyphen";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    await prisma.$transaction([
+      prisma.invitation.updateMany({ where: { welcomeText: "Convidam vos ao" }, data: { welcomeText: "Convidam-vos ao" } }),
+      prisma.platformConfig.create({ data: { key, value: new Date().toISOString() } }),
+    ]);
+  } catch (error) {
+    console.error("Failed to add the hyphen to the opening line:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
 if (!isMarketingInstance()) {
   ensureOwnerCreated();
   ensureInvitationSlugsBackfilled();
+  ensureWelcomeHyphen();
   ensurePreviewCodesBackfilled();
   // In order, so a guest whose link is only now being backfilled (already
   // with a code) doesn't get a second code from the one-time migration.
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
   // In order: the accounts get their plans first, then their invitations, then
-  // the landing page the plans added there.
-  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic);
+  // the landing page the plans added there, then those their launch prices.
+  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic).then(ensureLaunchPrices);
   ensureOldTermsMarked();
 }
 

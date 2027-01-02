@@ -1,6 +1,7 @@
 "use client";
 import { parentRows } from "@/lib/parents";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { type Invitation, type Guest } from "@/lib/invitations";
@@ -11,6 +12,7 @@ import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { type InviteTrackingContext } from "@/lib/posthog-client";
 import { nextInviteSection, orderedInviteSections } from "@/lib/invite-sections";
+import { showsRegistrySection } from "@/lib/registry-entries";
 
 // Extracted Components
 import MusicPlayer from "@/components/invite/MusicPlayer";
@@ -31,6 +33,11 @@ import GallerySection from "@/components/invite/GallerySection";
 import VideoSection from "@/components/invite/VideoSection";
 import DemoTemplateCta from "@/components/invite/DemoTemplateCta";
 import ScrollNextButton from "@/components/invite/ScrollNextButton";
+import { onShirt, shirtColour } from "@/components/invite/pitch/football";
+import { boldColour, lineColour } from "@/components/invite/bold";
+import ClothPanel from "@/components/invite/cloth/ClothPanel";
+import { edgeImage } from "@/components/invite/cloth/prints";
+import { boxColour, satin } from "@/components/invite/toybox/doll";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
@@ -39,9 +46,13 @@ import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
-import { resolveLayout } from "@/lib/layouts";
+import ThreadPanel from "@/components/invite/thread/ThreadPanel";
+import { creamColour, iceColour } from "@/components/invite/candles/cake";
+import CakeSprinkles from "@/components/invite/candles/CakeSprinkles";
+import { layoutFor, resolveLayout, isWorld } from "@/lib/layouts";
 import { invitationType, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
+import { scrollBehaviour } from "@/lib/scroll-behaviour";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
 import { useCountGuestOpen } from "@/hooks/invite/useCountGuestOpen";
@@ -76,7 +87,7 @@ const sanitizeText = (text: string | null | undefined, fallback: string = ""): s
 };
 
 const scrollToSection = (id: string) => {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById(id)?.scrollIntoView({ behavior: scrollBehaviour() });
 };
 
 export default function InviteClient({ initialInvitation, guestId, initialGuest = null, isOwner = false, demoSlug }: InviteClientProps) {
@@ -86,12 +97,17 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const tmpl = useMemo(() => getTemplate(initialInvitation.templateId || "onyx"), [initialInvitation.templateId]);
   const rsvp = useInviteRsvp(inv, guestId, initialGuest);
   const { guest } = rsvp;
-  const splash = useSplashOpening(inv);
+  // Only a guest comes back to their own link; the owner and a demo's visitor came to see the opening.
+  const splash = useSplashOpening(inv, !!guestId && !isOwner);
   const { isOpened } = splash;
+  // The cover took the focus away with it: a keyboard or screen reader goes on from the top of the invitation.
+  const mainRef = useRef<HTMLElement>(null);
+  const arrived = isOpened && !splash.revealing && inv.showSplash !== false;
+  useEffect(() => { if (arrived) mainRef.current?.focus({ preventScroll: true }); }, [arrived]);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [theme, setTheme] = useInviteTheme(tmpl, inv.openTheme);
 
-  const pageRef = useHideWhileReading<HTMLDivElement>(!!inv.easyReading);
+  const pageRef = useHideWhileReading<HTMLDivElement>(true);
 
   const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
@@ -116,9 +132,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const closingPhoto = <ClosingPhoto image={inv.closingImage} focus={inv.closingFocus} text={inv.closingText} signature={inv.closingSignature} arch={s.photoShape === "arch"} c={c} f={f} />;
 
   const hasParentsDisplay = parentRows(inv).length > 0;
-  const chosenLayout = resolveLayout(inv.layout, tmpl.styles.layout);
-  const layout = birthday && chosenLayout === "magazine" ? "editorial" : chosenLayout;
+  const layout = layoutFor(resolveLayout(inv.layout, tmpl.styles.layout), birthday);
   const magazine = layout === "magazine";
+  // These are already standing behind the cover as it fades; the older layouts
+  // keep their own arrival, after it.
+  const world = layout === "thread" || isWorld(layout);
+  const shown = isOpened || (world && splash.isClosing);
   const sectionPadding = magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "3rem 1.5rem";
 
   const sections = orderedInviteSections(inv);
@@ -134,10 +153,18 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const renderScrollButton = (currentId: string) =>
-    // A magazine reads straight on; its ruled titles already say what's next.
-    magazine || nextInviteSection(sections, currentId) === null
+    // A magazine reads straight on; its ruled titles already say what's next. So does the thread.
+    magazine || layout === "thread" || isWorld(layout) || nextInviteSection(sections, currentId) === null
       ? null
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
+
+  // Before the mural on new invitations, after it on older ones (Invitation.giftsFirst).
+  const giftSection = showsRegistrySection(inv) && (
+    <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
+      <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
+      {renderScrollButton('registry')}
+    </div>
+  );
 
   // ── Main Layout ──────────────────────────────────────────────────────────
 
@@ -149,9 +176,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
         rel="stylesheet"
-        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
+        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread" && !isWorld(layout)) || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
-    <div ref={pageRef} className={[magazine && "invite-magazine", inv.easyReading && "invite-easy"].filter(Boolean).join(" ") || undefined} style={{
+    {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
+    <MotionConfig reducedMotion="user">
+    <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", layout === "toybox" && "invite-toybox", layout === "trail" && "invite-trail", layout === "cloth" && "invite-cloth", layout === "vinyl" && "invite-vinyl", isWorld(layout) && "invite-world", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
+      ...(layout === "thread" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c), "--line": lineColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c), "--satin": satin(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--ice": iceColour(c), "--cream": creamColour(c) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
@@ -173,6 +203,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {decoration === "balloons" && effect !== "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
       {effect === "balloons" ? (
         <RisingBalloons primary={c.primary} secondary={c.secondary} bg={c.bg} started={isOpened} celebrate={rsvp.rsvpStatus === "CONFIRMED"} edges={!!tmpl.setup} zIndex={-1} />
+      ) : effect === "confetti" && layout === "candles" ? (
+        isOpened && <CakeSprinkles c={c} />
       ) : effect !== "none" && <SpecialEffects type={effect} color={c.primary} edges={!!tmpl.setup} />}
 
       <InviteNavigation
@@ -182,6 +214,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         setTheme={setTheme}
         activeSections={sections}
         tracking={tracking}
+        answered={rsvp.rsvpDone}
         storyLabel={birthday ? "História" : "Casal"}
       />
 
@@ -206,7 +239,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       )}
 
       {/* Main Content */}
-      <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>
+      <div className={world ? undefined : "anim-up"} style={{ display: shown ? "block" : "none", opacity: shown ? 1 : 0, ...(world ? {} : { transition: "opacity 0.5s" }) }}>
         {/* Back button - Only show for the invite owner */}
         {isOwner && (
           <div style={{ position: "fixed", top: "1.5rem", left: "1.5rem", zIndex: 50 }}>
@@ -218,9 +251,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
         {demoSlug && <DemoTemplateCta demoSlug={demoSlug} tmpl={tmpl} c={c} />}
 
-        {!magazine && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
+        {!magazine && layout !== "thread" && !isWorld(layout) && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
 
-        <main className="invite-main" style={{
+        <main ref={mainRef} tabIndex={-1} className="invite-main" style={{
+          outline: "none",
           position: "relative",
           zIndex: 1,
           maxWidth: '1000px',
@@ -238,6 +272,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
             welcomeText={sanitizeText(inv.welcomeText)}
             formatDate={formatDate}
             onScrollNext={() => scrollToSection('hero')}
+            onSeeDetails={rsvp.rsvpDone && rsvp.rsvpStatus === "CONFIRMED" ? () => scrollToSection(sections.includes("program") ? "program" : "rsvp-card") : undefined}
           />
 
           {/* ── Sections ── */}
@@ -252,12 +287,17 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
                 guest={guest}
-                hidePortrait={birthday && layout === "regal"}
+                hidePortrait={birthday && (layout === "regal" || isWorld(layout))}
+                followsOpening={!!inv.compactOpening && layout !== "editorial" && !(birthday && layout === "regal")}
               />
 
               {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh. Weddings only. */}
               {magazine ? (
                 <MagazinePullQuote title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
+              ) : layout === "thread" ? (
+                <ThreadPanel title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
+              ) : layout === "cloth" ? (
+                <ClothPanel title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
               ) : !birthday && (
                 <ScrollytellingCouple
                   colors={c}
@@ -279,21 +319,6 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               <VideoSection inv={inv} c={c} f={f} renderScrollButton={renderScrollButton} />
 
               {/* RSVP */}
-              {rsvp.rsvpError && (
-                <div style={{
-                  margin: "0 1.5rem 1rem",
-                  padding: "0.85rem 1.25rem",
-                  borderRadius: "1rem",
-                  background: "rgba(239,68,68,0.1)",
-                  border: "1px solid rgba(239,68,68,0.3)",
-                  color: "#EF4444",
-                  fontSize: "0.9rem",
-                  fontWeight: 500,
-                  lineHeight: 1.5,
-                }}>
-                  {rsvp.rsvpError}
-                </div>
-              )}
               <RsvpSection
                 inv={inv}
                 guest={guest ?? demoRsvpGuest(inv)}
@@ -301,6 +326,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 f={f}
                 rsvpDone={rsvp.rsvpDone}
                 rsvpStatus={rsvp.rsvpStatus}
+                rsvpError={rsvp.rsvpError}
                 whatsappReplyComing={rsvp.whatsappReplyComing}
                 setRsvpDone={rsvp.setRsvpDone}
                 handleRSVP={rsvp.handleRSVP}
@@ -309,6 +335,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 renderScrollButton={renderScrollButton}
                 countdownTick={tmpl.styles.countdownTick}
               />
+
+              {inv.giftsFirst && giftSection}
 
               {closingAboveMessages && closingPhoto}
 
@@ -320,12 +348,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 </div>
               )}
 
-              {/* Registry */}
-              {inv.showRegistry && (
-                <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
-                  <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
-                </div>
-              )}
+              {!inv.giftsFirst && giftSection}
               <CoupleNote note={inv.coupleNote} signature={birthday ? (inv.hostsLine?.trim() || formatCoupleFirstNames(inv)) : formatCoupleFirstNames(inv)} label={noteLabel(type)} c={c} />
               {!closingAboveMessages && closingPhoto}
             </>
@@ -336,12 +359,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       </div>
 
       {/* Background Music Player */}
-      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} lyrics={inv.lyrics} tracking={tracking} />}
+      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={!demoSlug} lyrics={inv.lyrics} tracking={tracking} />}
 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}
       {isOpened && inv.showSeating && (
-        <SeatingRevealButton hosts={birthday ? "quem convida" : "os noivos"} invitationId={id} colors={c} fonts={f} showSeatMap={!!inv.showSeatMap} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
+        <SeatingRevealButton declined={rsvp.rsvpDone && rsvp.rsvpStatus === "DECLINED"} hosts={birthday ? "quem convida" : "os noivos"} invitationId={id} colors={c} fonts={f} showSeatMap={!!inv.showSeatMap} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
       )}
 
       {/* Lightbox Modal */}
@@ -361,6 +384,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       </svg>
 
     </div>
+    </MotionConfig>
     </InviteLayoutContext.Provider>
   );
 }

@@ -99,7 +99,7 @@ export default function GallerySettings() {
       <div className="field">
         <label className="label">Como mostrar as fotos</label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(5.5rem, 1fr))", gap: "0.5rem" }}>
-          {([{ id: "grid", label: "Grelha" }, { id: "carousel", label: "Carrossel" }, { id: "masonry", label: "Mosaico" }, { id: "stacked", label: "Polaroid" }] as const).map((l) => {
+          {([{ id: "grid", label: "Grelha" }, { id: "carousel", label: "Carrossel" }, { id: "masonry", label: "Mosaico" }, { id: "stacked", label: "Polaroid" }, { id: "plates", label: "Em pratos" }, { id: "string", label: "No fio" }, { id: "panels", label: "Quadradinhos" }, { id: "stickers", label: "Cromos" }, { id: "booth", label: "Tiras de fotos" }, { id: "fieldnotes", label: "Caderno" }, { id: "patchwork", label: "Manta" }, { id: "sleeves", label: "Discos" }] as const).map((l) => {
             const on = (inv.galleryLayout || "grid") === l.id;
             return (
               <button key={l.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ padding: "0.5rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ galleryLayout: l.id })}>

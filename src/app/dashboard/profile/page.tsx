@@ -85,7 +85,7 @@ export default function ProfilePage() {
             <div style={{ width: 80, height: 80, borderRadius: "50%", background: "hsl(var(--p-fill))", margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 800, color: "white", boxShadow: "0 20px 40px hsl(var(--p)/0.3)" }}>
               {(user.name || "U").charAt(0).toUpperCase()}
             </div>
-            <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginBottom: "0.25rem" }}>{user.name || "Utilizador"}</h2>
+            <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginBottom: "0.25rem" }}>{user.name || "Utilizador"}</h1>
             <p style={{ color: "hsl(var(--fg2))", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
               <Phone size={14} /> {user.phone}
             </p>

@@ -11,6 +11,7 @@ interface NavItem {
 }
 
 import { type InviteColors } from "@/lib/invitations";
+import { scrollBehaviour } from "@/lib/scroll-behaviour";
 import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 
 interface InviteNavigationProps {
@@ -23,6 +24,8 @@ interface InviteNavigationProps {
   tracking?: InviteTrackingContext;
   /** The story item's label: "Casal" on a wedding, "História" on a birthday. */
   storyLabel?: string;
+  /** The guest has answered: the last item leads to their answer. */
+  answered?: boolean;
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
@@ -30,7 +33,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: "story-nav", icon: <History size={18} />, label: "Casal", sectionId: "story" },
   { id: "event-nav", icon: <Calendar size={18} />, label: "Evento", sectionId: "program" },
   { id: "gal-nav", icon: <ImgIcon size={18} />, label: "Galeria", sectionId: "gallery" },
-  { id: "rsvp-nav", icon: <Check size={18} />, label: "RSVP", sectionId: "rsvp" },
+  { id: "rsvp-nav", icon: <Check size={18} />, label: "Confirmar", sectionId: "rsvp" },
 ];
 
 export default function InviteNavigation({
@@ -41,12 +44,15 @@ export default function InviteNavigation({
   activeSections,
   tracking,
   storyLabel = "Casal",
+  answered = false,
 }: InviteNavigationProps) {
   const [activeSection, setActiveSection] = useState<string>("hero");
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   // Filter nav items to those whose section is actually rendered
-  const visibleItems = ALL_NAV_ITEMS.map(item => (item.id === "story-nav" ? { ...item, label: storyLabel } : item)).filter(item => {
+  const visibleItems = ALL_NAV_ITEMS.map(item => (
+    item.id === "story-nav" ? { ...item, label: storyLabel } : item.id === "rsvp-nav" && answered ? { ...item, label: "Resposta" } : item
+  )).filter(item => {
     if (item.sectionId === "hero") return true; // always show home
     if (!activeSections) return true;           // show all if no filter provided
     return activeSections.includes(item.sectionId);
@@ -85,15 +91,17 @@ export default function InviteNavigation({
   const scrollTo = (sectionId: string) => {
     trackInviteFeature("nav", "section_clicked", tracking, { section: sectionId });
     if (sectionId === "hero") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehaviour() });
     } else {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+      // The answer's own card, not the countdown above it: the question and its buttons are what they came for.
+      const target = (sectionId === "rsvp" && document.getElementById("rsvp-card")) || document.getElementById(sectionId);
+      target?.scrollIntoView({ behavior: scrollBehaviour() });
     }
   };
 
   return (
     <>
-      <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
+      <nav aria-label="Partes do convite" className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
         <div
           className="invite-nav-inner"
           style={{
@@ -112,6 +120,7 @@ export default function InviteNavigation({
                 id={item.id}
                 onClick={() => scrollTo(item.sectionId)}
                 className="invite-nav-btn"
+                aria-current={isActive ? "true" : undefined}
                 style={{
                   color: isActive ? c.primary : c.text,
                   position: "relative",
@@ -174,6 +183,7 @@ export default function InviteNavigation({
             trackInviteFeature("theme", "changed", tracking, { to: next });
           }}
           className="invite-theme-btn"
+          aria-label={theme === "dark" ? "Ver com fundo claro" : "Ver com fundo escuro"}
           style={{
             width: "3rem",
             height: "3rem",

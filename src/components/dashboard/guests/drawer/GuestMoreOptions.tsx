@@ -2,7 +2,7 @@
 import React from "react";
 import { Users, Tag, Link as LinkIcon } from "lucide-react";
 import { type Table, type GuestGroup, type InviteColors } from "@/lib/invitations";
-import { UNGROUPED_LABEL } from "@/lib/guests/groups";
+import { DEFAULT_GUEST_GROUP_NAMES, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { slugifyName } from "@/lib/slug";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
@@ -20,6 +20,8 @@ interface GuestMoreOptionsProps {
   eventSlug?: string;
   tables: Table[];
   groups: GuestGroup[];
+  /** Group names to suggest for this type of event (suggestedGroupNames). */
+  suggestedNames?: readonly string[];
   onManageGroups?: () => void;
   /** Room for companion names (one per other person coming) and the ones that fit. */
   companionSlots: number;
@@ -31,7 +33,7 @@ interface GuestMoreOptionsProps {
 const HINT: React.CSSProperties = { fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0.4rem 0 0" };
 
 /** The drawer's "Mais opções": companions, how many come, group, table, personal message and link. */
-export default function GuestMoreOptions({ textColours, guestForm, setGuestForm, savedSlug, isEdit, eventSlug, tables, groups, onManageGroups, companionSlots, companions, fewerComing }: GuestMoreOptionsProps) {
+export default function GuestMoreOptions({ textColours, guestForm, setGuestForm, savedSlug, isEdit, eventSlug, tables, groups, suggestedNames = DEFAULT_GUEST_GROUP_NAMES, onManageGroups, companionSlots, companions, fewerComing }: GuestMoreOptionsProps) {
   return (
                   <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                   {companionSlots > 0 && (
@@ -84,7 +86,7 @@ export default function GuestMoreOptions({ textColours, guestForm, setGuestForm,
                   </div>
                   {groups.length === 0 && (
                     <p style={HINT}>
-                      Ainda não há grupos (ex.: Família da Noiva, Amigos).{" "}
+                      Ainda não há grupos (ex.: {suggestedNames[0]}, Amigos).{" "}
                       {onManageGroups && (
                         <button
                           type="button"
@@ -98,25 +100,28 @@ export default function GuestMoreOptions({ textColours, guestForm, setGuestForm,
                   )}
                 </div>
 
-                <div className="field">
-                  <label htmlFor="guest-drawer-mesa-opcional" className="label">Mesa (Opcional)</label>
-                  <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 12h16" /><path d="M4 18h16" /><path d="M4 6h16" /><path d="M12 6v12" />
-                    </svg>
-                    <select id="guest-drawer-mesa-opcional"
-                      className="input"
-                      value={guestForm.tableId}
-                      onChange={(e) => setGuestForm((p) => ({ ...p, tableId: e.target.value }))}
-                    >
-                      <option value="">Sem Mesa</option>
-                      {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                {/* Nothing to choose until there are tables (the free plan has none). */}
+                {tables.length > 0 && (
+                  <div className="field">
+                    <label htmlFor="guest-drawer-mesa-opcional" className="label">Mesa (Opcional)</label>
+                    <div className="input-wrap">
+                      <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 12h16" /><path d="M4 18h16" /><path d="M4 6h16" /><path d="M12 6v12" />
+                      </svg>
+                      <select id="guest-drawer-mesa-opcional"
+                        className="input"
+                        value={guestForm.tableId}
+                        onChange={(e) => setGuestForm((p) => ({ ...p, tableId: e.target.value }))}
+                      >
+                        <option value="">Sem Mesa</option>
+                        {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </div>
+                    <p style={HINT}>
+                      Para uma visão geral com arrastar-e-largar, use o separador &quot;Mesas&quot;.
+                    </p>
                   </div>
-                  <p style={HINT}>
-                    Para uma visão geral com arrastar-e-largar, use o separador &quot;Mesas&quot;.
-                  </p>
-                </div>
+                )}
 
                 <div className="field">
                   <label htmlFor="guest-drawer-mensagem-personalizada-do-convite" className="label">Mensagem Personalizada do Convite (Opcional)</label>

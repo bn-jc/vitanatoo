@@ -32,10 +32,11 @@ export default function ProgramItemRow({
         transition: "all 0.2s"
       }}
     >
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem", alignItems: "center" }}>
+      <div className="program-row-head">
         <input
           type="text"
           className="input input-plain"
+          aria-label="Hora"
           style={{ width: "90px", fontWeight: 700, textAlign: "center" }}
           placeholder="10:00"
           value={item.time || ""}
@@ -43,8 +44,9 @@ export default function ProgramItemRow({
         />
         <input
           type="text"
-          className="input input-plain"
-          style={{ flex: "1 1 130px", minWidth: 0, fontWeight: 600 }}
+          className="input input-plain program-row-title"
+          aria-label="Momento"
+          style={{ fontWeight: 600 }}
           placeholder={titleExample}
           value={item.title || ""}
           onChange={e => onFieldChange("title", e.target.value)}
@@ -52,16 +54,19 @@ export default function ProgramItemRow({
         <button
           type="button"
           onClick={onToggleExpand}
-          className="btn btn-ghost"
-          style={{ padding: "0.4rem", borderRadius: "50%" }}
+          className="btn btn-ghost btn-icon"
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? "Ocultar detalhes" : "Mostrar detalhes"}
           title={isExpanded ? "Ocultar detalhes" : "Mostrar detalhes"}
         >
           {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
         <button
           type="button"
-          className="btn btn-ghost"
-          style={{ padding: "0.4rem", color: "hsl(var(--error))", borderRadius: "50%" }}
+          className="btn btn-ghost btn-icon"
+          aria-label={`Remover ${item.title || "momento"}`}
+          title="Remover"
+          style={{ color: "hsl(var(--error))" }}
           onClick={onRemove}
         >
           <Trash2 size={16} />

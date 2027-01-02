@@ -41,9 +41,4 @@ describe("<GuestActionButtons />", () => {
     expect(link.tagName).toBe("A");
     expect(link.getAttribute("href")).toBe("/sabado/ana-silva");
   });
-
-  it("uses compact WhatsApp title in compact mode", () => {
-    render(<GuestActionButtons {...baseProps} compact />);
-    expect(screen.getByTitle("WhatsApp")).toBeInTheDocument();
-  });
 });

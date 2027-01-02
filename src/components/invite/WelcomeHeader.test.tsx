@@ -16,7 +16,7 @@ const base = { inv, c, f, hasParentsDisplay: true, welcomeText: "Convidam-vos pa
 describe("<WelcomeHeader />", () => {
   it("classic: script event title and parents, no couple names", () => {
     render(<WelcomeHeader {...base} layout="classic" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Casamento" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /^Casamento ?, Nélson & Sheila$/ })).toBeInTheDocument();
     expect(screen.getByText("Armando Macamo")).toBeInTheDocument();
     expect(screen.queryByText("Nélson & Sheila")).not.toBeInTheDocument();
   });
@@ -25,6 +25,18 @@ describe("<WelcomeHeader />", () => {
     render(<WelcomeHeader {...base} inv={{ ...inv, openingNames: true }} layout="classic" />);
     expect(screen.getByText("Nélson & Sheila")).toBeInTheDocument();
     expect(screen.getByText(/19 de Dezembro de 2026/)).toHaveTextContent("Fortaleza de Maputo");
+  });
+
+  it.each(["classic", "card"] as const)("%s with compactOpening: no full empty screen before the photos, same words", (layout) => {
+    const { container, rerender } = render(<WelcomeHeader {...base} layout={layout} />);
+    const text = container.textContent;
+    const screenOf = () => container.firstElementChild as HTMLElement;
+    expect(screenOf().style.minHeight).toBe("100vh");
+    expect(screen.getByRole("button", { name: "Ver os noivos" })).toBeInTheDocument();
+    rerender(<WelcomeHeader {...base} inv={{ ...inv, compactOpening: true }} layout={layout} />);
+    expect(screenOf().style.minHeight).toBe("0");
+    expect(container.textContent).toBe(text);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("editorial: couple names as the headline over the cover photo, with date and venue", () => {

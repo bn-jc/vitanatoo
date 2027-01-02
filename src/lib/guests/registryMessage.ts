@@ -1,3 +1,4 @@
+import { isBirthday } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import { canReceiveRegistryMessage } from "@/lib/whatsapp-templates";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
@@ -39,7 +40,7 @@ export function getRegistrySendState(
   };
 }
 
-/** Whether the Messages tab shows the gift-list card: only for couples with a gift list. */
-export function showsRegistryCard(inv: Pick<Invitation, "registryStore" | "showRegistry">): boolean {
-  return !!inv.showRegistry || !!inv.registryStore?.trim();
+/** Whether the Messages tab shows the gift-list card: only for couples with a gift list (a birthday has no such message). */
+export function showsRegistryCard(inv: Pick<Invitation, "registryStore" | "showRegistry" | "type">): boolean {
+  return !isBirthday(inv) && (!!inv.showRegistry || !!inv.registryStore?.trim());
 }

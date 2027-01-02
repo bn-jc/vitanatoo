@@ -1,5 +1,5 @@
 import posthog from "posthog-js";
-import type { CapturedNetworkRequest } from "posthog-js";
+import type { CapturedNetworkRequest, CaptureResult } from "posthog-js";
 import type { SignupField } from "@/lib/signup";
 import type { SignupProblemReason } from "@/lib/signup-problems";
 
@@ -22,6 +22,22 @@ function redactNetworkRequest(req: CapturedNetworkRequest): CapturedNetworkReque
   }
 
   return req;
+}
+
+/**
+ * Drops the error Instagram's in-app browser causes on our pages: it adds its
+ * own autofill script, which calls a handler that isn't there. Nothing of ours
+ * uses that name and guests notice nothing. Only that one error: anything else
+ * must still reach PostHog.
+ */
+export function dropInAppBrowserErrors(event: CaptureResult | null): CaptureResult | null {
+  if (event?.event !== "$exception") return event;
+  const list: unknown = event.properties.$exception_list;
+  if (!Array.isArray(list) || list.length === 0) return event;
+  const allTheirs = list.every(
+    (e) => typeof e?.value === "string" && e.value.includes("_AutofillCallbackHandler")
+  );
+  return allTheirs ? null : event;
 }
 
 /** Runtime PostHog settings, read on the server by getPostHogConfig()
@@ -51,6 +67,7 @@ export function initPostHog(config: PostHogClientConfig) {
     // Said outright, since by default it follows capture_pageview: how long a page was open and how far it was scrolled.
     capture_pageleave: true,
     capture_exceptions: true,
+    before_send: dropInAppBrowserErrors,
     session_recording: {
       recordCrossOriginIframes: false,
       // Mask every input value (names, phone numbers, RSVP messages, gift

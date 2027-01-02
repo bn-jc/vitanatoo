@@ -1,12 +1,14 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Table as TableIcon, X } from "lucide-react";
 import { getTables, type Guest, type Table, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
+import { scrollBehaviour } from "@/lib/scroll-behaviour";
 import SeatMap from "./SeatMap";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 import { peopleComing } from "@/lib/guests/attending";
 import { renderFormattedText } from "@/lib/richText";
 
@@ -25,18 +27,10 @@ interface SeatingRevealButtonProps {
   guest?: Guest | null;
   title?: string;
   tracking?: InviteTrackingContext;
+  /** They said they can't come: there's no seat to show them. */
+  declined?: boolean;
   /** Draw the table from above with the guest's chairs (Invitation.showSeatMap). */
   showSeatMap?: boolean;
-}
-
-/** Small helper that calls onEscape when user presses Escape */
-function EscapeHandler({ onEscape }: { onEscape: () => void }) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onEscape]);
-  return null;
 }
 
 /**
@@ -47,23 +41,48 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking, showSeatMap = false, hosts = "os noivos" }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking, showSeatMap = false, hosts = "os noivos", declined = false }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  // Focus in and back, Tab kept inside, Escape and the phone's back close it.
+  useDialogA11y(dialogRef, open, close);
+  // The invitation stays where it was behind it.
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
 
   const isRevealed = !revealDate || new Date() >= new Date(revealDate);
 
+  // Out of the way while the answer's card is under it: the question, its
+  // buttons and the address stay clear of it.
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const shown = !!guest && !declined;
   useEffect(() => {
-    if (!guest || !isRevealed) return;
+    const card = document.getElementById("rsvp-card");
+    if (!shown || !card || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => buttonRef.current?.toggleAttribute("data-over-answer", entry.isIntersecting),
+      { rootMargin: "-70% 0px 0px 0px" },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [shown]);
+
+  useEffect(() => {
+    if (!guest || declined || !isRevealed) return;
     async function load() {
       const data = await getTables(invitationId);
       setTables(data);
     }
     load();
-  }, [invitationId, guest, isRevealed]);
+  }, [invitationId, guest, declined, isRevealed]);
 
-  // No known guest — there's no table to reveal, so there's nothing to show.
-  if (!guest) return null;
+  // No known guest, or one who isn't coming: there's no table to reveal, so there's nothing to show.
+  if (!guest || declined) return null;
 
   const table = tables.find(t => t.id === guest.tableId);
   const registryOut = registry ? isRegistryRevealed({ registryRevealDate: registry.revealDate }) : false;
@@ -71,6 +90,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
   return (
     <>
       <motion.button
+        ref={buttonRef}
         type="button"
         onClick={() => {
           setOpen(true);
@@ -109,8 +129,6 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
         {isRevealed ? "A Minha Mesa" : "Mesa em Breve"}
       </motion.button>
 
-      {open && <EscapeHandler onEscape={() => setOpen(false)} />}
-
       <AnimatePresence>
         {open && (
           <motion.div
@@ -118,6 +136,8 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="seating-reveal-title"
@@ -132,7 +152,9 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
               alignItems: "center",
               justifyContent: "center",
               zIndex: 9999,
-              padding: "1.5rem"
+              padding: "1.5rem",
+              overflowY: "auto",
+              outline: "none"
             }}
           >
             <motion.div
@@ -156,10 +178,12 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
               }}
             >
               <button
+                type="button"
+                aria-label="Fechar"
                 onClick={() => setOpen(false)}
-                style={{ position: "absolute", top: "1.25rem", right: "1.25rem", background: "none", border: "none", color: c.muted, cursor: "pointer", padding: "0.25rem" }}
+                style={{ position: "absolute", top: "0.75rem", right: "0.75rem", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: c.muted, cursor: "pointer" }}
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
 
               {!isRevealed ? (
@@ -190,9 +214,10 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                       type="button"
                       onClick={() => {
                         setOpen(false);
-                        document.getElementById("registry")?.scrollIntoView({ behavior: "smooth" });
+                        // After the dialog has let go of the page and stepped back in the history, which would undo the scroll.
+                        window.setTimeout(() => document.getElementById("registry")?.scrollIntoView({ behavior: scrollBehaviour() }), 250);
                       }}
-                      style={{ marginTop: "1rem", padding: "0.6rem 1.25rem", borderRadius: "999px", background: "transparent", color: c.primary, border: `1px solid ${c.primary}40`, fontSize: "0.85rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
+                      style={{ marginTop: "1rem", minHeight: 44, padding: "0.6rem 1.25rem", borderRadius: "999px", background: "transparent", color: c.primary, border: `1px solid ${c.primary}40`, fontSize: "0.85rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
                     >
                       Ver Lista de Presentes
                     </button>

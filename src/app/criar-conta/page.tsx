@@ -5,6 +5,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import { getSession } from "@/lib/session";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { getPublicPlans } from "@/lib/public-plans";
+import { offerDay } from "@/lib/plan-offer";
 import { formatPlanPrice } from "@/lib/plans";
 import SignupCard from "./SignupCard";
 
@@ -19,5 +20,5 @@ export default async function CriarContaPage({ searchParams }: { searchParams: P
   if (await getSession()) redirect(next ?? "/dashboard");
   const plans = await getPublicPlans();
   const chosen = plans.find((p) => p.name === plano);
-  return <SignupCard free={plans.length > 0} plan={chosen ? { name: chosen.name, price: formatPlanPrice(chosen) } : null} next={next} siteHost={getSiteUrl().replace(/^https?:\/\//, "").replace(/\/+$/, "")} />;
+  return <SignupCard free={plans.length > 0} plan={chosen ? { name: chosen.name, price: `${formatPlanPrice(chosen)} MZN${chosen.offer ? ` se pagar até ${offerDay(chosen.offer.until)}` : ""}` } : null} next={next} siteHost={getSiteUrl().replace(/^https?:\/\//, "").replace(/\/+$/, "")} />;
 }

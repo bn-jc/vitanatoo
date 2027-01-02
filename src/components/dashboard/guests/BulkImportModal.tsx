@@ -159,7 +159,7 @@ export default function BulkImportModal({
                 borderRadius: "1rem",
                 padding: "1rem 1.25rem",
                 marginBottom: "1.5rem",
-                color: "hsl(0 80% 60%)",
+                color: "hsl(var(--error))",
                 fontSize: "0.85rem",
                 maxHeight: "150px",
                 overflowY: "auto",
@@ -284,7 +284,7 @@ export default function BulkImportModal({
                         style={{
                           padding: "0.15rem 0.5rem",
                           borderRadius: "0.5rem",
-                          fontSize: "0.72rem",
+                          fontSize: "0.75rem",
                           fontWeight: 700,
                           background: g.id ? "hsl(200 70% 50% / 0.12)" : "hsl(145 60% 50% / 0.12)",
                           color: g.id ? "hsl(200 70% 45%)" : "hsl(var(--ok))",

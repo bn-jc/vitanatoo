@@ -67,8 +67,8 @@ export default function NextStepCard({ inv, guests, id, onPublish, onSaved }: Ne
   const content = {
     "add-guests": {
       icon: UserPlus,
-      title: "Adicione os seus convidados",
-      text: "Cada convidado recebe um link pessoal para confirmar a presença. Pode adicioná-los um a um ou importar uma lista do Excel.",
+      title: "A lista ainda está no caderno?",
+      text: "Aqui vê quem abriu o convite e quem já confirmou. Adicione os convidados um a um ou importe a lista do Excel.",
       action: "Adicionar convidados",
       href: `/dashboard/${id}/guests`,
     },
@@ -103,7 +103,7 @@ export default function NextStepCard({ inv, guests, id, onPublish, onSaved }: Ne
       <div className="next-step-icon"><Icon size={20} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <span className="next-step-eyebrow">Próximo passo</span>
-        <h3 className="next-step-title">{content.title}</h3>
+        <h2 className="next-step-title">{content.title}</h2>
         <p className="next-step-text">{content.text}</p>
       </div>
       {content.href ? (

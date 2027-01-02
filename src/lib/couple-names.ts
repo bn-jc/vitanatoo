@@ -5,8 +5,8 @@
  * dashboard. Text only: the invite's layout (photos and the parents'
  * columns) always stays groom left, bride right.
  * Null (every invitation made before the setting existed) keeps each spot's
- * original order, which is groom first everywhere except a few dashboard
- * labels and the gatefold splash, so nothing changes until the couple picks one.
+ * original order, which is groom first everywhere except
+ * the envelope and gatefold splashes, so nothing changes until the couple picks one.
  */
 import { isBirthday, honoreeName, ofHonoree } from "@/lib/invitation-types";
 

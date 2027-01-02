@@ -4,6 +4,7 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import { isWorld } from "@/lib/layouts";
 import { useInviteLayout } from "./InviteLayoutContext";
 import MagazineHero from "./magazine/MagazineHero";
 import { resolveLayout } from "@/lib/layouts";
@@ -14,6 +15,8 @@ import SmallPhoto from "./SmallPhoto";
 import BirthdayAge from "./BirthdayAge";
 import { defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
 import { renderFormattedText } from "@/lib/richText";
+import { placeMapUrl } from "@/lib/first-moment";
+import { formatDateWithWeekday } from "@/lib/date-utils";
 
 /**
  * A birthday's hero: the birthday person's photo (the cover photo; their
@@ -53,6 +56,11 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
   );
 }
 
+/** What the hosts say: the guest's own message, the invitation's, or the usual words. */
+export function heroMessage(inv: Invitation, guest: Guest | null | undefined, c: InviteColors) {
+  return renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+}
+
 interface InviteHeroProps {
   inv: Invitation;
   tmpl: Template;
@@ -67,6 +75,8 @@ interface InviteHeroProps {
   guest?: Guest | null;
   /** A birthday whose opening screen already shows her photo (the "regal" layout): no second portrait here. */
   hidePortrait?: boolean;
+  /** Starts at the top instead of centred, right under a compact opening (Invitation.compactOpening). */
+  followsOpening?: boolean;
 }
 
 export default function InviteHero({
@@ -78,7 +88,8 @@ export default function InviteHero({
   formatDate,
   scrollToNext,
   guest,
-  hidePortrait = false
+  hidePortrait = false,
+  followsOpening = false
 }: InviteHeroProps) {
   const getPhotoStyleClass = () => {
     const shape = inv.photoShape || tmpl.styles.photoShape;
@@ -117,7 +128,10 @@ export default function InviteHero({
   };
 
   const birthday = isBirthday(inv);
-  const magazine = useInviteLayout() === "magazine";
+  const layout = useInviteLayout();
+  const magazine = layout === "magazine";
+  // In the panels layout the person says it themselves, on the opening page (PanelsWelcome).
+  const saidAlready = layout === "panels";
   // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
@@ -143,6 +157,9 @@ export default function InviteHero({
     </div>
   );
 
+  // The cloth layout has just said their names, right above: under the photos only when there's more to say.
+  const namedAbove = layout === "cloth" && ![inv.groomName, inv.brideName].some((n) => n.trim().includes(" "));
+
   /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
   const couplePhotos = (
     <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
@@ -160,7 +177,7 @@ export default function InviteHero({
             {personPhoto(inv.groomImage, inv.groomFocus, inv.groomName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.groomName}
           </div>
@@ -185,7 +202,7 @@ export default function InviteHero({
             {personPhoto(inv.brideImage, inv.brideFocus, inv.brideName)}
           </div>
         </div>
-        {!isDefaultNames && (
+        {!isDefaultNames && !namedAbove && (
           <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
             {inv.brideName}
           </div>
@@ -196,7 +213,7 @@ export default function InviteHero({
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
     ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
-  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+  const message = heroMessage(inv, guest, c);
   const hosts = birthday ? inv.hostsLine?.trim() : "";
 
   if (magazine) {
@@ -222,7 +239,7 @@ export default function InviteHero({
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
+        justifyContent: followsOpening ? "flex-start" : "center",
         alignItems: "center",
         boxSizing: "border-box",
         position: "relative",
@@ -241,12 +258,12 @@ export default function InviteHero({
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
           {calendar ?? (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
-              <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
+              <Calendar size={20} color={c.primary} aria-hidden="true" /> <span>{formatDateWithWeekday(inv.eventDate)}</span>
             </div>
           )}
           {inv.location && (
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`}
+              href={placeMapUrl(inv) ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="invite-hero-loc-btn"
@@ -262,13 +279,13 @@ export default function InviteHero({
             </a>
           )}
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
-          <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
-            &ldquo;
-            {message}
-            &rdquo;
-          </p>
+          {!saidAlready && (
+            <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
+              &ldquo;{message}&rdquo;
+            </p>
+          )}
           {hosts && (
-            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>
+            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line", ...(isWorld(layout) ? { fontFamily: `'${f.body}', sans-serif`, fontWeight: 700, textWrap: "balance" } : {}) }}>
               {/* Written on several lines, the names start on their own, under "Com carinho,". */}
               Com carinho,{hosts.includes("\n") ? "\n" : " "}{hosts}
             </p>
@@ -287,9 +304,9 @@ export default function InviteHero({
           border: "none",
           cursor: "pointer",
           color: c.primary,
-          padding: 0,
-          marginTop: "auto",
-          paddingTop: "2rem"
+          // The arrow keeps its place; the padding makes it easy to tap.
+          padding: "2rem 13px 13px",
+          margin: "auto 0 -13px"
         }}
       >
         <svg

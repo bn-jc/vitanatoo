@@ -34,6 +34,24 @@ describe("<SeatingRevealButton />", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("renders nothing for a guest who said they can't come", () => {
+    const { container } = render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest()} declined />);
+    expect(container).toBeEmptyDOMElement();
+    expect(getTablesMock).not.toHaveBeenCalled();
+  });
+
+  it("takes the focus and holds the page still while open, and gives both back", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest()} />);
+    const opener = screen.getByRole("button", { name: "A Minha Mesa" });
+    await user.click(opener);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+    expect(document.body.style.overflow).toBe("hidden");
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(document.body.style.overflow).toBe("");
+  });
+
   it("shows a floating button instead of an inline section", () => {
     render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest()} />);
     expect(screen.getByRole("button", { name: /A Minha Mesa|Mesa em Breve/ })).toBeInTheDocument();
@@ -78,7 +96,8 @@ describe("<SeatingRevealButton />", () => {
     await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
     expect(screen.getByText(/a lista de presentes já está disponível/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ver Lista de Presentes" }));
-    expect(target.scrollIntoView).toHaveBeenCalled();
+    // Once the dialog has let go of the page, which would undo it.
+    await waitFor(() => expect(target.scrollIntoView).toHaveBeenCalled());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     target.remove();
   });

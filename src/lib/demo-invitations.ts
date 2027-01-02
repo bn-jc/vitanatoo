@@ -15,16 +15,13 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
 
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
 
-/** A free-licence photo from Unsplash, which asks for it to be loaded from there. */
-const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?q=75&w=1200&auto=format`;
-const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
-
-/** Drawings (public/demo-art) for a demo that shouldn't show anyone's photos:
- * bundled with the app, so they need no storage. */
+/** Our own drawings (public/demo-art), bundled with the app, so they need no
+ * storage. No demo shows a photo: neither a real person nor someone else's picture. */
 export const DEMO_ART = "/demo-art";
 
-/** Each wedding demo's own couple: free-licence photos from Pexels, cropped and
- * bundled (public/demo-art/casais), so no two demos show the same people. */
+/** Each wedding demo's own drawn couple (public/demo-art/casais, by
+ * scripts/demo-couples.mjs), so no two demos show the same people. Keep the
+ * file names: an invitation copied from a demo links to them. */
 const couplePhotos = (couple: string, story: string): Pick<Invitation, "splashImage" | "groomImage" | "brideImage" | "storyImage"> => {
   const photo = (name: string) => `${DEMO_ART}/casais/${couple}-${name}.jpg`;
   return { splashImage: photo("capa"), groomImage: photo("noivo"), brideImage: photo("noiva"), storyImage: photo(story) };
@@ -58,8 +55,8 @@ const DEMO_BASE: Partial<Invitation> = {
 /**
  * A birthday demo starts from what a new birthday invitation gets
  * (birthdayInvitationDefaults: no couple, parents, story, gift list or
- * tables), published, with music and the cover. No photos of its own: the
- * demo photos are of a couple (a birthday can use DEMO_ART's drawings).
+ * tables), published, with music and the cover. No pictures of its own: the
+ * couples' are for weddings (a birthday can use DEMO_ART's drawings).
  */
 function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0], own: Partial<Invitation>): Invitation {
   return {
@@ -142,18 +139,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomName: 'Ivan',
     eventDate: '2027-05-22T15:00:00.000Z',
     location: 'Marginal de Maputo',
-    splashImage: REVISTA_PHOTO,
+    ...couplePhotos('revista', 'historia'),
     splashFocus: '50% 62%',
-    // The groom and the bride from the same photo, turned to face each other.
-    groomImage: `${REVISTA_PHOTO}&rect=1931,2887,1245,1658&flip=h`,
-    brideImage: `${REVISTA_PHOTO}&rect=946,2987,996,1328&flip=h`,
-    storyImage: unsplash('1532712938310-34cb3982ef74'),
-    galleryImages: [
-      { url: unsplash('1520854221256-17451cc331bf') },
-      { url: unsplash('1460978812857-470ed1c77af0') },
-      { url: unsplash('1529636798458-92182e662485') },
-      { url: unsplash('1519225421980-715cb0215aed') },
-    ],
+    galleryImages: coupleGallery('revista', undefined, undefined, undefined, undefined),
     storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
     programItems: [
       { id: '1', time: '15:00', title: 'Cerimónia', location: 'Jardim da Marginal' },
@@ -203,6 +191,25 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ],
   } as Invitation,
 
+  "demo-vitana-casamentos": {
+    ...DEMO_BASE,
+    ...templateStart('vitana-casamentos'),
+    id: 'demo-vitana-casamentos',
+    title: 'Vitana Casamentos Demo: Tânia & Celso',
+    brideName: 'Tânia',
+    groomName: 'Celso',
+    eventDate: '2027-11-20T11:00:00.000Z',
+    location: 'Matola',
+    ...couplePhotos('vitana', 'historia'),
+    galleryImages: coupleGallery('vitana', undefined, undefined, undefined, undefined),
+    storyContent: 'Tudo começou num chapa para a Matola, com um botão solto e uma agulha emprestada. O botão ficou preso, e nós também. Sete anos depois, continuamos na mesma linha.',
+    programItems: [
+      { id: '1', time: '11:00', title: 'Cerimónia Religiosa', location: 'Paróquia da Matola' },
+      { id: '2', time: '13:30', title: 'Almoço', location: 'Quinta das Mangueiras', directions: 'Dez minutos de carro da igreja' },
+      { id: '3', time: '16:00', title: 'Bolo e Marrabenta', location: 'Jardim da Quinta' }
+    ],
+  } as Invitation,
+
   // A little girl's first birthday, set up the way a real family used the
   // template: envelope, arch all in gold, balloons, verse, captioned gallery
   // and a closing note. Everyone and everywhere in it is made up.
@@ -222,7 +229,6 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       customColors: { primary: '#952fa2' },
       decoration: 'balloons',
       specialEffect: 'balloons',
-      dateStyle: 'calendar',
       verseText: 'Tudo crê, tudo espera, tudo suporta.',
       verseRef: '1 Cor 13:7',
       programItems: [
@@ -293,12 +299,174 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       showGallery: true,
       galleryImages: [
-        { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
-        { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },
-        { url: `${DEMO_ART}/bolo.jpg`, caption: 'E chegou a festa' },
+        { url: `${DEMO_ART}/livro/denzel.jpg`, caption: 'O herói da história' },
+        { url: `${DEMO_ART}/livro/contos.jpg`, caption: 'O coelho e o cágado, outra vez' },
+        { url: `${DEMO_ART}/livro/bolo.jpg`, caption: 'E chegou a festa' },
       ],
     },
   ),
+
+  "demo-vitana-aniversarios": birthdayDemo(
+    { honoreeName: 'Nádia Zandamela', honoreePronoun: 'ela', honoreeAge: 30, honoreeRelation: 'proprio', templateId: 'vitana-aniversarios' },
+    {
+      id: 'demo-vitana-aniversarios',
+      title: 'Vitana Aniversários Demo: Nádia',
+      eventDate: '2027-10-23T16:00:00.000Z',
+      location: 'Triunfo, Maputo',
+      splashImage: `${DEMO_ART}/aniversariante.jpg`,
+      programItems: [
+        { id: '1', time: '16:00', title: 'Chegada e Petiscos', location: 'Varanda da Casa', directions: 'Chamuças, rissóis e badjias' },
+        { id: '2', time: '18:00', title: 'Jantar', location: 'Quintal', directions: 'Matapa e frango à zambeziana' },
+        { id: '3', time: '20:00', title: 'Bolo e Parabéns', location: 'Debaixo da Acácia' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/chamucas.jpg`, caption: 'As chamuças acabam sempre primeiro' },
+        { url: `${DEMO_ART}/bolo-velas.jpg`, caption: 'O bolo do ano passado' },
+        { url: `${DEMO_ART}/baloes.jpg`, caption: 'E ainda sobraram balões' },
+      ],
+    },
+  ),
+
+  "demo-otaku": birthdayDemo(
+    { honoreeName: 'Yuran Sitoe', honoreePronoun: 'ele', honoreeAge: 18, honoreeRelation: 'proprio', templateId: 'otaku' },
+    {
+      id: 'demo-otaku',
+      title: 'Otaku Demo: Yuran',
+      eventDate: '2027-09-25T15:00:00.000Z',
+      location: 'Polana Caniço, Maputo',
+      splashImage: `${DEMO_ART}/otaku/heroi.jpg`,
+      splashFocus: '50% 52%',
+      programItems: [
+        { id: '1', time: '15:00', title: 'Chegada dos Companheiros', location: 'Quintal da Família Sitoe' },
+        { id: '2', time: '16:00', title: 'Torneio de Jogos', location: 'Sala Grande', directions: 'Da consola ao ntxuva' },
+        { id: '3', time: '19:00', title: 'Bolo e Parabéns', location: 'Terraço' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/otaku/badjia.jpg`, caption: 'A última badjia' },
+        { url: `${DEMO_ART}/otaku/chapa.jpg`, caption: 'O chapa não espera!' },
+        { url: `${DEMO_ART}/otaku/salto.jpg`, caption: 'Fim das aulas!' },
+        { url: `${DEMO_ART}/otaku/bolo.jpg`, caption: 'O grande final' },
+      ],
+    },
+  ),
+
+  "demo-futebol": birthdayDemo(
+    { honoreeName: 'Ivandro Macamo', honoreePronoun: 'ele', honoreeAge: 8, honoreeRelation: 'filho', hostsLine: 'Os pais do Ivandro', templateId: 'futebol' },
+    {
+      id: 'demo-futebol',
+      title: 'Futebol Demo: Ivandro',
+      eventDate: '2027-07-24T14:30:00.000Z',
+      location: 'Costa do Sol, Maputo',
+      splashImage: `${DEMO_ART}/futebol/craque.jpg`,
+      splashFocus: '50% 45%',
+      programItems: [
+        { id: '1', time: '14:30', title: 'Chegada e Aquecimento', location: 'Campo da Costa do Sol' },
+        { id: '2', time: '15:00', title: 'O Grande Jogo', location: 'Relvado Principal' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Debaixo das Casuarinas' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/futebol/chuteiras.jpg`, caption: 'As chuteiras novas' },
+        { url: `${DEMO_ART}/futebol/golo.jpg`, caption: 'O golo de domingo' },
+        { url: `${DEMO_ART}/futebol/taca.jpg`, caption: 'A taça do bairro' },
+        { url: `${DEMO_ART}/futebol/xingufo.jpg`, caption: 'O primeiro xingufo' },
+      ],
+    },
+  ),
+
+  "demo-boneca": birthdayDemo(
+    { honoreeName: 'Kiara Nhantumbo', honoreePronoun: 'ela', honoreeAge: 7, honoreeRelation: 'filho', hostsLine: 'Os pais da Kiara', templateId: 'boneca' },
+    {
+      id: 'demo-boneca',
+      title: 'Boneca Demo: Kiara',
+      eventDate: '2027-08-21T15:00:00.000Z',
+      location: 'Sommerschield, Maputo',
+      splashImage: `${DEMO_ART}/boneca/kiara.jpg`,
+      splashFocus: '50% 42%',
+      programItems: [
+        { id: '1', time: '15:00', title: 'Chegada e Lanche', location: 'Casa da Avó Lina' },
+        { id: '2', time: '16:00', title: 'Desfile de Capulanas', location: 'Jardim' },
+        { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: 'Varanda' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/boneca/oculos.jpg`, caption: 'Pronta para o desfile' },
+        { url: `${DEMO_ART}/boneca/pano.jpg`, caption: 'A boneca que a avó fez' },
+        { url: `${DEMO_ART}/boneca/bolo.jpg`, caption: 'O bolo que ela escolheu' },
+        { url: `${DEMO_ART}/boneca/baloes.jpg`, caption: 'Tudo cor-de-rosa' },
+      ],
+    },
+  ),
+
+  "demo-safari": birthdayDemo(
+    { honoreeName: 'Milton Cumbe', honoreePronoun: 'ele', honoreeAge: 5, honoreeRelation: 'filho', hostsLine: 'Os pais do Milton', templateId: 'safari' },
+    {
+      id: 'demo-safari',
+      title: 'Safari Demo: Milton',
+      eventDate: '2027-06-12T14:00:00.000Z',
+      location: 'Bairro Triunfo, Maputo',
+      splashImage: `${DEMO_ART}/safari/milton.jpg`,
+      splashFocus: '50% 40%',
+      programItems: [
+        { id: '1', time: '14:00', title: 'Chegada dos Exploradores', location: 'Jardim da Família Cumbe' },
+        { id: '2', time: '15:00', title: 'Caça às Pegadas', location: 'Relvado' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Debaixo da Mangueira' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/safari/leao.jpg`, caption: 'O rei da Gorongosa' },
+        { url: `${DEMO_ART}/safari/elefante.jpg`, caption: 'Banho no rio Save' },
+        { url: `${DEMO_ART}/safari/girafa.jpg`, caption: 'A alta do Zinave' },
+        { url: `${DEMO_ART}/safari/zebra.jpg`, caption: 'De pijama' },
+      ],
+    },
+  ),
+
+  "demo-disco-de-ouro": birthdayDemo(
+    { honoreeName: 'Sandra Cossa', honoreePronoun: 'ela', honoreeAge: 40, honoreeRelation: 'proprio', templateId: 'disco-de-ouro' },
+    {
+      id: 'demo-disco-de-ouro',
+      title: 'Disco de Ouro Demo: Sandra',
+      eventDate: '2027-10-30T18:00:00.000Z',
+      location: 'Baixa, Maputo',
+      splashImage: `${DEMO_ART}/disco/sandra.jpg`,
+      splashFocus: '50% 38%',
+      programItems: [
+        { id: '1', time: '18:00', title: 'Chegada e Petiscos', location: 'Terraço do Prédio Azul' },
+        { id: '2', time: '19:30', title: 'Jantar', location: 'Sala Grande' },
+        { id: '3', time: '21:00', title: 'Bolo e Parabéns', location: 'Terraço' },
+        { id: '4', time: '21:30', title: 'Marrabenta e Pista Aberta', location: 'Sala Grande' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/disco/pista.jpg`, caption: 'Marrabenta até tarde' },
+        { url: `${DEMO_ART}/disco/timbila.jpg`, caption: 'Timbila em Zavala' },
+        { url: `${DEMO_ART}/disco/cassete.jpg`, caption: 'Gravada da rádio' },
+        { url: `${DEMO_ART}/disco/radio.jpg`, caption: 'O rádio da avó' },
+      ],
+    },
+  ),
+
+  "demo-nossa-capulana": {
+    ...DEMO_BASE,
+    ...templateStart('nossa-capulana'),
+    id: 'demo-nossa-capulana',
+    title: 'Capulana Demo: Amélia & Nélio',
+    brideName: 'Amélia',
+    groomName: 'Nélio',
+    eventDate: '2027-08-28T10:00:00.000Z',
+    location: 'Ilha de Moçambique',
+    ...couplePhotos('capulana', 'historia'),
+    galleryImages: coupleGallery('capulana', 'Dividida ao meio', undefined, 'Alianças prontas', undefined),
+    storyContent: 'Ela procurava um pano no mercado e ele já o tinha na mão. Discutiram o preço, dividiram a capulana ao meio e nunca mais se largaram.',
+    programItems: [
+      { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Igreja da Misericórdia' },
+      { id: '2', time: '12:30', title: 'Almoço em Família', location: 'Quintal da Tia Zaina', directions: 'Cinco minutos a pé da igreja' },
+      { id: '3', time: '16:00', title: 'Tufo e Dança', location: 'Praia da Ponta' }
+    ],
+  } as Invitation,
 };
 
 /**

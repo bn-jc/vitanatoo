@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createInvitation } from "./invitations";
+import { createInvitation, getMessages } from "./invitations";
 import { canonicalDemoSlug, DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./demo-invitations";
 
 const fetchMock = vi.fn();
@@ -50,4 +50,12 @@ describe("demo slugs", () => {
       expect(inv.id).toBe(slug);
     }
   });
+});
+
+it("asks for no mural of an invitation still being made (its preview has no real id)", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  expect(await getMessages("preview")).toEqual([]);
+  expect(fetchMock).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

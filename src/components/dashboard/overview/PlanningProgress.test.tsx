@@ -33,15 +33,15 @@ describe("<PlanningProgress /> RSVP deadline", () => {
     expect(screen.getByText(/7 dias antes do casamento/)).toBeInTheDocument();
   });
 
-  it("says RSVPs are closed once the deadline has passed", () => {
+  it("says answers are closed once the deadline has passed", () => {
     render(<PlanningProgress id="inv1" inv={inv({ rsvpDeadlineDate: "2027-04-01T00:00:00.000Z" })} guests={[guest("PENDING", 2)]} />);
-    expect(screen.getByText(/RSVP encerrado a/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "2 sem resposta" })).toHaveAttribute("href", "/dashboard/inv1/guests?filter=PENDING");
+    expect(screen.getByText(/Respostas fechadas a/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver quem falta responder" })).toHaveAttribute("href", "/dashboard/inv1/guests?filter=PENDING");
   });
 
-  it("links the pending people count to the filtered guest list", () => {
+  it("links to who is missing on the filtered guest list", () => {
     render(<PlanningProgress id="inv1" inv={inv()} guests={[guest("PENDING", 3), guest("PENDING", 1), guest("CONFIRMED", 2)]} />);
-    expect(screen.getByRole("link", { name: "4 pendentes" })).toHaveAttribute("href", "/dashboard/inv1/guests?filter=PENDING");
+    expect(screen.getByRole("link", { name: "Ver quem falta responder" })).toHaveAttribute("href", "/dashboard/inv1/guests?filter=PENDING");
   });
 
   it("shows no deadline row without an event date or deadline", () => {
@@ -71,8 +71,7 @@ describe("<PlanningProgress /> invites", () => {
   it("calls out failed sends", () => {
     render(<PlanningProgress id="inv1" inv={inv()} guests={[g("a", "PENDING", "FAILED"), g("b", "PENDING", "SENT")]} />);
     expect(screen.getByText("1/2 enviados")).toBeInTheDocument();
-    expect(screen.getByText("1 envio falhou.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver mensagens" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 envio falhou" })).toHaveAttribute("href", "/dashboard/inv1/guests?section=broadcast&lista=falharam");
   });
 
   it("says everyone has been invited, with no link, when nothing is left", () => {

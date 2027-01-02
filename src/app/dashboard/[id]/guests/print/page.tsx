@@ -169,7 +169,7 @@ export default function PrintGuestListPage() {
 
       <div style={{ maxWidth: 800, margin: "0 auto", padding: "2.5rem 1.5rem" }}>
         <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
-          {invitationNames(inv, "bride-first")}
+          {invitationNames(inv)}
         </h1>
         <p style={{ margin: "0.25rem 0 0", color: "#555", fontSize: "0.95rem" }}>
           {formatDate(inv.eventDate)}{inv.location ? ` — ${inv.location}` : ""}

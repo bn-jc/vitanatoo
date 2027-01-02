@@ -24,11 +24,11 @@ export default function LayoutPicker({ value, templateLayout, onChange, primaryC
   const templateLabel = LAYOUTS.find((l) => l.id === templateLayout)?.label ?? templateLayout;
   const options: { id: 'centered' | InviteLayout; label: string; description: string }[] = [
     { id: 'centered', label: 'Do modelo', description: `Usa o layout do modelo escolhido (${templateLabel})` },
-    ...LAYOUTS.filter(offered),
+    ...LAYOUTS.filter(offered).map((l) => (birthday && l.birthdayDescription ? { ...l, description: l.birthdayDescription } : l)),
   ];
 
   return (
-    <div role="radiogroup" aria-label="Layout da página" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "0.75rem" }}>
+    <div role="radiogroup" aria-label="Disposição da página" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "0.75rem" }}>
       {options.map((o) => {
         const selected = o.id === 'centered' ? explicit === null : explicit === o.id;
         return (

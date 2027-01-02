@@ -1,15 +1,24 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
-import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { formatCoupleFirstNames, invitationNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import { parentRows } from "@/lib/parents";
 import ParentName from "./ParentName";
 import MagazineWelcome from "./magazine/MagazineWelcome";
+import ThreadWelcome from "./thread/ThreadWelcome";
+import CandlesWelcome from "./candles/CandlesWelcome";
+import PanelsWelcome from "./panels/PanelsWelcome";
+import PitchWelcome from "./pitch/PitchWelcome";
+import TrailWelcome from "./trail/TrailWelcome";
+import ClothWelcome from "./cloth/ClothWelcome";
+import PlaqueWelcome from "./vinyl/PlaqueWelcome";
+import BoxWelcome from "./toybox/BoxWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
 import { motion, useReducedMotion } from "framer-motion";
+import { Check } from "lucide-react";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
 
 export interface WelcomeHeaderProps {
@@ -23,6 +32,8 @@ export interface WelcomeHeaderProps {
   welcomeText: string;
   formatDate: (dateStr: string) => string;
   onScrollNext: () => void;
+  /** Set once the guest has confirmed: takes them to where and when, which is what they came back for. */
+  onSeeDetails?: () => void;
 }
 
 /**
@@ -33,6 +44,14 @@ export interface WelcomeHeaderProps {
 export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "editorial") return <EditorialWelcome {...props} />;
   if (props.layout === "magazine") return <MagazineWelcome {...props} />;
+  if (props.layout === "thread") return <ThreadWelcome {...props} />;
+  if (props.layout === "candles" && isBirthday(props.inv)) return <CandlesWelcome {...props} />;
+  if (props.layout === "panels" && isBirthday(props.inv)) return <PanelsWelcome {...props} />;
+  if (props.layout === "trail" && isBirthday(props.inv)) return <TrailWelcome {...props} />;
+  if (props.layout === "vinyl" && isBirthday(props.inv)) return <PlaqueWelcome {...props} />;
+  if (props.layout === "cloth") return <ClothWelcome {...props} />;
+  if (props.layout === "toybox" && isBirthday(props.inv)) return <BoxWelcome {...props} />;
+  if (props.layout === "pitch" && isBirthday(props.inv)) return <PitchWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
   // Built around the birthday person's photo, so only a birthday has it.
   if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;
@@ -52,9 +71,9 @@ function ScrollButton({ color, onClick, label = "Ver os noivos" }: { color: stri
         border: "none",
         cursor: "pointer",
         color,
-        padding: 0,
-        marginTop: "auto",
-        paddingTop: "2rem"
+        // The arrow keeps its place; the padding makes it easy to tap.
+        padding: "2rem 13px 13px",
+        margin: "auto 0 -13px"
       }}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -64,9 +83,10 @@ function ScrollButton({ color, onClick, label = "Ver os noivos" }: { color: stri
 
 /** Addressed like an envelope: a small "Para" label over the guest's name,
  * set large in the heading font so it reads as the invitation's addressee. */
-function GuestGreeting({ guest, c, f, onImage }: { guest?: Guest | null; c: InviteColors; f: InviteFonts; onImage?: boolean }) {
+export function GuestGreeting({ guest, c, f, onImage, onSeeDetails }: { guest?: Guest | null; c: InviteColors; f: InviteFonts; onImage?: boolean; onSeeDetails?: () => void }) {
   if (!guest) return null;
   return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", maxWidth: "100%" }}>
     <div style={{
       display: "flex",
       flexDirection: "column",
@@ -101,12 +121,24 @@ function GuestGreeting({ guest, c, f, onImage }: { guest?: Guest | null; c: Invi
         {guest.name}
       </span>
     </div>
+    {onSeeDetails && <ConfirmedLine color={onImage ? "#ffffff" : c.text} onClick={onSeeDetails} />}
+    </div>
+  );
+}
+
+/** For a guest who already confirmed, right under their name. */
+export function ConfirmedLine({ color, onClick, align = "center" }: { color: string; onClick: () => void; align?: "center" | "left" }) {
+  return (
+    <button type="button" onClick={onClick} style={{ display: "inline-flex", alignItems: "center", justifyContent: align === "left" ? "flex-start" : "center", gap: "0.4rem", minHeight: 44, padding: align === "left" ? 0 : "0 0.75rem", background: "none", border: "none", color, fontFamily: "inherit", fontSize: "0.95rem", lineHeight: 1.4, textAlign: align, cursor: "pointer", touchAction: "manipulation" }}>
+      <Check size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+      <span>Presença confirmada · <span style={{ fontWeight: 700, whiteSpace: "nowrap", textDecoration: "underline", textUnderlineOffset: "3px" }}>Ver local e horas</span></span>
+    </button>
   );
 }
 
 /** Parents grid: groom | bride columns (Mozambican convention), fathers row
  * first, then mothers; one centred column when only one family is named. */
-function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
+export function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
   inv: Invitation; c: InviteColors; f: InviteFonts; textColor: string; labelColor: string; marginBottom: string;
 }) {
   const rows = parentRows(inv);
@@ -148,30 +180,45 @@ const screenStyle: React.CSSProperties = {
   textAlign: "center"
 };
 
-function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
-  const names = inv.openingNames && !isBirthday(inv) ? coupleNames(inv) : "";
-  return (
-    <div style={screenStyle}>
-      <GuestGreeting guest={guest} c={c} f={f} />
+/**
+ * With Invitation.compactOpening: only as tall as what it says, so the photos
+ * follow on the same screen instead of after a mostly empty one. Each
+ * layout's top padding still clears the buttons fixed there.
+ */
+const compactScreenStyle: React.CSSProperties = {
+  ...screenStyle,
+  minHeight: 0,
+  justifyContent: "flex-start",
+  gap: "1.75rem",
+};
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: "auto 0" }}>
-        {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom="3rem" />}
+function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext, onSeeDetails }: WelcomeHeaderProps) {
+  const names = inv.openingNames && !isBirthday(inv) ? coupleNames(inv) : "";
+  // "Casamento" alone says little to someone who hears the page instead of seeing the photos under it.
+  const unseenNames = names ? "" : `${inv.eventTitle?.trim() ? ", " : ""}${invitationNames(inv, "groom-first")}`;
+  const compact = !!inv.compactOpening;
+  return (
+    <div style={compact ? { ...compactScreenStyle, padding: `${guest ? "4.5rem" : "5.5rem"} 1.5rem 0.5rem` } : screenStyle}>
+      <GuestGreeting guest={guest} c={c} f={f} onSeeDetails={onSeeDetails} />
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: compact ? 0 : "auto 0" }}>
+        {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom={compact ? "1.75rem" : "3rem"} />}
 
         {welcomeText && (
-          <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{welcomeText}</p>
+          <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: compact ? "0.5rem" : "2rem" }}>{welcomeText}</p>
         )}
         {inv.eventTitle && inv.eventTitle.trim() !== "" && (
           <>
-            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
+            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: compact ? "0 0 0.5rem" : "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}{unseenNames && <span className="sr-only">{unseenNames}</span>}</h1>
             {hasParentsDisplay && (
-              <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, marginTop: "0.5rem", letterSpacing: "0.1em" }}>dos seus filhos</p>
+              <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, margin: compact ? "0 0 0.75rem" : "0.5rem 0 0", letterSpacing: "0.1em" }}>dos seus filhos</p>
             )}
           </>
         )}
         {names && <NamesAndDate names={names} inv={inv} c={c} f={f} formatDate={formatDate} />}
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      {!compact && <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />}
     </div>
   );
 }
@@ -181,7 +228,7 @@ function coupleNames(inv: Invitation): string {
   return formatCoupleFirstNames(inv);
 }
 
-function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
+function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext, onSeeDetails }: WelcomeHeaderProps) {
   const cover = inv.splashImage || inv.storyImage || inv.galleryImages?.[0]?.url || null;
   // A broken cover falls back to the gradient behind it, not a broken-image
   // icon. onError covers failures after hydration; the effect catches an
@@ -225,7 +272,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
       )}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.12) 35%, rgba(0,0,0,0.7) 100%)" }} />
       <div style={{ position: "absolute", top: "4rem", left: 0, right: 0, zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2rem", padding: "0 1.5rem" }}>
-        <GuestGreeting guest={guest} c={c} f={f} onImage />
+        <GuestGreeting guest={guest} c={c} f={f} onImage onSeeDetails={onSeeDetails} />
         {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={white} labelColor={soft} marginBottom="0" />}
       </div>
 
@@ -268,10 +315,11 @@ function NamesAndDate({ names, inv, c, f, formatDate }: Pick<WelcomeHeaderProps,
   );
 }
 
-function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
+function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext, onSeeDetails }: WelcomeHeaderProps) {
+  const compact = !!inv.compactOpening;
   return (
-    <div style={{ ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
-      <GuestGreeting guest={guest} c={c} f={f} />
+    <div style={compact ? { ...compactScreenStyle, padding: `${guest ? "4.5rem" : "5.5rem"} 1rem 0.5rem` } : { ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
+      <GuestGreeting guest={guest} c={c} f={f} onSeeDetails={onSeeDetails} />
 
       <div
         className="invite-welcome-card"
@@ -291,7 +339,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
         <NamesAndDate names={coupleNames(inv)} inv={inv} c={c} f={f} formatDate={formatDate} />
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      {!compact && <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />}
     </div>
   );
 }
@@ -300,7 +348,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
  * The "Princesa de Deus" opening: the birthday girl first and largest — her
  * photo in a gold arch under a crown — her name in script and her age.
  */
-function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
+function RegalWelcome({ inv, c, f, guest, onScrollNext, onSeeDetails }: WelcomeHeaderProps) {
   const reduce = useReducedMotion();
   const title = inv.eventTitle?.trim() || (inv.honoreeName ?? "").trim().split(/\s+/)[0] || "";
   const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay } });
@@ -346,7 +394,7 @@ function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
         </motion.div>
       </div>
 
-      <GuestGreeting guest={guest} c={c} f={f} />
+      <GuestGreeting guest={guest} c={c} f={f} onSeeDetails={onSeeDetails} />
 
       <ScrollButton color={c.primary} onClick={onScrollNext} label="Ver o convite" />
     </div>

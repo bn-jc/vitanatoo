@@ -104,3 +104,9 @@ export const PHOTO_FOCUS_FIELDS = {
 export function coverReveal(inv: Pick<Invitation, "splashReveal" | "splashStyle">): { splashReveal: boolean } {
   return { splashReveal: inv.splashReveal || (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope") };
 }
+
+/** The cover photo again, closer, where the cover has just shown it whole. Only
+ * when we know where the face is: without a focus point it would cut it off. */
+export function closeUp(inv: Pick<Invitation, "splashFocus">): { transform: string; transformOrigin: string } | undefined {
+  return inv.splashFocus ? { transform: "scale(1.5)", transformOrigin: coverPhotoPosition(inv) } : undefined;
+}

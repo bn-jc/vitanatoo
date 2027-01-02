@@ -122,7 +122,7 @@ export default function CloneInvitationModal({ show, defaultTitle, day = false, 
                     <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Lista de convidados</span>
                     <br />
                     <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
-                      Copia os convidados (nome, telemóvel, nº de pessoas) com o estado de RSVP reiniciado para pendente.
+                      Copia os convidados (nome, telemóvel, nº de pessoas) todos ainda sem resposta.
                     </span>
                   </span>
                 </label>

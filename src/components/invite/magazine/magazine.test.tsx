@@ -56,10 +56,13 @@ describe("magazine layout", () => {
     expect(container.querySelector(".mag-dropcap")!.textContent).toBe(inv.storyContent);
   });
 
-  it("copies an account number from a named button", () => {
-    const onCopy = vi.fn();
-    render(<MagazineRegistry inv={{ ...inv, registryAccounts: [{ id: "a1", type: "MPESA", accountHolder: "Naira Langa", accountNumber: "842217064" }] }} c={c} f={f} accountName={() => "M-Pesa"} onCopy={onCopy} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copiar o número 842217064" }));
-    expect(onCopy).toHaveBeenCalledWith("842217064");
+  it("copies an account number from a named button", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<MagazineRegistry items={[]} accounts={[{ id: "a1", type: "MPESA", accountHolder: "Naira Langa", accountNumber: "842217064" }]} c={c} f={f} accountName={() => "M-Pesa"} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copiar número 842217064" }));
+    expect(await screen.findByText("Copiado")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith("842217064");
+    vi.unstubAllGlobals();
   });
 });

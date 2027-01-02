@@ -5,7 +5,7 @@ import { birthdayInvitationDefaults } from "@/lib/invitation-types";
 import { newInvitationDefaults } from "@/lib/invitations";
 import { templateStart } from "@/lib/template-setup";
 import { templatesFor } from "@/lib/templates";
-import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
+import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, despiteReloads, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
 
 // A real invitation the e2e owner creates, its guest pages in every layout
 // and with every extra, its photos' crops, and every dashboard page. The
@@ -98,6 +98,24 @@ test.describe("owner's invitation", () => {
     }
   });
 
+  test("the compact opening shows the photos on the first screen", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    for (const layout of ["classic", "card"]) {
+      expect((await api.put(`/api/invitations/${invitationId}`, { data: { layout, compactOpening: true } })).ok()).toBe(true);
+      for (const width of WIDTHS) {
+        await test.step(`${layout} at ${width}px`, async () => {
+          const page = await phonePage(browser, width);
+          await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
+          const photosTop = await page.evaluate(() => document.querySelector(".couple-row")!.getBoundingClientRect().top + window.scrollY);
+          expect(photosTop, "the photos start on the first screen").toBeLessThan(740);
+          await page.context().close();
+        });
+      }
+    }
+    expect((await api.put(`/api/invitations/${invitationId}`, { data: { compactOpening: false } })).ok()).toBe(true);
+    await api.dispose();
+  });
+
   // What a couple gets when they only pick a template and type their names:
   // no photos, nothing changed in Settings.
   test("a new invitation on each template, untouched", async ({ browser, playwright, baseURL }) => {
@@ -155,6 +173,8 @@ test.describe("owner's invitation", () => {
         await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
         await expect(page.getByTestId("calendar-date")).toBeVisible();
         await expect(page.getByTestId("program-timeline")).toBeVisible();
+        // It steps aside while reading on, and over the answer's card.
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.getByRole("button", { name: "A Minha Mesa" }).click();
         await expect(page.getByTestId("seat-map")).toBeVisible();
         await expect(page.locator('[data-seat="mine"]')).toHaveCount(2);
@@ -180,7 +200,7 @@ test.describe("owner's invitation", () => {
         await visit(page, `/${eventSlug}/${guestSlug}`);
         await openInvitation(page);
         await expect(page.getByTestId("rsvp-companions-done")).toBeVisible();
-        await page.getByRole("button", { name: "Alterar Confirmação" }).click();
+        await page.getByRole("button", { name: "Alterar resposta" }).click();
         await expect(page.getByRole("button", { name: "Remover Hermenegildo-Bartolomeu-Fernandes-Machava" })).toBeVisible();
         await expect(page.getByLabel("Nome do acompanhante")).toBeVisible();
         await expect(page.getByTestId("rsvp-companions-hint")).toBeVisible();
@@ -266,49 +286,53 @@ test.describe("owner's invitation", () => {
     const page = await photoSettings(browser, 360, "sections#couple");
     for (const [width, height] of [[360, 676], [320, 568]]) {
       await page.setViewportSize({ width, height });
-      await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
-      const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
-      await expect(dialog).toBeVisible();
-      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
-      for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
-        await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
-      }
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: `test-results/crop-${width}.png` });
-      const photo = dialog.getByRole("group").locator("img");
-      const left = () => photo.evaluate((el) => parseFloat(el.style.left));
-      expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
-      // Dragged far to the right, it stops at its own edge.
-      const box = (await dialog.getByRole("group").boundingBox())!;
-      await page.mouse.move(box.x + 30, box.y + 30);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
-      await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
-      await page.mouse.up();
-      expect(Math.abs(await left())).toBeLessThan(1);
-      await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
-      await expect(dialog).toHaveCount(0);
+      await despiteReloads(page, async () => {
+        await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
+        const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
+        for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
+          await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
+        }
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `test-results/crop-${width}.png` });
+        const photo = dialog.getByRole("group").locator("img");
+        const left = () => photo.evaluate((el) => parseFloat(el.style.left));
+        expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
+        // Dragged far to the right, it stops at its own edge.
+        const box = (await dialog.getByRole("group").boundingBox())!;
+        await page.mouse.move(box.x + 30, box.y + 30);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
+        await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
+        await page.mouse.up();
+        expect(Math.abs(await left())).toBeLessThan(1);
+        await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
+        await expect(dialog).toHaveCount(0);
+      });
     }
     await page.context().close();
   });
 
   test("a cover photo is framed on its faces, and dragging moves it", async ({ browser }) => {
     const page = await photoSettings(browser, 360, "media#cover");
-    await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
-    const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
-    await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
-    const position = () => phone.getAttribute("aria-valuetext");
-    const framed = await position();
-    expect(framed).not.toBe("50% da esquerda, 25% do topo");
-    await phone.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: "test-results/focus-360.png" });
-    const box = (await phone.boundingBox())!;
-    await page.mouse.move(box.x + 30, box.y + 60);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
-    await page.mouse.up();
-    expect(await position()).not.toBe(framed);
+    await despiteReloads(page, async () => {
+      await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
+      const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
+      await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
+      const position = () => phone.getAttribute("aria-valuetext");
+      const framed = await position();
+      expect(framed).not.toBe("50% da esquerda, 25% do topo");
+      await phone.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: "test-results/focus-360.png" });
+      const box = (await phone.boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
+      await page.mouse.up();
+      expect(await position()).not.toBe(framed);
+    });
     await expectNoOverflow(page);
     await page.context().close();
   });
@@ -373,12 +397,12 @@ test.describe("owner's invitation", () => {
     await expect(page.frameLocator(".onb-look-phone iframe").getByText("Ayla").first()).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(3_000);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByRole("radio", { name: "Livro de Histórias" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Boneca" })).toBeChecked();
     await page.getByRole("button", { name: "Criar convite" }).tap();
     await page.getByRole("button", { name: "Agora não" }).click();
     await page.getByLabel("Local da festa").fill("Jardim dos Namorados");
     await page.getByRole("button", { name: "Guardar" }).click();
-    await expect(page.getByRole("heading", { name: "Adicione os seus convidados" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "A lista ainda está no caderno?" })).toBeVisible();
     // What makes it theirs comes first, and once put aside, one suggestion at a time.
     await expect(page.locator(".essentials").getByRole("button", { name: "Balões a voar" })).toBeVisible();
     await expectNoOverflow(page);
@@ -386,6 +410,18 @@ test.describe("owner's invitation", () => {
     await expect(page.locator(".essentials")).toHaveCount(0);
     await expect(page.locator(".idea")).toBeVisible();
     await expectNoOverflow(page);
+    // Its settings: only a birthday's parts, and its photo's shape with the look.
+    const settings = `${new URL(page.url()).pathname}/settings`;
+    await visit(page, `${settings}/sections`);
+    await expect(page.locator("#story")).toBeVisible();
+    await expect(page.locator("#couple, #parents")).toHaveCount(0);
+    await expectNoOverflow(page);
+    await visit(page, `${settings}/media`);
+    await expect(page.getByText("Formato da foto")).toBeVisible();
+    await expectNoOverflow(page);
+    // A child's party doesn't tell its guests the invitation isn't for children.
+    const id = new URL(page.url()).pathname.split("/")[2];
+    expect(await (await page.request.get(`/api/invitations/${id}`)).json()).toMatchObject({ templateId: "boneca", showChildrenNote: false });
     await page.context().close();
   });
 
@@ -417,6 +453,8 @@ test.describe("owner's invitation", () => {
           await page.waitForTimeout(1500);
           // Not bounced to /login or elsewhere: that page would be checked instead.
           expect(new URL(page.url()).pathname).toBe(path.split("?")[0]);
+          // The brand once in the tab's title, whichever layout it comes from.
+          await expect(page).toHaveTitle(/^[^|]+ \| Vitana\.rsvp$/);
           await expectNoOverflow(page);
           await page.context().close();
         });

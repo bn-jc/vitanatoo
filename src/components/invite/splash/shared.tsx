@@ -10,9 +10,9 @@ export interface CoverProps {
   c: InviteColors;
   f: InviteFonts;
   theme: "light" | "dark";
-  /** Text straight on the cover photo is white. False on templates built
-   * around features (Template.setup): the photo is washed pale in light mode,
-   * where white can't be read, so they keep the invitation's own text colours. */
+  /** Text straight on the cover photo is white: only in the dark, as in light
+   * mode the photo is washed pale and white can't be read on it. False too on
+   * templates built around features (Template.setup), which keep their own colours. */
   whiteInk: boolean;
   /** The guest's name, trimmed; "" on the preview and the demos. */
   addressee: string;

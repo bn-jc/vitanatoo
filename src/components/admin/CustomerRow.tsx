@@ -14,7 +14,7 @@ import CustomerPlan from "./CustomerPlan";
 import InvitationPlan from "./InvitationPlan";
 import { doneStyle, muted, partHeading, problemStyle, rowButton } from "./admin-styles";
 
-const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(inv, "bride-first") || "Sem título";
+const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(inv) || "Sem título";
 
 /**
  * One customer in /admin: a row that opens to the numbers that log in

@@ -6,7 +6,7 @@ import { expect, type Browser, type Frame, type Page } from "@playwright/test";
 // plus a real invitation in each layout) and every dashboard page.
 
 export const WIDTHS = [320, 375];
-export const LAYOUTS = ["classic", "editorial", "card", "magazine"];
+export const LAYOUTS = ["classic", "editorial", "card", "magazine", "thread"];
 // Long, unbroken names are what usually push a row past the screen edge.
 export const LONG_NAME = "Maria Fernanda Albuquerque dos Santos Machava";
 
@@ -142,6 +142,21 @@ const MAX_RELOADS = 5;
 type MarkedWindow = Window & { __e2eOpened?: boolean };
 const reloadedSinceOpened = (page: Page) =>
   page.evaluate(() => !(window as MarkedWindow).__e2eOpened).catch(() => true);
+
+// Runs steps that a reload by the dev server (see visit()) would undo, such as
+// a window opened on the page, again from the start when one did. A failure
+// without a reload is the app's own, and thrown.
+export async function despiteReloads(page: Page, steps: () => Promise<void>) {
+  for (let attempt = 1; ; attempt++) {
+    await page.evaluate(() => { (window as MarkedWindow).__e2eOpened = true; }).catch(() => {});
+    try {
+      return await steps();
+    } catch (error) {
+      if (attempt >= MAX_RELOADS || !(await reloadedSinceOpened(page))) throw error;
+      await page.waitForLoadState("networkidle");
+    }
+  }
+}
 
 // Opens the invitation past its splash, then scrolls to the end so sections
 // that animate in on scroll are actually rendered. The dev server can reload

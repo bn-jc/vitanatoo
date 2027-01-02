@@ -106,8 +106,10 @@ export default function NameChipsInput({
                 disabled={disabled}
                 onClick={() => remove(i)}
                 aria-label={`Remover ${name}`}
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, flexShrink: 0, background: "none", border: "none", color: colors.muted, cursor: disabled ? "default" : "pointer", touchAction: "manipulation" }}
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", position: "relative", width: 28, height: 28, flexShrink: 0, background: "none", border: "none", color: colors.muted, cursor: disabled ? "default" : "pointer", touchAction: "manipulation" }}
               >
+                {/* Easy to tap without making the chip any bigger. */}
+                <span aria-hidden="true" style={{ position: "absolute", inset: "-8px -6px" }} />
                 <X size={14} />
               </button>
             </li>

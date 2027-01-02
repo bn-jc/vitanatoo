@@ -34,6 +34,8 @@ export interface PlanInfo {
   highlighted: boolean;
   isPublic: boolean;
   position: number;
+  /** Set while an offer lowers `price` (src/lib/plan-offer.ts): its name, last day, and the plan's own price. */
+  offer?: { name: string; until: string; regularPrice: number };
 }
 
 /** The fields /admin edits, as stored (features one per line). */
@@ -198,54 +200,28 @@ export function parsePlanInput(body: Record<string, unknown>, base?: PlanFields)
   return { data: { name, audience, features, price, priceMax, priceFrom, guestLimit, invitationLimit, eventType, highlighted, isPublic, position } };
 }
 
-/** The plans a new shared app starts with (the first price list), for /admin to change. */
-export const DEFAULT_PLANS: PlanFields[] = [
-  {
-    name: "Aniversário", audience: "Até 60 convidados", price: 1500, priceMax: null, priceFrom: false,
-    guestLimit: 60, invitationLimit: 1, eventType: "birthday", highlighted: false, isPublic: true, position: 0,
-    features: ["Convite com o modelo Festa ou Noite de Festa", "Confirmações por WhatsApp", "Lista de convidados e mesas"].join("\n"),
-  },
-  {
-    name: "Aniversário Grande", audience: "Até 150 convidados", price: 2500, priceMax: null, priceFrom: false,
-    guestLimit: 150, invitationLimit: 1, eventType: "birthday", highlighted: false, isPublic: true, position: 1,
-    features: ["Convite com o modelo Festa ou Noite de Festa", "Confirmações por WhatsApp", "Lista de convidados e mesas"].join("\n"),
-  },
-  {
-    name: "Casamento Essencial", audience: "Até 120 convidados, o casal configura", price: 4000, priceMax: null, priceFrom: false,
-    guestLimit: 120, invitationLimit: 1, eventType: "wedding", highlighted: false, isPublic: true, position: 2,
-    features: ["Convite personalizado por convidado", "Confirmações e lembretes automáticos", "Mesas, mural e lista de presentes"].join("\n"),
-  },
-  {
-    name: "Casamento Completo", audience: "Até 300 convidados", price: 7500, priceMax: null, priceFrom: false,
-    guestLimit: 300, invitationLimit: 2, eventType: "wedding", highlighted: true, isPublic: true, position: 3,
-    features: ["Tudo do Essencial", "Mais convites (ex.: sábado e domingo)", "Agradecimento depois da festa"].join("\n"),
-  },
-  {
-    name: "Casamento Premium", audience: "Sem limite, nós configuramos", price: 12000, priceMax: null, priceFrom: true,
-    guestLimit: null, invitationLimit: null, eventType: "wedding", highlighted: false, isPublic: true, position: 4,
-    features: ["Nós importamos a lista e escolhemos o modelo", "Cartões para imprimir (PNG e PDF)", "Apoio direto até ao dia"].join("\n"),
-  },
-];
+/** The first price list's plans, by type of event: none is sold any more (src/lib/price-list.ts removes them). */
+export const RETIRED_PLANS = ["Aniversário", "Aniversário Grande", "Casamento Essencial", "Casamento Completo", "Casamento Premium"];
 
 /**
- * The plans each event can have, one price list for weddings and birthdays.
- * Added once to a shared app, hidden, and then shown on the landing page in
- * place of the older ones (src/lib/db.ts).
+ * The plans each event can have, one price list for weddings and birthdays:
+ * 5 MZN a person. What a shared app starts with, for /admin to change; changing
+ * them here changes nothing where they already exist (src/lib/price-list.ts).
  */
 export const EVENT_PLANS: PlanFields[] = [
   {
-    name: "Pequeno", audience: "Até 50 pessoas", price: 1000, priceMax: null, priceFrom: false,
-    guestLimit: 50, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 11,
+    name: "Pequeno", audience: "Até 100 pessoas", price: 500, priceMax: null, priceFrom: false,
+    guestLimit: 100, invitationLimit: 1, eventType: null, highlighted: false, isPublic: true, position: 11,
     features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
   },
   {
-    name: "Essencial", audience: "Até 150 pessoas", price: 2500, priceMax: null, priceFrom: false,
-    guestLimit: 150, invitationLimit: 1, eventType: null, highlighted: true, isPublic: false, position: 12,
+    name: "Essencial", audience: "Até 200 pessoas", price: 1000, priceMax: null, priceFrom: false,
+    guestLimit: 200, invitationLimit: 1, eventType: null, highlighted: true, isPublic: true, position: 12,
     features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
   },
   {
-    name: "Completo", audience: "Até 300 pessoas", price: 5000, priceMax: null, priceFrom: false,
-    guestLimit: 300, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 13,
+    name: "Completo", audience: "Até 400 pessoas", price: 2000, priceMax: null, priceFrom: false,
+    guestLimit: 400, invitationLimit: 1, eventType: null, highlighted: false, isPublic: true, position: 13,
     features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
   },
 ];
@@ -261,7 +237,7 @@ export function planExtras(plan: Pick<PlanInfo, "price" | "priceMax" | "priceFro
 }
 
 /** An event without a paid plan is on the free one: up to this many people. */
-export const FREE_GUEST_LIMIT = 50;
+export const FREE_GUEST_LIMIT = 100;
 
 type PlannedEvent = { planId?: string | null; oldTerms?: boolean | null };
 

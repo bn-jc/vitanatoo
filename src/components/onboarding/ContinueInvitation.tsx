@@ -15,7 +15,7 @@ export default function ContinueInvitation() {
   }, []);
   return (
     <p className="hero-try">
-      {name ? <Link href={CONTINUE_READY_PATH}>Continuar: {name} <ArrowRight size={16} /></Link> : "Vejam o vosso convite antes de criar a conta."}
+      {name ? <Link href={CONTINUE_READY_PATH}>Continuar: {name} <ArrowRight size={16} /></Link> : "Criem o vosso convite antes de pagar. Nem precisam de conta para o ver."}
     </p>
   );
 }

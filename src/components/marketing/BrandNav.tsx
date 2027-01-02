@@ -25,8 +25,9 @@ export default function BrandNav({ contactUrl, selfService, homeHref = "/", pric
   return (
     <nav className={selfService ? "nav nav-self" : "nav"}>
       {selfService && (
-        // Room for "Entrar" and "Criar o meu convite" on a narrow phone: the heart alone stands for the brand.
-        <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 440px) { .nav-self .brand-name { display: none; } .nav-self .brand, .nav-self .brand-icon { flex-shrink: 0; } } @media (max-width: 360px) { .nav-self .nav-actions { gap: 0.4rem !important; } .nav-self .nav-cta { padding: 0.55rem 0.8rem !important; font-size: 0.8rem !important; } }" }} />
+        // Room for "Entrar" and "Criar o meu convite" on a narrow phone: the heart alone stands for the brand. Where the
+        // button is pinned to the bottom instead (StickyContactBar), the name fits on all but the narrowest.
+        <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 440px) { html:not(:has(.sticky-contact-bar)) .nav-self .brand-name { display: none; } html:not(:has(.sticky-contact-bar)) .nav-self .brand, .nav-self .brand-icon { flex-shrink: 0; } } @media (max-width: 350px) { .nav-self .brand-name { display: none; } } @media (max-width: 360px) { .nav-self .nav-actions { gap: 0.4rem !important; } .nav-self .nav-cta { padding: 0.55rem 0.8rem !important; font-size: 0.8rem !important; } }" }} />
       )}
       <div className="nav-inner">
         <Link href={homeHref} className="brand">

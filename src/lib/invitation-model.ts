@@ -75,7 +75,7 @@ export interface Invitation {
   videoUrl?: string; // Generic video (YouTube/Vimeo)
   showGuestbook: boolean;
   showGallery?: boolean;
-  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked';
+  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'plates' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
   galleryImages: GalleryImage[];
   showStory: boolean;
   storyTitle?: string;
@@ -102,6 +102,10 @@ export interface Invitation {
   easyReading?: boolean;
   /** The classic layout's first screen also shows the couple's names, date and place. Off by default. */
   openingNames?: boolean;
+  /** The classic and card layouts' first screen is only as tall as its text, so the photos follow straight on. New invitations start with it; off on older ones. */
+  compactOpening?: boolean;
+  /** The gift list comes before the Felicitações, as one list instead of a card for each gift (GiftListing). New invitations start with it; off on older ones. */
+  giftsFirst?: boolean;
   /** The regal arch frame (cover and opening screen) all in the main colour, gold on gold, without the second colour (RegalPortrait). Off by default. */
   regalGoldFrame?: boolean;
   showSeating: boolean;
@@ -165,7 +169,7 @@ export interface Invitation {
   /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
   inviteImageStyle?: 'card' | 'seal' | null;
   showSplash?: boolean;
-  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'regal';
+  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'regal' | 'knot' | 'candle' | 'slash' | 'penalty' | 'bow' | 'binoculars' | 'wrap' | 'record';
   showParents?: boolean;
   /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
   nameOrder?: NameOrder | null;
@@ -329,6 +333,8 @@ export interface GuestGroup {
 }
 
 export interface InviteColors {
+  /** The team's own colour, as picked (only templates with `colors.team`): for filled areas, never for text on the page. */
+  team?: string;
   primary: string;
   secondary: string;
   bg: string;

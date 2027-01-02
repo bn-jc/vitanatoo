@@ -47,7 +47,7 @@ export function useSettingsInvitation() {
       }
       if (!data.splashIntro) data.splashIntro = "Convite de Casamento";
       if (!data.splashButton) data.splashButton = "Abrir Convite";
-      if (!data.welcomeText) data.welcomeText = "Convidam vos ao";
+      if (!data.welcomeText) data.welcomeText = "Convidam-vos ao";
       if (!data.eventTitle) data.eventTitle = "Casamento";
       if (!data.parentsText) data.parentsText = "Com a bênção de Deus";
       if (!data.storyTitle) data.storyTitle = "Nossa História";

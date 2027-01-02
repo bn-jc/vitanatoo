@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import Registry from "./Registry";
 import { ToastProvider } from "../ui/Toast";
 import type { Invitation } from "@/lib/invitations";
+import { InviteLayoutContext } from "./InviteLayoutContext";
+import type { InviteLayout } from "@/lib/layouts";
 
 const colors = { primary: "#000", secondary: "#111", bg: "#fff", card: "#fff", text: "#000", muted: "#999" };
 const fonts = { heading: "Serif", body: "Sans" };
@@ -16,8 +18,8 @@ function makeInv(overrides: Partial<Invitation> = {}): Invitation {
   } as Invitation;
 }
 
-function renderRegistry(inv: Invitation) {
-  return render(<ToastProvider><Registry inv={inv} colors={colors} fonts={fonts} /></ToastProvider>);
+function renderRegistry(inv: Invitation, layout: InviteLayout = "classic") {
+  return render(<InviteLayoutContext.Provider value={layout}><ToastProvider><Registry inv={inv} colors={colors} fonts={fonts} /></ToastProvider></InviteLayoutContext.Provider>);
 }
 
 describe("<Registry />", () => {
@@ -25,6 +27,34 @@ describe("<Registry />", () => {
     renderRegistry(makeInv());
     expect(screen.getByText("841234567")).toBeInTheDocument();
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
+  });
+
+  it.each<InviteLayout>(["classic", "magazine"])("opens a shop link typed without https:// (%s)", (layout) => {
+    renderRegistry(makeInv({ registryItems: [{ id: "i1", name: "Torradeira", link: " www.loja.example/x" }] }), layout);
+    expect(screen.getByRole("link", { name: /Ver loja/i })).toHaveAttribute("href", "https://www.loja.example/x");
+  });
+
+  it.each<InviteLayout>(["classic", "magazine"])("leaves out gifts and accounts never filled in (%s)", (layout) => {
+    const blankItem = { id: "i2", name: " " };
+    const blankAccount = { id: "a2", type: "IBAN" as const, bankName: "BCI", accountHolder: "", accountNumber: "" };
+    const filled = makeInv();
+    const { unmount } = renderRegistry({ ...filled, registryItems: [blankItem, ...filled.registryItems, { id: "i3", name: "", link: "https://loja.example" }], registryAccounts: [blankAccount, ...filled.registryAccounts] }, layout);
+    expect(screen.getByText("Torradeira")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver loja/i })).toBeInTheDocument();
+    expect(screen.queryByText("BCI")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    unmount();
+    renderRegistry({ ...filled, registryItems: [blankItem], registryAccounts: [blankAccount] }, layout);
+    expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
+  });
+
+  it("lists the gifts, then the accounts, on invitations with giftsFirst", () => {
+    renderRegistry(makeInv({ giftsFirst: true, registryItems: [{ id: "i1", name: "Torradeira", link: "www.loja.example" }, { id: "i2", name: "Copos" }] }));
+    expect(screen.getByText("Algumas ideias para o nosso novo lar.")).toBeInTheDocument();
+    expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver loja: Torradeira" })).toHaveAttribute("href", "https://www.loja.example");
+    expect(screen.getByRole("button", { name: "Copiar número 841234567" })).toHaveTextContent("Copiar");
+    expect(screen.getByText("Copos").compareDocumentPosition(screen.getByText("841234567")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("speaks of the birthday, never of noivos", () => {

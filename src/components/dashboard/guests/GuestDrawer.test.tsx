@@ -30,7 +30,7 @@ describe("<GuestDrawer />", () => {
   it("shows 'Novo Convidado' in create mode with no delete/history affordances", () => {
     render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Novo Convidado")).toBeInTheDocument();
-    expect(screen.queryByText("Excluir Convidado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Remover convidado")).not.toBeInTheDocument();
     expect(screen.queryByText("Histórico")).not.toBeInTheDocument();
   });
 
@@ -49,8 +49,18 @@ describe("<GuestDrawer />", () => {
     );
     expect(screen.getAllByText("Ana Silva").length).toBeGreaterThan(0);
     expect(screen.getByText("3 visualizações")).toBeInTheDocument();
-    expect(screen.getByText("Excluir Convidado")).toBeInTheDocument();
+    expect(screen.getByText("Remover convidado")).toBeInTheDocument();
     expect(screen.getByText("Histórico")).toBeInTheDocument();
+  });
+
+  it("offers a table only once there are tables to choose from", () => {
+    const { rerender } = render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={[]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("grupo, link, mensagem")).toBeInTheDocument();
+    openMore();
+    expect(screen.getByLabelText("Grupo (Opcional)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mesa (Opcional)")).not.toBeInTheDocument();
+    rerender(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Mesa (Opcional)")).toBeInTheDocument();
   });
 
   it("adds a second number behind a link, and keeps the field while it's being cleared", async () => {
@@ -138,6 +148,8 @@ describe("<GuestDrawer />", () => {
   it("offers the guest's image invite as a photo or a PDF, with a preview", () => {
     render(<GuestDrawer show guestForm={baseForm({ name: "Ana Silva" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);
     const block = within(screen.getByTestId("guest-drawer-invite-image"));
+    // Nothing sends it here (the free plan), so it doesn't say it goes with the messages.
+    expect(block.queryByText(/mensagens de WhatsApp/)).not.toBeInTheDocument();
     expect(block.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png");
     expect(block.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=pdf");
     expect(screen.getByTestId("invite-image-preview")).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png&inline=1");
@@ -211,6 +223,29 @@ describe("<GuestDrawer />", () => {
     expect(onManageGroups).toHaveBeenCalled();
   });
 
+  it("sets the guest's answer, and offers their link and invitation", async () => {
+    const onCopyLink = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <StatefulDrawer
+        show
+        guest={{ id: "g1", name: "Ana", slug: "ana-x", status: "PENDING" }}
+        eventSlug="sabado"
+        initial={baseForm({ name: "Ana" })}
+        tables={tables}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+        onCopyLink={onCopyLink}
+      />
+    );
+    expect(screen.getByRole("radio", { name: "Pendente" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Confirmado" }));
+    expect(screen.getByRole("radio", { name: "Confirmado" })).toBeChecked();
+    expect(screen.getByRole("link", { name: "Ver convite" })).toHaveAttribute("href", "/sabado/ana-x");
+    await user.click(screen.getByRole("button", { name: "Copiar link" }));
+    expect(onCopyLink).toHaveBeenCalled();
+  });
+
   it("calls onDelete from the danger zone button", async () => {
     const onDelete = vi.fn();
     const user = userEvent.setup();
@@ -226,7 +261,7 @@ describe("<GuestDrawer />", () => {
         onDelete={onDelete}
       />
     );
-    await user.click(screen.getByText("Excluir Convidado"));
+    await user.click(screen.getByText("Remover convidado"));
     expect(onDelete).toHaveBeenCalled();
   });
 

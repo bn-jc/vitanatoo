@@ -41,12 +41,12 @@ const WEDDING = "Lara e Kevin têm a honra de o(a) convidar para a celebração 
 const BIRTHDAY = "Celina e Arlindo têm o prazer de o(a) convidar para o 1.º aniversário da sua filha Kiara, no dia 20 de março de 2027 (sábado).";
 /** The invitation on the guest's phone: they tap "Confirmar presença" and get their confirmation. */
 function invite(name, birthday, tap, { people, mark, reminder } = {}) {
-  const photo = birthday ? "capa.jpg) 50% 62%" : "casais/marfim-capa.jpg) 50% 17%";
+  const photo = birthday ? `${ART}capa.jpg) 50% 62%` : "casal.jpg) 50% 42%";
   const text = reminder ? "Ainda não recebemos a sua resposta ao convite para o casamento de Lara e Kevin, no dia 22 de maio de 2027 (sábado)." : birthday ? BIRTHDAY : WEDDING;
   const valid = people ? ` <mark data-at="${mark}">Este convite é válido para ${people} pessoas.</mark>` : "";
   const reply = birthday ? "Confirmamos a sua presença no 1.º aniversário da Kiara." : "Confirmamos a sua presença no casamento de Lara e Kevin.";
   return chat("Vitana.rsvp", "", [
-    [0.6, "", `${reminder ? "" : `<div class="ph" style="background:url(${ART}${photo}/cover"></div>`}<p>${birthday ? "Olá" : "Estimado(a)"} ${name},<br>${text}${valid}</p><div class="btn" data-tap="${tap}">Confirmar presença</div><div class="btn">Não poderei ir</div>`, "msg"],
+    [0.6, "", `${reminder ? "" : `<div class="ph" style="background:url(${photo}/cover"></div>`}<p>${birthday ? "Olá" : "Estimado(a)"} ${name},<br>${text}${valid}</p><div class="btn" data-tap="${tap}">Confirmar presença</div><div class="btn">Não poderei ir</div>`, "msg"],
     [tap + 0.4, "me", "Confirmar presença"],
     [tap + 1.3, "", `${birthday ? "Olá" : "Estimado(a)"} ${name},<br>${reply}`],
   ]);
@@ -148,8 +148,8 @@ function newTime(s, at0) {
   };
 }
 
-const PICTURE = (h, w, img, text) => `<div style="width:${w}px;height:${h}px;background:linear-gradient(#0000 40%,#000a),url(${ART}${img}/cover;font:600 40px/1.15 Outfit">${text}</div>`;
-const COUPLE = PICTURE(330, 520, "casais/marfim-capa.jpg) 50% 20%", "Lara & Kevin"), BEAR = PICTURE(300, 440, "capa.jpg) 50% 66%", "Kiara faz 1 ano!");
+const PICTURE = (h, w, img, text) => `<div style="width:${w}px;height:${h}px;background:linear-gradient(#0000 40%,#000a),url(${img}/cover;font:600 40px/1.15 Outfit">${text}</div>`;
+const COUPLE = PICTURE(330, 520, "casal.jpg) 50% 42%", "Lara & Kevin"), BEAR = PICTURE(300, 440, `${ART}capa.jpg) 50% 66%`, "Kiara faz 1 ano!");
 const every = (from, step, rows) => rows.map((r, i) => [from + step * i, ...r]);
 const NIGHT = [["Tia Graça", "20:41"], ["Primo Nelson", "20:44"], ["Dona Celeste", "20:52"], ["Edson Trabalho", "21:07"], ["Madrinha Rosa", "21:30"], ["Vizinha Amélia", "21:58"], ["Pastor Elias", "22:26"], ["Tio Armando", "23:03"], ["Sheila Faculdade", "23:39"], ["Prima Lurdes", "00:12"], ["Colega Hélio", "00:35"]];
 const NIGHT_AT = NIGHT.map((_, i) => i < 2 ? -0.3 + i * 0.9 : 1.4 + (i - 2) * 0.42);
@@ -200,7 +200,7 @@ const REELS = {
     end: "Encomende o bolo com o número certo." },
   "hora-mudou": { birthday: 1, cover: 8,
     a: { bg: "#e8562a", ink: "#fff", until: 9.6, h: [[-1, "Convite enviado!"], [1.5, "A hora mudou."], [6.8, "A hora mudou.\nO convite já foi enviado."]],
-      draw: chat("Festa da Kiara", "38 participantes", [[-0.3, "me", PICTURE(300, 440, "capa.jpg) 50% 66%", "Kiara faz 1 ano!<br>Sábado, 14h"), "pic"], [1.5, "me", "ATENÇÃO: afinal é às 15h30!!"], [2.7, "me", "Ignorem o convite de cima 🙏"], [4, "Primo Nelson", "Então é 14h ou 15h30?"], [5.3, "Mãe do Yuran", "Só vi a imagem..."], [6.5, "Tia Graça", "Já estou à porta"]]) },
+      draw: chat("Festa da Kiara", "38 participantes", [[-0.3, "me", PICTURE(300, 440, `${ART}capa.jpg) 50% 66%`, "Kiara faz 1 ano!<br>Sábado, 14h"), "pic"], [1.5, "me", "ATENÇÃO: afinal é às 15h30!!"], [2.7, "me", "Ignorem o convite de cima 🙏"], [4, "Primo Nelson", "Então é 14h ou 15h30?"], [5.3, "Mãe do Yuran", "Só vi a imagem..."], [6.5, "Tia Graça", "Já estou à porta"]]) },
     b: { bg: "#17413f", ink: "#fff", until: 5.6, h: "Na Vitana, muda a hora uma vez.", draw: newTime },
     end: "E o convite de todos fica certo." },
   "primos": { birthday: 1, cover: 7.6,

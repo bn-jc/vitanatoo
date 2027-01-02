@@ -1,17 +1,23 @@
 "use client";
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 
 /** The 6-digit reset code: one box per digit, with auto-advance, arrow keys and paste. */
 export default function OtpInput({
   value,
   onChange,
   disabled,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
+  /** Ready to type into on arriving, and again after a code that didn't work. */
+  autoFocus?: boolean;
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => {
+    if (autoFocus && !disabled) refs.current[0]?.focus();
+  }, [autoFocus, disabled]);
 
   const digits = value.padEnd(6, "").split("").slice(0, 6);
 
@@ -45,7 +51,7 @@ export default function OtpInput({
   };
 
   return (
-    <div style={{ display: "flex", gap: "0.5rem", justifyContent: "center" }}>
+    <div role="group" aria-label="Código de 6 dígitos" style={{ display: "flex", gap: "0.5rem", justifyContent: "center" }}>
       {Array.from({ length: 6 }).map((_, i) => (
         <input
           key={i}
@@ -54,10 +60,17 @@ export default function OtpInput({
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           aria-label={`Dígito ${i + 1} de 6`}
-          maxLength={1}
+          // The phone fills the whole code into the first box.
+          maxLength={i === 0 ? 6 : 1}
+          className="otp-digit"
           disabled={disabled}
           value={digits[i] || ""}
-          onChange={e => update(i, e.target.value.replace(/\D/g, "").slice(-1))}
+          onChange={e => {
+            const typed = e.target.value.replace(/\D/g, "");
+            if (typed.length < 6) return update(i, typed.slice(-1));
+            onChange(typed);
+            refs.current[5]?.focus();
+          }}
           onKeyDown={e => handleKey(i, e)}
           onPaste={handlePaste}
           onFocus={e => e.target.select()}
@@ -75,7 +88,6 @@ export default function OtpInput({
             borderRadius: "10px",
             background: digits[i] ? "hsl(var(--p) / 0.07)" : "hsl(var(--card))",
             color: "hsl(var(--fg))",
-            outline: "none",
             transition: "border-color 0.15s, background 0.15s",
             cursor: disabled ? "not-allowed" : "text",
           }}

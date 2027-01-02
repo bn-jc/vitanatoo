@@ -40,11 +40,12 @@ describe("before having an account (/criar-convite)", () => {
   it("keeps the invitation in the browser and goes on to the account, creating nothing yet", async () => {
     at("/criar-convite?plano=Essencial");
     const user = userEvent.setup();
-    render(<InvitationWizard visitor />);
+    render(<InvitationWizard visitor plan="Essencial" />);
     expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
+    expect(screen.getByText("Essencial").parentElement).toHaveTextContent("Plano Essencial. Crie primeiro o convite, sem pagar nada.");
     await makeOne(user);
     // Said beside the button, which is always on the screen.
-    expect(screen.getByRole("button", { name: "Guardar o convite" }).parentElement).toHaveTextContent("A seguir: criar a conta, grátis.");
+    expect(screen.getByRole("button", { name: "Guardar o convite" }).parentElement).toHaveTextContent("A seguir: a conta, grátis.");
     await user.click(screen.getByRole("button", { name: "Guardar o convite" }));
     expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?guardar=1")}&plano=Essencial`);
     expect(readReady()).toMatchObject({ templateId: "marfim", details: { brideName: "Sofia", groomName: "Marco", eventDate: "2030-12-31" } });
@@ -76,6 +77,15 @@ describe("before having an account (/criar-convite)", () => {
     back.mockRestore();
   });
 
+  it("says on the first step that it's free and the account comes last, but not to who has one", () => {
+    at("/criar-convite");
+    const { unmount } = render(<InvitationWizard visitor />);
+    expect(screen.getByText("Grátis até 100 pessoas. A conta só no fim.")).toBeInTheDocument();
+    unmount();
+    render(<InvitationWizard />);
+    expect(screen.queryByText(/A conta só no fim/)).not.toBeInTheDocument();
+  });
+
   it("another template asked for since wins, with the names kept", async () => {
     keepReady(READY);
     at("/criar-convite?template=album");
@@ -83,8 +93,8 @@ describe("before having an account (/criar-convite)", () => {
     render(<InvitationWizard visitor />);
     await waitFor(() => expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia"));
     await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
-    expect(screen.getAllByRole("radio")[0]).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Mpingo Real" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Álbum" })).toBeChecked();
+    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
   });
 
   it("opens the invitation whole, and closes it", async () => {
@@ -107,6 +117,36 @@ describe("before having an account (/criar-convite)", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Guardar o convite" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?guardar=1")}`));
     expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a date already gone, a wrong year most likely", async () => {
+    at("/criar-convite");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.type(screen.getByLabelText("Nome da noiva"), "Sofia");
+    await user.type(screen.getByLabelText("Nome do noivo"), "Marco");
+    const date = screen.getByLabelText("Data do casamento");
+    fireEvent.change(date, { target: { value: "2020-12-31" } });
+    await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
+    expect(date).toHaveFocus();
+    expect(date).toHaveAccessibleDescription("Esta data já passou. Confirme o ano.");
+  });
+
+  it("chooses with the arrow keys, one Tab stop per group", async () => {
+    at("/criar-convite");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.click(screen.getByRole("radio", { name: "Casamento" }));
+    await user.keyboard("{ArrowRight}");
+    const birthday = screen.getByRole("radio", { name: "Aniversário" });
+    expect(birthday).toBeChecked();
+    expect(birthday).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Casamento" })).toHaveAttribute("tabindex", "-1");
+    // None chosen yet: the first is where Tab lands, and what's wrong is said on the group.
+    expect(screen.getByRole("radio", { name: "Ela" })).toHaveAttribute("tabindex", "0");
+    await user.type(screen.getByLabelText("Quem faz anos?"), "Ayla");
+    await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
+    expect(screen.getByRole("radiogroup", { name: "Ela ou ele?" })).toHaveAccessibleDescription("Escolha uma das duas.");
   });
 
   it("goes to the other templates when asked for all", async () => {
@@ -139,6 +179,13 @@ describe("with the account just created (/dashboard/new?guardar=1)", () => {
     render(<InvitationWizard />);
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("heading", { name: "O que vai celebrar?" })).toBeInTheDocument();
+  });
+
+  it("one whose date has passed since is there to correct, not lost", async () => {
+    keepReady({ ...READY, details: { ...READY.details, eventDate: "2020-12-31" } });
+    render(<InvitationWizard />);
+    await waitFor(() => expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia"));
+    expect(createMock).not.toHaveBeenCalled();
   });
 
   it("loses nothing when saving fails: it's on the page, to try again", async () => {

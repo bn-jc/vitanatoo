@@ -2,7 +2,7 @@
 import { ExternalLink, RotateCcw, Send } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 import { getLastContactLabel, getAutoReminderLabel, getAutoThankYouLabel, getRegistryLabel } from "./messageContactLabel";
@@ -27,17 +27,17 @@ export default function MessageListTable({
   onSend,
 }: MessageListTableProps) {
   return (
-    <div className="glass glass-table-container msg-desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
+    <div className="glass glass-table-container" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
       <table className="data-table" style={{ width: "100%", minWidth: "720px", borderCollapse: "collapse", textAlign: "left" }}>
         <thead>
           <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
             <th style={{ padding: "1.25rem 1.5rem", width: "50px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={onToggleAll} style={{ cursor: "pointer" }} />
+                <input className="custom-checkbox" type="checkbox" aria-label="Selecionar todos os desta lista" checked={isAllSelected} onChange={onToggleAll} style={{ cursor: "pointer" }} />
               </div>
             </th>
             <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convidado</th>
-            <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
+            <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Resposta</th>
             <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Último Contacto</th>
             <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Ações</th>
           </tr>
@@ -55,7 +55,7 @@ export default function MessageListTable({
               <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: isSelected ? "hsl(var(--p)/0.05)" : "transparent" }}>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <input className="custom-checkbox" type="checkbox" checked={isSelected} onChange={() => onToggle(g.id)} style={{ cursor: "pointer" }} />
+                    <input className="custom-checkbox" type="checkbox" aria-label={`Selecionar ${g.name}`} checked={isSelected} onChange={() => onToggle(g.id)} style={{ cursor: "pointer" }} />
                   </div>
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
@@ -65,37 +65,37 @@ export default function MessageListTable({
                         width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
                         display: "flex", alignItems: "center", justifyContent: "center",
                         fontSize: "0.75rem", fontWeight: 700, color: "white",
-                        background: `linear-gradient(135deg, hsl(${getNameHue(g.name)} 65% 55%), hsl(${(getNameHue(g.name) + 40) % 360} 70% 60%))`,
+                        background: avatarColour(g.name),
                       }}
                     >
                       {getInitials(g.name)}
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
                       <span style={{ fontWeight: 600 }}>{g.name}</span>
-                      <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}>
+                      <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(var(--error))" }}>
                         <GuestPhoneNumbers guest={g} none="⚠️ Sem contacto" />
                       </span>
                     </div>
                   </div>
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.3rem 0.7rem", borderRadius: "999px", fontSize: "0.72rem", fontWeight: 700, background: status.bg, color: status.color, border: status.border }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.3rem 0.7rem", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 700, background: status.bg, color: status.color, border: status.border }}>
                     {status.label}
                   </span>
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "warn" ? "hsl(var(--warn))" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(var(--error))" : contact.tone === "warn" ? "hsl(var(--warn))" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2))" }}>
                       {contact.text}
                     </span>
                     {autoReminder && (
-                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(40 85% 40%)" }}>{autoReminder}</span>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--warn))" }}>{autoReminder}</span>
                     )}
                     {autoThankYou && (
-                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(330 60% 50%)" }}>{autoThankYou}</span>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{autoThankYou}</span>
                     )}
                     {registrySent && (
-                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{registrySent}</span>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{registrySent}</span>
                     )}
                   </div>
                 </td>
@@ -107,7 +107,7 @@ export default function MessageListTable({
                       rel="noreferrer"
                       className="btn btn-ghost"
                       style={{ padding: "0.5rem", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center" }}
-                      title="Ver Convite"
+                      title="Ver convite" aria-label={`Ver o convite de ${g.name}`}
                     >
                       <ExternalLink size={14} />
                     </a>
@@ -117,7 +117,7 @@ export default function MessageListTable({
                       className="btn"
                       style={{
                         padding: "0.5rem 0.9rem", borderRadius: "0.75rem", border: "none",
-                        background: failed ? "hsl(350 75% 55%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.78rem", fontWeight: 700,
+                        background: failed ? "hsl(0 72% 42%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.78rem", fontWeight: 700,
                         display: "inline-flex", alignItems: "center", gap: "0.35rem",
                       }}
                       title={failed ? "Reenviar (pode corrigir o número)" : "Enviar mensagem"}

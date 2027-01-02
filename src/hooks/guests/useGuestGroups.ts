@@ -61,11 +61,11 @@ export function useGuestGroups({
     const memberCount = guests.filter((g) => g.groupId === group.id).length;
     setConfirmModal({
       show: true,
-      title: `Eliminar o grupo "${group.name}"?`,
+      title: `Remover o grupo "${group.name}"?`,
       description: memberCount > 0
         ? `Os ${memberCount} convidados deste grupo não são apagados: ficam sem grupo.`
         : "Este grupo ainda não tem convidados.",
-      confirmText: "Eliminar",
+      confirmText: "Remover",
       onConfirm: async () => {
         try {
           await deleteGuestGroup(group.id);

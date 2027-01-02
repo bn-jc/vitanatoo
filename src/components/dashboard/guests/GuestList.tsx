@@ -1,4 +1,5 @@
 import type { Guest, Table } from "@/lib/invitations";
+import { PHONE_WIDTH, useMediaQuery } from "@/hooks/useMediaQuery";
 import { GUEST_PAGE_SIZE } from "@/hooks/guests/useGuestFilters";
 import GuestTableRow from "./GuestTableRow";
 import GuestMobileCard from "./GuestMobileCard";
@@ -48,13 +49,15 @@ export default function GuestList({
   copiedId,
   handlers,
 }: GuestListProps) {
+  // Only the version this screen shows: both at once doubled a long list's work.
+  const phone = useMediaQuery(PHONE_WIDTH);
   return (
     <>
-      <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
+      {!phone && <div className="glass glass-table-container" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
         <table className="data-table" style={{ width: "100%", minWidth: "720px", borderCollapse: "collapse", textAlign: "left" }}>
           <thead>
             <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
-              <th style={{ padding: "1.25rem 1.5rem", width: "50px" }}>
+              <th style={{ padding: "1.1rem 1rem", width: "50px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                   <input
                     className="custom-checkbox"
@@ -66,10 +69,10 @@ export default function GuestList({
                   />
                 </div>
               </th>
-              <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convidado</th>
-              <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
-              <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
-              <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Ações</th>
+              <th style={{ padding: "1.1rem 1rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convidado</th>
+              {tables.length > 0 && <th style={{ padding: "1.1rem 1rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>}
+              <th style={{ padding: "1.1rem 1rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Resposta</th>
+              <th style={{ padding: "1.1rem 1rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -94,29 +97,24 @@ export default function GuestList({
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      {/* Mobile Guest List */}
-      <div className="mobile-list-only">
+      {phone && <div className="guest-cards">
         {visibleGuests.map(g => (
           <GuestMobileCard
             key={g.id}
-            eventSlug={eventSlug}
             g={g}
             tables={tables}
             groupName={groupNameOf(g)}
             isSelected={selectedIds.includes(g.id)}
-            isCopied={copiedId === g.id}
             onSelectToggle={() => onToggleSelect(g.id)}
             onStatusChange={(status) => handlers.onStatusChange(g, status)}
-            onDelete={() => handlers.onDelete(g)}
             onEdit={() => handlers.onEdit(g)}
             onTableChange={(tableId) => handlers.onTableChange(g, tableId)}
-            onCopyLink={() => handlers.onCopyLink(g)}
-            onWhatsAppShare={() => handlers.onSend(g)}
+            onSend={() => handlers.onSend(g)}
           />
         ))}
-      </div>
+      </div>}
 
       {hiddenCount > 0 && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem", margin: "1.25rem 0 0.5rem" }}>

@@ -1,9 +1,11 @@
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useId, useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import { getMessages, addMessage, type Message, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import SectionTitle from "./SectionTitle";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { scrollBehaviour } from "@/lib/scroll-behaviour";
+import { readableOn } from "@/lib/contrast";
 import { guestbookEmojis, moderationPendingMessage, type InvitationType } from "@/lib/invitation-types";
 
 interface GuestbookProps {
@@ -82,6 +84,9 @@ const PAGE_SIZE = 5;
 export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId, invitationType = "wedding", ownColours = false }: GuestbookProps) {
   const c = colors;
   const fill = ownColours ? { background: c.primary, color: c.onFill ?? "#FFFFFF" } : undefined;
+  // Small print: labels, dates, counts.
+  const quiet = readableOn(c.muted, c.card, 4.5);
+  const fieldId = useId();
   const emojis = guestbookEmojis(invitationType);
   const [msgs, setMsgs] = useState<Message[]>([]);
   // What the guest typed, if anything; until then their own name (known
@@ -100,7 +105,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToListTop = () => {
-    listTopRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    listTopRef.current?.scrollIntoView?.({ behavior: scrollBehaviour(), block: "nearest" });
   };
 
   useEffect(() => {
@@ -156,10 +161,10 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
         if (!predefinedAuthor) setAuthor(null);
         setContent("");
       } else {
-        setStatus({ message: "Ocorreu um erro ao enviar a sua mensagem. Por favor, tente novamente.", type: 'error' });
+        setStatus({ message: "Não conseguimos enviar a sua mensagem. Veja a internet e toque outra vez.", type: 'error' });
       }
     } catch {
-      setStatus({ message: "Ocorreu um erro inesperado. Por favor, tente novamente.", type: 'error' });
+      setStatus({ message: "Não conseguimos enviar a sua mensagem. Veja a internet e toque outra vez.", type: 'error' });
     }
     setSending(false);
   };
@@ -170,7 +175,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     top: focused || hasValue ? "-0.5rem" : "50%",
     transform: focused || hasValue ? "translateY(0) scale(0.78)" : "translateY(-50%) scale(1)",
     transformOrigin: "left center",
-    color: focused ? c.primary : c.label ?? `${c.muted}99`,
+    color: focused ? c.primary : readableOn(c.label ?? c.muted, c.card, 4.5),
     fontFamily: `'${fonts.body}', sans-serif`,
     fontSize: "0.95rem",
     fontWeight: focused || hasValue ? 700 : 400,
@@ -214,6 +219,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
       )}
 
       <form
+        className="guestbook-form"
         onSubmit={handleSubmit}
         style={{
           background: c.card,
@@ -236,6 +242,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               style={{ overflow: "hidden", marginBottom: "1.25rem" }}
             >
               <div
+                role={status.type === 'error' ? 'alert' : 'status'}
                 style={{
                   padding: "0.9rem 1.25rem",
                   borderRadius: "1rem",
@@ -244,7 +251,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                   fontWeight: 500,
                   background: status.type === 'success' ? 'rgba(34, 197, 94, 0.1)' : status.type === 'error' ? 'rgba(239, 68, 68, 0.1)' : `${c.primary}10`,
                   border: `1px solid ${status.type === 'success' ? 'rgba(34, 197, 94, 0.3)' : status.type === 'error' ? 'rgba(239, 68, 68, 0.3)' : `${c.primary}30`}`,
-                  color: status.type === 'success' ? '#22C55E' : status.type === 'error' ? '#EF4444' : c.primary,
+                  color: c.text,
                   display: "flex", alignItems: "center", gap: "0.5rem",
                 }}
               >
@@ -271,9 +278,11 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               )}
             </AnimatePresence>
             <div style={{ position: "relative", flex: 1 }}>
-              <label style={floatingLabelStyle(authorFocused, !!author)}>O vosso nome</label>
+              <label htmlFor={`${fieldId}-author`} style={floatingLabelStyle(authorFocused, !!author)}>O vosso nome</label>
               <input
+                id={`${fieldId}-author`}
                 type="text"
+                autoComplete="name"
                 value={author}
                 onChange={e => setAuthor(e.target.value)}
                 onFocus={() => setAuthorFocused(true)}
@@ -302,8 +311,8 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                 background: `${c.primary}08`,
                 border: `1px solid ${c.primary}15`,
                 borderRadius: "0.6rem",
-                width: "2.1rem", height: "2.1rem",
-                fontSize: "1.1rem",
+                width: "2.75rem", height: "2.75rem",
+                fontSize: "1.25rem",
                 cursor: "pointer",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 transition: "all 0.15s ease",
@@ -313,8 +322,9 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.25)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)"; }}
               title={`Inserir ${emoji}`}
+              aria-label={`Inserir ${emoji}`}
             >
-              {emoji}
+              <span>{emoji}</span>
             </button>
           ))}
         </div>
@@ -323,6 +333,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
         <div style={{ position: "relative", marginBottom: "0.75rem" }}>
           <div style={{ position: "relative" }}>
             <label
+              htmlFor={`${fieldId}-content`}
               style={{
                 ...floatingLabelStyle(contentFocused, !!content),
                 top: contentFocused || content ? "-0.5rem" : "1.1rem",
@@ -332,6 +343,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               A vossa mensagem de carinho...
             </label>
             <textarea
+              id={`${fieldId}-content`}
               ref={textareaRef}
               value={content}
               onChange={e => { setContent(e.target.value.slice(0, MAX_CONTENT)); autoGrow(); }}
@@ -363,8 +375,8 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               pointerEvents: "none",
             }}>
               <span style={{
-                fontSize: "0.68rem", fontWeight: 600,
-                color: content.length >= MAX_CONTENT * 0.9 ? "#EF4444" : c.muted,
+                fontSize: "0.75rem", fontWeight: 600,
+                color: content.length >= MAX_CONTENT * 0.9 ? readableOn("#EF4444", c.card, 4.5) : quiet,
                 transition: "color 0.2s",
                 opacity: content.length > 0 ? 1 : 0,
               }}>
@@ -444,6 +456,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           {pageMsgs.map(m => (
             <motion.div
               key={m.id}
+              className="guestbook-card"
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
@@ -467,7 +480,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                       {m.author}
                     </div>
                     {m.createdAt && (
-                      <div style={{ fontSize: "0.68rem", color: c.muted, whiteSpace: "nowrap", flexShrink: 0, opacity: 0.8 }}>
+                      <div style={{ fontSize: "0.78rem", color: quiet, whiteSpace: "nowrap", flexShrink: 0 }}>
                         {formatRelativeTime(m.createdAt)}
                       </div>
                     )}
@@ -493,7 +506,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
             disabled={currentPage === 1}
             style={{
               display: "flex", alignItems: "center", gap: "0.35rem",
-              padding: "0.55rem 1.1rem",
+              minHeight: 44, padding: "0.55rem 1.1rem",
               borderRadius: "999px",
               border: `1.5px solid ${c.primary}20`,
               background: "transparent",
@@ -508,7 +521,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           >
             ‹ Anteriores
           </button>
-          <span style={{ fontSize: "0.78rem", color: c.muted, fontWeight: 600, whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: "0.85rem", color: quiet, fontWeight: 600, whiteSpace: "nowrap" }}>
             Página {currentPage} de {totalPages}
           </span>
           <button
@@ -520,7 +533,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
             disabled={currentPage === totalPages}
             style={{
               display: "flex", alignItems: "center", gap: "0.35rem",
-              padding: "0.55rem 1.1rem",
+              minHeight: 44, padding: "0.55rem 1.1rem",
               borderRadius: "999px",
               border: `1.5px solid ${c.primary}20`,
               background: "transparent",

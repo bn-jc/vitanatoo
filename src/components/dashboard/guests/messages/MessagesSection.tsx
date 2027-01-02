@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
-import { guestTemplate, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
+import { guestTemplate, planBulkSend } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
@@ -12,11 +13,13 @@ import { useOwnWhatsAppSend } from "@/hooks/guests/useOwnWhatsAppSend";
 import { useBulkRun } from "@/hooks/guests/useBulkRun";
 import { usePagination } from "@/hooks/usePagination";
 import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
+import { isBirthday } from "@/lib/invitation-types";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import MessageCategoryPills from "./MessageCategoryPills";
 import MessageBucketHint from "./MessageBucketHint";
 import MessageSearchBar from "./MessageSearchBar";
+import { PHONE_WIDTH, useMediaQuery } from "@/hooks/useMediaQuery";
 import MessageListTable from "./MessageListTable";
 import MessageListMobileCard from "./MessageListMobileCard";
 import MessageListEmptyState from "./MessageListEmptyState";
@@ -32,7 +35,7 @@ import { DraftNotice, MessagesStyles, OwnWhatsAppNotice, SendAllBanner, Template
 import GuestGroupFilter from "../GuestGroupFilter";
 import { NoGuestsYet } from "../GuestListEmptyStates";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
-import { showsRegistryCard } from "@/lib/guests/registryMessage";
+import { getRegistrySendState, showsRegistryCard } from "@/lib/guests/registryMessage";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { Gift, Heart, Send } from "lucide-react";
@@ -79,9 +82,12 @@ export default function MessagesSection() {
   const free = !!inv && isFreeEvent(mode, inv);
   const whatsAppMissing = free || whatsAppState === "not_configured";
   const cannotSend = free ? FREE_SENDS_BY_HAND : WHATSAPP_MISSING;
+  // The overview's "N envios falharam" opens straight on them.
+  const searchParams = useSearchParams();
+  const phone = useMediaQuery(PHONE_WIDTH);
   const isDraft = inv?.status !== "PUBLISHED";
 
-  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
+  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests, searchParams?.get("lista") === "falharam" ? "FAILED" : undefined);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
   // Back to page 1 whenever the bucket/search results change.
@@ -110,13 +116,14 @@ export default function MessagesSection() {
   // What a guest marked as contacted was sent by hand is the same text as their WhatsApp template.
   const { messageFor: resolveMessage, sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, guests, tables, ask: setConfirmModal, afterSend });
 
-  // Refresh guest contact status once a bulk run finishes.
+  // Refresh guest contact status once a bulk run ends, including a
+  // cancelled one: some guests were already messaged by then.
   useEffect(() => {
-    if (bulkSend.done) {
+    if (bulkSend.finished) {
       afterSend();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bulkSend.done]);
+  }, [bulkSend.finished]);
 
   // Whether a WhatsApp send can go now. Guest links don't open while the
   // invitation is a draft, so sending first asks to publish; with no
@@ -135,10 +142,9 @@ export default function MessagesSection() {
 
   const handleSingleSend = async (guest: Guest) => {
     const ok = await sendOne(guest, "WHATSAPP");
-    if (ok) {
-      success(`Mensagem enviada para ${guest.name}!`);
-      await afterSend();
-    }
+    if (ok) success(`Mensagem enviada para ${guest.name}!`);
+    // A failed attempt is logged too, and moves the guest to "Falhou".
+    await afterSend();
     return ok;
   };
 
@@ -163,7 +169,7 @@ export default function MessagesSection() {
   // and carries on if this page is closed.
   const handleResendConfirmation = async () => {
     if (!inv || eligibleForWhatsApp.length === 0) return;
-    if (whatsAppMissing) { error(cannotSend); return; }
+    if (!canSendNow()) return;
     setResendingConfirmation(true);
     try {
       const result = await resendRsvpReplies(inv.id, eligibleForWhatsApp.map((g) => g.id));
@@ -176,24 +182,6 @@ export default function MessagesSection() {
     } finally {
       setResendingConfirmation(false);
     }
-  };
-
-  const startBulkWhatsApp = (eligible: Guest[]) => {
-    if (eligible.length === 0) return;
-    if (!canSendNow()) return;
-    // Leave out guests an automatic message just covered, so nobody gets the
-    // same reminder or thank-you twice (see getAutoMessageOverlap).
-    const toSend = eligible.filter((g) => !getAutoMessageOverlap(g));
-    const skipped = eligible.length - toSend.length;
-    if (skipped > 0) {
-      info(
-        skipped === 1
-          ? "1 convidado ficou de fora: já recebeu a mensagem automática."
-          : `${skipped} convidados ficaram de fora: já receberam a mensagem automática.`
-      );
-    }
-    if (toSend.length === 0) return;
-    bulkRun.start(toSend);
   };
 
   // "Reenviar convite": the invitation again, not the reminder, to selected
@@ -308,35 +296,62 @@ export default function MessagesSection() {
     handleSendThankYou(eligibleForThankYou, leftOut || undefined);
   };
 
-  const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
+  // "Enviar por WhatsApp (N)" on the selection bar. The selection can span
+  // pages and lists, so it says what goes out, and to whom not, before sending.
+  const handleBulkWhatsApp = () => {
+    if (!canSendNow()) return;
+    const { toSend, leftOut } = planBulkSend(selectedGuests);
+    const n = toSend.length;
+    if (n === 0) { info(`Nada para enviar. ${leftOut}`); return; }
+    const details = toSend.filter((g) => g.status === "CONFIRMED").length;
+    const reminders = toSend.filter((g) => g.status === "PENDING" && g.lastMessageStatus === "SENT").length;
+    const invites = n - details - reminders;
+    const kinds = [
+      invites > 0 && (invites === 1 ? "1 convite" : `${invites} convites`),
+      reminders > 0 && (reminders === 1 ? "1 lembrete" : `${reminders} lembretes`),
+      details > 0 && `a informação do dia a ${details === 1 ? "1 confirmado" : `${details} confirmados`}`,
+    ].filter((k): k is string => !!k);
+    setConfirmModal({
+      show: true,
+      tone: "primary",
+      icon: Send,
+      title: n === 1 ? `Enviar mensagem a ${toSend[0].name}?` : `Enviar ${n} mensagens por WhatsApp?`,
+      description: n === 1
+        ? "Recebe esta mensagem por WhatsApp:"
+        : `Cada convidado recebe o modelo que corresponde à sua situação: ${kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} e ${kinds[kinds.length - 1]}` : kinds[0]}.`,
+      preview: n === 1 && inv ? guestTemplate(inv, toSend[0], { tables })?.preview : undefined,
+      note: leftOut || undefined,
+      confirmText: "Enviar",
+      onConfirm: () => bulkRun.start(toSend),
+    });
+  };
 
   // "Enviar a todos": everyone in the current list who has a phone, without
   // having to select them first (or page through them).
-  const bucketWithPhone = bucketGuests.filter((g) => g.phone);
+  const { toSend: bucketToSend, leftOut: bucketLeftOut } = planBulkSend(bucketGuests);
   // To confirmed guests it's the day's details ("Aproxima-se o casamento…"), so
   // not from the day itself on: the thank-you notice takes over then.
   const isDayDetails = filter === "CONFIRMED";
-  const canSendAll = filter !== "ALL" && !(isDayDetails && thankYouOpen) && bucketWithPhone.length > 0;
+  const canSendAll = filter !== "ALL" && !(isDayDetails && thankYouOpen) && bucketToSend.length > 0;
   const sendAllNoun = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "mensagem" : "convite";
   const sendAllTemplate = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "lembrete, ou convite a quem ainda não o recebeu" : "convite, com a imagem e os botões para responder";
   const handleSendAll = () => {
     if (!canSendNow()) return;
-    const n = bucketWithPhone.length;
+    const n = bucketToSend.length;
     if (isDayDetails) {
-      const without = bucketGuests.length - n;
       setConfirmModal({
         show: true,
         tone: "primary",
         icon: Send,
         title: n === 1 ? "Enviar a informação do dia a 1 convidado?" : `Enviar a informação do dia a ${n} convidados?`,
         description: n === 1 ? "Recebe esta mensagem por WhatsApp, com o botão para o seu convite:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome e o botão para o seu convite:",
-        preview: inv ? guestTemplate(inv, bucketWithPhone[0], { tables })?.preview : undefined,
+        preview: inv ? guestTemplate(inv, bucketToSend[0], { tables })?.preview : undefined,
         note: [
-          without > 0 && (without === 1 ? "1 convidado sem número de telemóvel fica de fora." : `${without} convidados sem número de telemóvel ficam de fora.`),
+          bucketLeftOut,
           "Quem já a recebeu volta a recebê-la.",
         ].filter(Boolean).join(" "),
         confirmText: "Enviar",
-        onConfirm: () => startBulkWhatsApp(bucketWithPhone),
+        onConfirm: () => bulkRun.start(bucketToSend),
       });
       return;
     }
@@ -345,9 +360,10 @@ export default function MessagesSection() {
       tone: "primary",
       icon: Send,
       title: `Enviar ${n} ${n === 1 ? sendAllNoun : `${sendAllNoun}s`} por WhatsApp?`,
-      description: `Cada convidado recebe o modelo aprovado (${sendAllTemplate}) com o seu link pessoal. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
+      description: `Cada convidado recebe o modelo aprovado (${sendAllTemplate}) com o seu link pessoal. Pode acompanhar o envio e repetir os que falharem.`,
+      note: bucketLeftOut || undefined,
       confirmText: "Enviar",
-      onConfirm: () => startBulkWhatsApp(bucketWithPhone),
+      onConfirm: () => bulkRun.start(bucketToSend),
     });
   };
 
@@ -398,7 +414,7 @@ export default function MessagesSection() {
       {!isDraft && whatsAppMissing && <OwnWhatsAppNotice planOf={free ? inv.id : undefined} />}
 
       {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
-        <SendAllBanner count={bucketWithPhone.length} what={isDayDetails ? "a informação do dia" : filter === "OPENED" ? "a mensagem" : `o ${sendAllNoun}`} onSend={handleSendAll} />
+        <SendAllBanner count={bucketToSend.length} what={isDayDetails ? "a informação do dia" : filter === "OPENED" ? "a mensagem" : `o ${sendAllNoun}`} onSend={handleSendAll} />
       )}
 
       {!whatsAppMissing && <TemplatesInfo />}
@@ -430,7 +446,7 @@ export default function MessagesSection() {
         <MessageListEmptyState searchTerm={searchTerm} filter={filter} />
       ) : (
         <>
-          <MessageListTable
+          {!phone && <MessageListTable
             eventSlug={eventSlug}
             guests={pageGuests}
             selectedIds={selectedIds}
@@ -438,8 +454,8 @@ export default function MessagesSection() {
             onToggle={toggle}
             onToggleAll={toggleAll}
             onSend={openSend}
-          />
-          <div className="msg-mobile-list-only">
+          />}
+          {phone && <div className="guest-cards">
             {bucketGuests.length > 1 && <label className="glass msg-select-all">
               <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={toggleAll} />
               <span>{isAllSelected ? "Todos selecionados" : "Selecionar todos"} ({bucketGuests.length})</span>
@@ -454,7 +470,7 @@ export default function MessagesSection() {
                 onSend={() => openSend(g)}
               />
             ))}
-          </div>
+          </div>}
 
           <MessagePagination
             currentPage={pagination.currentPage}
@@ -476,7 +492,8 @@ export default function MessagesSection() {
         resendingConfirmation={resendingConfirmation}
         onResendInvite={canResendInvite ? handleResendInvite : undefined}
         resendInviteCount={eligibleForInviteResend.length}
-        onSendRegistry={handleSendRegistry}
+        // Only while it can go: the card above says what's missing.
+        onSendRegistry={!isBirthday(inv) && getRegistrySendState(inv, guests).kind === "ready" ? handleSendRegistry : undefined}
         registryCount={eligibleForRegistry.length}
         onSendThankYou={filter === "CONFIRMED" ? handleSendThankYouSelected : undefined}
         thankYouCount={eligibleForThankYou.length}
@@ -499,6 +516,7 @@ export default function MessagesSection() {
           statuses={bulkSend.statuses}
           running={bulkSend.running}
           done={bulkSend.done}
+          cancelled={bulkSend.cancelled}
           sentCount={bulkSend.sentCount}
           failedCount={bulkSend.failedCount}
           onCancel={bulkSend.cancel}

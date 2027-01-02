@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest } from "@/lib/invitations";
 
 vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
+const navigation = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.search) }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
 vi.mock("@/hooks/guests/useWhatsAppStatus", () => ({ useWhatsAppStatus: vi.fn(() => "connected") }));
@@ -107,7 +109,7 @@ describe("<MessagesSection />", () => {
     expect(within(screen.getByRole("table")).getByText("Ana")).toBeInTheDocument();
   });
 
-  it("filters to one guest group, and selects everyone in it from the phone list's select-all", async () => {
+  it("filters to one guest group, and selects everyone in it", async () => {
     mockContext({
       groups: [{ id: "fam", name: "Família da Noiva", invitationId: "inv1" }],
       guests: [
@@ -123,8 +125,41 @@ describe("<MessagesSection />", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("Ana")).toBeInTheDocument();
     expect(within(table).queryByText("Carla")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)", hidden: true }));
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os desta lista" }));
     expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+  });
+
+  it("opens on the failed sends from the overview's link", () => {
+    navigation.search = "section=broadcast&lista=falharam";
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" }), makeGuest({ id: "2", name: "Bruno" })] });
+    render(<MessagesSection />);
+    expect(within(screen.getByRole("table")).getByText("Ana")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).queryByText("Bruno")).not.toBeInTheDocument();
+    navigation.search = "";
+  });
+
+  it("on a phone draws the cards, not the table, with a select-all of their own", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno", phone: undefined })] });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)" }));
+    expect(screen.getByRole("checkbox", { name: "Selecionar Ana" })).toBeChecked();
+    expect(screen.getByText("1 sem telemóvel")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("a birthday isn't offered the gift-list message, which only a wedding has", async () => {
+    mockContext({
+      inv: { id: "inv1", slug: "festa", type: "birthday", status: "PUBLISHED", registryStore: "CASA DAS LOIÇAS", showRegistry: true } as Invitation,
+      guests: [makeGuest(), makeGuest({ id: "g2", name: "Rui" })],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os desta lista" }));
+    expect(screen.getByText(/2 selecionados/)).toBeInTheDocument();
+    expect(screen.queryByText(/Lista de presentes/)).not.toBeInTheDocument();
   });
 
   it("never sends the gift list twice from the selection: guests who already got it are counted out", async () => {
@@ -196,8 +231,29 @@ describe("<MessagesSection />", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Mensagem enviada para Ana!");
   });
 
-  it("selects a guest and sends a bulk WhatsApp run through the selection toolbar", async () => {
-    mockContext({ guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })] });
+  it("refreshes after a failed single send too, so the guest shows as failed", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    mockContext({ guests: [makeGuest()], refreshData });
+    logSentMessageMock.mockResolvedValue(false);
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ template: { name: "vitana_lembrete_convite", preview: "Estimado(a) Ana, olá.", imageHeader: false } }),
+    } as Response));
+    await user.click(within(screen.getByRole("table")).getByText("Enviar"));
+    await screen.findByText(/Estimado\(a\) Ana, olá/);
+    await user.click(screen.getByText("WhatsApp"));
+
+    await waitFor(() => expect(refreshData).toHaveBeenCalled());
+    vi.unstubAllGlobals();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("selects a guest and sends a bulk WhatsApp run through the selection toolbar, after a confirmation", async () => {
+    const setConfirmModal = vi.fn();
+    mockContext({ setConfirmModal, guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })] });
     const user = userEvent.setup();
     render(<MessagesSection />);
 
@@ -206,14 +262,67 @@ describe("<MessagesSection />", () => {
     await user.click(tableCheckboxes[1]);
 
     await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
-    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP"));
+    expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ title: "Enviar mensagem a Ana?" }));
+    expect(logSentMessageMock).not.toHaveBeenCalled();
+    await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith("1", "WHATSAPP"));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
   });
 
-  it("leaves guests the automatic reminder just reached out of a bulk send", async () => {
-    const remindedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const nudged: Partial<Guest> = { status: "PENDING", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: remindedAt };
+  it("refreshes the guest list after a cancelled bulk send, for the guests already messaged", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    const setConfirmModal = vi.fn();
+    mockContext({ setConfirmModal, guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })], refreshData });
+    let finishFirst: (ok: boolean) => void = () => {};
+    logSentMessageMock.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }));
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
+    await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
+    await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
+    await user.click(await screen.findByText("Cancelar"));
+    expect(refreshData).not.toHaveBeenCalled();
+    await act(async () => finishFirst(true));
+
+    expect(await screen.findByText("Envio cancelado")).toBeInTheDocument();
+    expect(logSentMessageMock).toHaveBeenCalledTimes(1);
+    expect(refreshData).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what a mixed selection sends, and leaves out guests who declined or were just messaged", async () => {
+    const setConfirmModal = vi.fn();
     mockContext({
+      setConfirmModal,
+      guests: [
+        makeGuest({ id: "1", name: "Ana" }),
+        makeGuest({ id: "2", name: "Bruno", status: "CONFIRMED" }),
+        makeGuest({ id: "3", name: "Carla", status: "DECLINED" }),
+        makeGuest({ id: "4", name: "Dinis", lastMessageStatus: "SENT", lastMessageAt: new Date().toISOString() }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText("Todos"));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
+    await user.click(screen.getByText(/Enviar por WhatsApp \(4\)/));
+
+    const modal = setConfirmModal.mock.calls[0][0];
+    expect(modal.title).toBe("Enviar 2 mensagens por WhatsApp?");
+    expect(modal.description).toContain("1 convite e a informação do dia a 1 confirmado.");
+    expect(modal.note).toBe("Ficam de fora: 1 que recusou; e 1 sem resposta, contactado nos últimos 3 dias.");
+    await act(async () => modal.onConfirm());
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(2));
+    expect(logSentMessageMock.mock.calls.map(([id]) => id)).toEqual(["1", "2"]);
+  });
+
+  it("leaves guests the automatic reminder just reached out of a bulk send", async () => {
+    const setConfirmModal = vi.fn();
+    const remindedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const nudged: Partial<Guest> = { status: "PENDING", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: "2026-06-01T10:00:00Z" };
+    mockContext({
+      setConfirmModal,
       guests: [
         makeGuest({ id: "1", name: "Ana", ...nudged, rsvpReminderNotifiedAt: remindedAt }),
         makeGuest({ id: "2", name: "Bruno", ...nudged }),
@@ -225,10 +334,12 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText("Sem resposta"));
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
+    const modal = setConfirmModal.mock.calls[0][0];
+    expect(modal.note).toBe("Fica de fora: 1 sem resposta, contactado nos últimos 3 dias.");
+    await act(async () => modal.onConfirm());
 
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(1));
     expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP");
-    expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
   });
 
   it("resends the invitation to the selected guests from the Sem resposta list, after a confirmation", async () => {
@@ -275,7 +386,7 @@ describe("<MessagesSection />", () => {
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[1]);
     await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
 
-    expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
+    expect(toastInfo).toHaveBeenCalledWith("Nada para enviar. Fica de fora: 1 que já recebeu o agradecimento.");
     expect(logSentMessageMock).not.toHaveBeenCalled();
     expect(screen.queryByText(/A enviar mensagens|Envio concluído/)).not.toBeInTheDocument();
   });
@@ -412,7 +523,7 @@ describe("<MessagesSection />", () => {
       await user.click(screen.getByRole("button", { name: "Enviar a todos (1)" }));
       const modal = setConfirmModal.mock.calls[0][0];
       expect(modal.title).toBe("Enviar 1 convite por WhatsApp?");
-      expect(modal.description).toContain("1 sem número de telemóvel ficam de fora.");
+      expect(modal.note).toBe("Fica de fora: 1 sem número de telemóvel.");
     });
 
     const birthday = (eventDate: string) => ({ id: "inv1", slug: "festa", status: "PUBLISHED", type: "birthday", honoreeName: "Kiara", honoreePronoun: "ela", honoreeAge: 1, eventDate }) as Invitation;
@@ -433,7 +544,7 @@ describe("<MessagesSection />", () => {
       const modal = setConfirmModal.mock.calls[0][0];
       expect(modal.title).toBe("Enviar a informação do dia a 1 convidado?");
       expect(modal.preview).toContain("Aproxima-se o 1.º aniversário da Kiara");
-      expect(modal.note).toContain("1 convidado sem número de telemóvel fica de fora.");
+      expect(modal.note).toContain("Fica de fora: 1 sem número de telemóvel.");
     });
 
     it("doesn't offer the day's details once the day has come", async () => {
@@ -493,7 +604,7 @@ describe("<MessagesSection />", () => {
       render(<InstanceProvider value={{ mode: "platform", sales: { whatsapp: null, email: null }, photoBase: null }}><MessagesSection /></InstanceProvider>);
       expect(screen.getByRole("link", { name: "Ver os planos" })).toHaveAttribute("href", "/dashboard/inv1#plano");
       await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
-      expect(screen.getByRole("button", { name: "Marcar como Contactado" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Marcar como contactado" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Enviar por WhatsApp \(/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Lista de presentes/ })).not.toBeInTheDocument();
       await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));

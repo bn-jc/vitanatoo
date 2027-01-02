@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { formatCoupleFirstNames, invitationNames } from "@/lib/couple-names";
 import { SplashAddressee, SplashPartySize, type CoverProps, type EnvelopeState } from "./shared";
-import { getTemplate } from "@/lib/templates";
 import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The default cover: an envelope addressed to the guest; breaking its wax seal slides the card out. */
@@ -20,12 +19,18 @@ export default function EnvelopeCover({
   formatDate,
   envelopeState
 }: Omit<CoverProps, "firstName" | "secondName"> & { envelopeState: EnvelopeState }) {
-  // Templates with a setup keep the card blank until the seal breaks, which
-  // would otherwise sit on the couple's names; they're on the front anyway.
-  const cardWaits = !!getTemplate(inv.templateId || "onyx").setup && envelopeState === "closed";
+  // The card stays blank until the seal breaks, which would otherwise sit on
+  // the names; they're on the front, or above the envelope when it's addressed.
+  const cardWaits = envelopeState === "closed";
   return (
+    // The whole envelope opens, not only its seal, and a tap while the card is
+    // held out moves on (useSplashOpening ignores any other). The seal is the
+    // button for keyboards and screen readers: its click comes up here.
     <div
+      data-opens-invite
+      onClick={handleOpenInvite}
       style={{
+        cursor: "pointer",
         position: "relative",
         display: "flex",
         flexDirection: "column",
@@ -37,6 +42,28 @@ export default function EnvelopeCover({
         boxSizing: "border-box"
       }}
     >
+      {addressee && (
+        <div
+          data-testid="envelope-couple"
+          style={{
+            marginBottom: "1.5rem",
+            maxWidth: "100%",
+            textAlign: "center",
+            fontFamily: `'${f.heading}', serif`,
+            fontWeight: 600,
+            fontSize: "clamp(1.5rem, min(7vw, 6vh), 2.1rem)",
+            lineHeight: 1.2,
+            color: whiteInk || theme === "dark" ? "#ffffff" : c.text,
+            overflowWrap: "anywhere",
+            // The card rises over it, with the same names.
+            opacity: envelopeState === "closed" ? 1 : 0,
+            transition: "opacity 0.3s"
+          }}
+        >
+          {formatCoupleFirstNames(inv, "bride-first")}
+        </div>
+      )}
+
       {/* The Envelope */}
       <div
         style={{
@@ -254,6 +281,7 @@ export default function EnvelopeCover({
         {/* Pulsing guidance ring */}
         {envelopeState === "closed" && (
           <motion.div
+            className="splash-ring"
             style={{
               position: "absolute",
               top: "50%",
@@ -285,7 +313,6 @@ export default function EnvelopeCover({
           // Only an icon inside: name it for screen readers, using the
           // couple's own hint text (shown under the seal) when they set one.
           aria-label={sanitizeText(inv.splashButton, "Abrir convite")}
-          onClick={handleOpenInvite}
           style={{
             position: "absolute",
             top: "50%",
@@ -341,17 +368,15 @@ export default function EnvelopeCover({
       {/* Instruction tooltip */}
       {envelopeState === "closed" && (
         <motion.div
-          onClick={handleOpenInvite}
           style={{
             marginTop: partySize ? "1.25rem" : "2.5rem",
             color: whiteInk ? "white" : c.text,
             fontFamily: `'${f.body}', sans-serif`,
-            fontSize: "0.72rem",
+            fontSize: "0.85rem",
+            lineHeight: 1.4,
+            textAlign: "center",
             textTransform: "uppercase",
-            letterSpacing: "0.15em",
-            opacity: 0.85,
-            whiteSpace: "nowrap",
-            cursor: "pointer",
+            letterSpacing: "0.1em",
             fontWeight: 700,
             textShadow: whiteInk ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
           }}
@@ -364,7 +389,7 @@ export default function EnvelopeCover({
             ease: "easeInOut"
           }}
         >
-          {sanitizeText(inv.splashButton, "Clique no lacre de cera para abrir")}
+          {sanitizeText(inv.splashButton, "Toque no envelope para abrir")}
         </motion.div>
       )}
     </div>

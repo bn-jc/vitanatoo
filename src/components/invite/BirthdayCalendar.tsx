@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 
 import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/invite-calendar";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import { regalFrameGradient, regalHighlight } from "./RegalPortrait";
-import { contrastRatio, readableOn } from "./calendar-contrast";
+import { contrastRatio, readableOn } from "@/lib/contrast";
 import { FOUR_POINT_STAR_PATH } from "./four-point-star";
 
 const noSubscribe = () => () => {};

@@ -49,9 +49,9 @@ export default function SettingsGeralPage() {
             <div style={{ display: "grid", gap: "2rem" }}>
       {/* 1. Informações Básicas */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Settings size={18} className="grad" /> O essencial
-        </h3>
+        </h2>
         <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label htmlFor="settings-nome-do-convite-so" className="label">Nome do convite (só para si)</label>

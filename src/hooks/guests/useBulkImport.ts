@@ -1,5 +1,4 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
-import * as XLSX from "xlsx";
 import {
   parseGuestRows,
   GUEST_EXPORT_HEADERS,
@@ -15,9 +14,7 @@ import {
   type ParsedGuestRow,
   type SheetCell,
 } from "@/lib/guests/bulkImportParsing";
-import { addTableOccupancyChart } from "@/lib/guests/addTableOccupancyChart";
-import { forceFullRecalcOnLoad } from "@/lib/guests/forceFullRecalcOnLoad";
-import { applyWorkbookFormatting, type SheetFormattingSpec } from "@/lib/guests/applyWorkbookFormatting";
+import type { SheetFormattingSpec } from "@/lib/guests/applyWorkbookFormatting";
 import type { Guest, GuestGroup, Table } from "@/lib/invitations";
 
 /** Builds the title/header/border/column-width formatting shared by both
@@ -81,6 +78,10 @@ async function downloadXlsx(
   formatting: SheetFormattingSpec[],
   chart?: { sheetName: string; headerRow: number; tableCount: number }
 ) {
+  // Fetched only when someone exports: these weigh more than the guest list itself.
+  const [XLSX, { forceFullRecalcOnLoad }, { applyWorkbookFormatting }, { addTableOccupancyChart }] = await Promise.all([
+    import("xlsx"), import("@/lib/guests/forceFullRecalcOnLoad"), import("@/lib/guests/applyWorkbookFormatting"), import("@/lib/guests/addTableOccupancyChart"),
+  ]);
   const workbook = XLSX.utils.book_new();
   sheets.forEach(({ name, rows }) => {
     const worksheet = XLSX.utils.aoa_to_sheet(rows);
@@ -125,6 +126,7 @@ export function useBulkImport({
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
+        const XLSX = await import("xlsx");
         const data = new Uint8Array(event.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: "array" });
         const { sheetName, warning: sheetWarning } = pickGuestSheet(workbook.SheetNames);
@@ -195,7 +197,7 @@ export function useBulkImport({
       }
       if (updatedGuests?.length) {
         const updatedById = new Map(updatedGuests.map((g: Guest) => [g.id, g]));
-        setGuests((prev) => prev.map((g) => (updatedById.has(g.id) ? (updatedById.get(g.id) as Guest) : g)));
+        setGuests((prev) => prev.map((g) => (updatedById.has(g.id) ? { ...g, ...(updatedById.get(g.id) as Guest) } : g)));
       }
       if (createdGuests?.length) {
         setGuests((prev) => [...prev, ...createdGuests]);

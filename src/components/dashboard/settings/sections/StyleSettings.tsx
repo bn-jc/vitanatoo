@@ -5,6 +5,7 @@ import { Palette } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
+import PhotoShapePicker from "../PhotoShapePicker";
 import { getTemplate, resolveDecoration, templatesFor } from "@/lib/templates";
 import { switchTemplate } from "@/lib/template-setup";
 import { isBirthday } from "@/lib/invitation-types";
@@ -33,7 +34,8 @@ export default function StyleSettings() {
   const hasArch = isBirthday(inv) && (inv.splashStyle === "regal" || resolveLayout(inv.layout, tmpl.styles.layout) === "regal");
   // Until it's chosen, an invitation opens the template's way (useInviteTheme).
   const openTheme = inv.openTheme ?? tmpl.defaultTheme ?? "device";
-  const classicWedding = !isBirthday(inv) && resolveLayout(inv.layout, tmpl.styles.layout) === "classic";
+  const layout = resolveLayout(inv.layout, tmpl.styles.layout);
+  const classicWedding = !isBirthday(inv) && layout === "classic";
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
   return (
@@ -68,9 +70,18 @@ export default function StyleSettings() {
         </div>
       )}
       <div className="field">
-        <label className="label">Layout da página</label>
+        <label className="label">Disposição da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
       </div>
+      {(layout === "classic" || layout === "card") && (
+        <div className="settings-option-row">
+          <div>
+            <label className="label">Abertura sem espaço vazio</label>
+            <p className="settings-hint" style={{ margin: 0 }}>As fotografias aparecem logo por baixo das primeiras palavras, em vez de um ecrã inteiro só com texto.</p>
+          </div>
+          <Toggle label="Abertura sem espaço vazio" enabled={!!inv.compactOpening} onToggle={(v) => updateInv({ compactOpening: v })} />
+        </div>
+      )}
       {classicWedding && (
         <div className="settings-option-row">
           <div>
@@ -94,6 +105,18 @@ export default function StyleSettings() {
         </div>
         <p className="settings-hint" style={{ margin: "0.5rem 0 0" }}>Cada convidado pode mudar entre claro e escuro no próprio convite.</p>
       </div>
+      {/* A wedding's is with the couple's photos (CoupleSettings). */}
+      {isBirthday(inv) && (
+        <div className="field">
+          <label className="label">Formato da foto</label>
+          <PhotoShapePicker
+            value={inv.photoShape || tmpl.styles.photoShape}
+            onChange={(photoShape) => updateInv({ photoShape })}
+            primaryColor={inv.customColors?.primary || tmpl.colors.primary}
+            secondaryColor={inv.customColors?.secondary || tmpl.colors.secondary}
+          />
+        </div>
+      )}
       <div className="field">
         <label className="label">Moldura</label>
         <div style={{ display: "flex", gap: "0.5rem" }}>

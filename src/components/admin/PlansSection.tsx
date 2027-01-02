@@ -3,12 +3,13 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Pencil, Plus } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
-import { formatPlanPrice, planLimitsLine } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, planLimitsLine } from "@/lib/plans";
 import { EMPTY_PLAN_DRAFT, draftFromPlan, useAdminPlans, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import Portal from "@/components/ui/Portal";
 import PlanEditor from "./PlanEditor";
+import PlanOfferCard from "./PlanOfferCard";
 import { muted, pageTitle, primaryButton, rowButton, sectionTitle } from "./admin-styles";
 
 // width: auto beats .btn's full width on phones, so the actions stay on one row.
@@ -22,7 +23,8 @@ const listStyle = { listStyle: "none", margin: 0, padding: 0, display: "grid", g
  * in /admin, once they've paid. The list only shows them, one thing changes at a
  * time ("Editar", "Mudar ordem"), and nothing is live until it's saved. Deleting
  * one is inside its form. The hidden ones are folded away under those on sale,
- * and `children` (where customers pay) goes above both.
+ * and `children` (where customers pay) goes above both. The offer on the
+ * prices (PlanOfferCard) is between them.
  */
 export default function PlansSection({ children }: { children?: ReactNode }) {
   const admin = useAdminPlans();
@@ -88,6 +90,7 @@ export default function PlansSection({ children }: { children?: ReactNode }) {
             <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               <span>{p.name}</span>
               <span style={{ fontWeight: 600 }}>{formatPlanPrice(p)} MZN</span>
+              {p.offerPrice && <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--ok))" }}>Em oferta: {formatMeticais(p.offerPrice)} MZN</span>}
               {p.highlighted && <span style={{ fontSize: "0.7rem", fontWeight: 700, padding: "0.1rem 0.45rem", borderRadius: 999, background: "hsl(var(--p-fill))", color: "white" }}>Destaque</span>}
             </div>
             <div style={muted}>{planLimitsLine(p)}</div>
@@ -117,7 +120,7 @@ export default function PlansSection({ children }: { children?: ReactNode }) {
           <Link href="/admin" className="admin-text-button" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", paddingLeft: 0 }}><ArrowLeft size={15} aria-hidden /> Clientes</Link>
           <h1 style={pageTitle}>Planos</h1>
           <p style={{ ...muted, margin: "0.25rem 0 0" }}>
-            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até 50 pessoas, enviado pelo cliente do seu próprio WhatsApp. A página inicial mostra também, a partir do preço, quanto custa ter mais metade das pessoas ou outro dia: metade do preço cada.
+            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até {FREE_GUEST_LIMIT} pessoas, enviado pelo cliente do seu próprio WhatsApp. A página inicial mostra também, a partir do preço, quanto custa ter mais metade das pessoas ou outro dia: metade do preço cada.
           </p>
         </div>
         <ThemeToggle />
@@ -168,6 +171,8 @@ export default function PlansSection({ children }: { children?: ReactNode }) {
 
       {listed.length > 0 && <ul style={listStyle}>{listed.map(row)}</ul>}
       {plans && plans.length > 0 && onSale.length === 0 && <p style={{ ...muted, margin: 0 }}>Nenhum plano à vista: a página inicial só mostra o Grátis.</p>}
+
+      {onSale.length > 0 && <PlanOfferCard plans={onSale} offer={admin.offer} disabled={busy} onSave={admin.saveOffer} onRemove={() => admin.saveOffer(null)} />}
 
       {hidden.length > 0 && (
         <details>

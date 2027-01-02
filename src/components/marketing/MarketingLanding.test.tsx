@@ -64,10 +64,11 @@ describe("<MarketingLanding /> with the plans", () => {
 
   it("says what's free, and what comes with a paid plan", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService plans={plans} />);
-    expect(screen.getByRole("link", { name: "Grátis até 50 pessoas" })).toHaveAttribute("href", "#precos");
+    expect(screen.getByRole("link", { name: "Grátis até 100 pessoas" })).toHaveAttribute("href", "#precos");
     expect(screen.getByRole("link", { name: "Preços" })).toHaveAttribute("href", "#precos");
     // The message in the hero is the paid plans' one: the page says so beside it.
-    expect(document.body.textContent).toContain("No plano Grátis, enviam vocês o link pelo vosso WhatsApp.");
+    expect(document.body.textContent).toContain("Grátis até 100 pessoas, enviado por vocês no WhatsApp.");
+    expect(document.body.textContent).toContain("Com um plano pago, a Vitana envia por vocês");
     // The real couple comes early, right after the models.
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles.indexOf("Um casamento com a Vitana")).toBe(titles.indexOf("Um modelo para cada festa") + 1);
@@ -86,7 +87,24 @@ describe("<MarketingLanding /> with the plans", () => {
   });
 });
 
+describe("<MarketingLanding /> structure", () => {
+  it("has one main landmark, without the footer, and opens on the guests' question", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
+    const main = screen.getByRole("main");
+    expect(main).toContainElement(screen.getByRole("heading", { level: 1 }));
+    expect(main.querySelector("footer")).toBeNull();
+    expect(screen.getByRole("button", { name: "Os convidados precisam de criar conta?" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "É mesmo grátis?" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 describe("<MarketingLanding /> footer", () => {
+  it("links to our Instagram, whatever the contact", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={null} />);
+    const footer = document.querySelector("footer")!;
+    expect(within(footer).getByRole("link", { name: "@vitana.rsvp" })).toHaveAttribute("href", "https://www.instagram.com/vitana.rsvp/");
+  });
+
   it("shows our WhatsApp number on the shared app too", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapp={{ label: "+258 84 123 4567", href: WHATSAPP }} selfService />);
     const footer = document.querySelector("footer")!;
@@ -120,7 +138,7 @@ describe("<MarketingLanding /> copy", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
     const models = within(screen.getByRole("region", { name: "Um modelo para cada festa" }));
     expect(models.getByRole("link", { name: /Revista/ })).toHaveAttribute("href", "/demo-revista");
-    expect(models.getByRole("link", { name: /Aniversário/ })).toHaveAttribute("href", "/demo-princesa");
+    expect(models.getAllByRole("link", { name: /Aniversário/ }).map((a) => a.getAttribute("href"))).toEqual(["/demo-princesa", "/demo-noite-de-festa"]);
     expect(models.getByRole("link", { name: /Ver todos os modelos/ })).toHaveAttribute("href", "/demos");
   });
 

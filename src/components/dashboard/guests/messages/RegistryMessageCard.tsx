@@ -89,7 +89,7 @@ export default function RegistryMessageCard({ inv, guests, onSaveStore, onSend, 
           <Gift size={18} />
         </span>
         <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-          <h3 id="registry-card-title" style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Lista de presentes</h3>
+          <h2 id="registry-card-title" style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Lista de presentes</h2>
 
           {showForm ? (
             <form
