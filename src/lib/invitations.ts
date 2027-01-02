@@ -3,7 +3,7 @@
  * Prisma). The data shapes live in ./invitation-model and are re-exported
  * here, so "@/lib/invitations" stays the one place to import both from.
  */
-import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
+import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId, upcomingDemo } from './demo-invitations';
 import { DEFAULT_STORY } from './default-words';
 import { fetchJsonOr, fetchJsonOrThrow, fetchOk, fetchResult, jsonRequest } from './api-fetch';
 import type {
@@ -28,7 +28,7 @@ export function getInvitations(): Promise<InvitationListItem[]> {
 }
 
 export async function getInvitation(id: string): Promise<Invitation | null> {
-  if (isDemoInvitationId(id)) return DEMO_INVITATIONS_BY_ID[id] || null;
+  if (isDemoInvitationId(id)) return DEMO_INVITATIONS_BY_ID[id] ? upcomingDemo(DEMO_INVITATIONS_BY_ID[id]) : null;
   return fetchJsonOr(`/api/invitations/${id}`, null);
 }
 

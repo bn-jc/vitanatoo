@@ -6,7 +6,7 @@ import { newInvitationPlan } from "@/lib/plan-limits";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
-import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
+import { getDemoInvitation, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { logError } from "@/lib/logger";
 import { ownerHandleFor } from "@/lib/owner-handle";
 
@@ -26,7 +26,7 @@ export async function POST(
   if (response) return response;
 
   const { slug } = await params;
-  const demo = DEMO_INVITATIONS[canonicalDemoSlug(slug)];
+  const demo = getDemoInvitation(canonicalDemoSlug(slug));
   if (!demo) return NextResponse.json({ error: "Modelo não encontrado" }, { status: 404 });
 
   try {

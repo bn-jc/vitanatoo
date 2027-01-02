@@ -289,6 +289,8 @@ export interface Guest {
   lastMessageFailedPhones?: string[];
   lastMessageChannel?: 'WHATSAPP' | 'MANUAL' | null;
   lastMessageAt?: string | null;
+  /** Whether any message to them ever went out, also when the last one failed (server-derived too). */
+  everReached?: boolean;
   /** When the guest last confirmed/declined on their own invite (never set by owner edits). */
   respondedAt?: string | null;
   /** When the automatic RSVP reminder (POST /api/cron/rsvp-reminder) WhatsApped this guest. Null = never. */

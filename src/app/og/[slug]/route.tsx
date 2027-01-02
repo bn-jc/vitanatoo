@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
+import { getDemoInvitation, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
 import { getTemplate } from "@/lib/templates";
@@ -29,7 +29,7 @@ function loadHeadingFont(): Promise<Buffer> {
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const inv = DEMO_INVITATIONS[canonicalDemoSlug(slug)];
+  const inv = getDemoInvitation(canonicalDemoSlug(slug));
   if (!inv) return new Response("Not found", { status: 404 });
 
   const t = getTemplate(inv.templateId || "vitana");

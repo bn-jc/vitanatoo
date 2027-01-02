@@ -855,7 +855,8 @@ invitation, no signup funnel, no payments, no admin surface.
      route handlers). The public demo invitations (`DEMO_INVITATIONS`,
      the old demo slugs that redirect, the demo guestbook kept in
      `sessionStorage`) live in `demo-invitations.ts`, apart from those
-     wrappers.
+     wrappers. Anything that shows or copies a demo's date reads the demo through
+     `getDemoInvitation()`/`upcomingDemo()`, which keep it in the future.
    - `src/app/page.tsx` depends on `INSTANCE_MODE` (§1a): the brand
      site's landing page (hero, features, FAQ and a contact CTA; no login
      link, pricing or signup funnel) in marketing mode, or the minimal

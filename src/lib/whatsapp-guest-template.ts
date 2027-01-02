@@ -1,5 +1,6 @@
 import type { Guest as PrismaGuest, Invitation as PrismaInvitation, Table as PrismaTable } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { WENT_OUT } from "@/lib/sent-message-status";
 import { isTableRevealed } from "@/lib/invite-image";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
@@ -24,6 +25,6 @@ export async function guestMessageTemplate(
 ): Promise<WhatsAppTemplate | null> {
   const inv = guest.invitation;
   const revealed = isTableRevealed({ showSeating: inv.showSeating, seatingRevealDate: inv.seatingRevealDate?.toISOString() }, now);
-  const reached = guest.status === "PENDING" && !resendInvite && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
+  const reached = guest.status === "PENDING" && !resendInvite && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: WENT_OUT } })) > 0;
   return chooseGuestTemplate(inv, guest, { reached, tableName: revealed ? guest.table?.name ?? null : null, inviteLink });
 }

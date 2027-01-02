@@ -47,7 +47,8 @@ describe("GET /api/guests/[id]/whatsapp-preview", () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.sentMessage.count.mockResolvedValue(1);
     expect((await (await get()).json()).template.name).toBe("vitana_lembrete_convite");
-    expect(prismaMock.sentMessage.count).toHaveBeenCalledWith({ where: { guestId: "g1", status: "SENT" } });
+    // Not only "SENT": older rows hold the previous provider's own status.
+    expect(prismaMock.sentMessage.count).toHaveBeenCalledWith({ where: { guestId: "g1", status: { not: "FAILED" } } });
   });
 
   it("returns null for a guest who declined", async () => {

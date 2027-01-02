@@ -70,6 +70,10 @@ describe("guestMessageText", () => {
     expect(text({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" })).toContain("têm a honra");
   });
 
+  it("is still the reminder when the invitation went out and a later message failed", () => {
+    expect(text({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP", everReached: true })).toContain("Ainda não recebemos a sua resposta");
+  });
+
   it("is the day's details for a guest who confirmed, with their table once revealed", () => {
     expect(text({ status: "CONFIRMED", tableId: "t1" })).toContain("A sua mesa: Citrino");
     expect(text({ status: "CONFIRMED" })).toContain("A sua mesa: será revelada em breve");
