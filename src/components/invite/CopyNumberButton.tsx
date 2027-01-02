@@ -32,6 +32,8 @@ interface CopyNumberButtonProps {
   c: InviteColors;
   /** Square corners, as the magazine layout has. */
   square?: boolean;
+  /** Beside the number in a list row: shorter words, and no gap for the message until there is one. */
+  inRow?: boolean;
 }
 
 /**
@@ -39,7 +41,7 @@ interface CopyNumberButtonProps {
  * about to paste it into M-Pesa. When it can't, the number is left marked with
  * what to do next.
  */
-export default function CopyNumberButton({ number, numberId, c, square = false }: CopyNumberButtonProps) {
+export default function CopyNumberButton({ number, numberId, c, square = false, inRow = false }: CopyNumberButtonProps) {
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -52,7 +54,7 @@ export default function CopyNumberButton({ number, numberId, c, square = false }
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: square ? "flex-start" : "center", gap: "0.5rem" }}>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: square || inRow ? "flex-start" : "center", gap: inRow && result !== "failed" ? 0 : "0.5rem" }}>
       <button
         type="button"
         onClick={copy}
@@ -66,7 +68,7 @@ export default function CopyNumberButton({ number, numberId, c, square = false }
         }}
       >
         {result === "copied" ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-        {result === "copied" ? "Copiado" : "Copiar número"}
+        {result === "copied" ? "Copiado" : inRow ? "Copiar" : "Copiar número"}
       </button>
       <p role="status" style={{ margin: 0, color: c.text, fontSize: "0.9rem", lineHeight: 1.5 }}>
         {result === "failed" ? "Não deu para copiar. Carregue no número marcado e escolha “Copiar”." : ""}

@@ -158,6 +158,14 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       ? null
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
+  // Before the mural on new invitations, after it on older ones (Invitation.giftsFirst).
+  const giftSection = showsRegistrySection(inv) && (
+    <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
+      <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
+      {renderScrollButton('registry')}
+    </div>
+  );
+
   // ── Main Layout ──────────────────────────────────────────────────────────
 
   return (
@@ -328,6 +336,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 countdownTick={tmpl.styles.countdownTick}
               />
 
+              {inv.giftsFirst && giftSection}
+
               {closingAboveMessages && closingPhoto}
 
               {/* Guestbook */}
@@ -338,12 +348,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 </div>
               )}
 
-              {/* Registry */}
-              {showsRegistrySection(inv) && (
-                <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
-                  <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
-                </div>
-              )}
+              {!inv.giftsFirst && giftSection}
               <CoupleNote note={inv.coupleNote} signature={birthday ? (inv.hostsLine?.trim() || formatCoupleFirstNames(inv)) : formatCoupleFirstNames(inv)} label={noteLabel(type)} c={c} />
               {!closingAboveMessages && closingPhoto}
             </>

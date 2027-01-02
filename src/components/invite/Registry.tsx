@@ -4,6 +4,7 @@ import { Gift, Clock, Store } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
 import MagazineRegistry from "./magazine/MagazineRegistry";
+import GiftListing from "./GiftListing";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import CopyNumberButton from "./CopyNumberButton";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
@@ -30,6 +31,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
 
   const c = colors;
   const magazine = useInviteLayout() === "magazine";
+  // New invitations list the gifts; older ones keep a card for each.
+  const listed = !magazine && !!inv.giftsFirst;
   const accountName = (acc: Invitation["registryAccounts"][number]) =>
     acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : (typeLabels[acc.type] || acc.type);
 
@@ -90,8 +93,10 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
 
         {magazine && <MagazineRegistry items={items} accounts={accounts} c={c} f={fonts} accountName={accountName} />}
 
+        {listed && <GiftListing items={items} accounts={accounts} c={c} f={fonts} birthday={birthday} accountName={accountName} />}
+
         {/* Accounts */}
-        {!magazine && accounts.length > 0 && (
+        {!magazine && !listed && accounts.length > 0 && (
           <div style={{ textAlign: "center" }}>
             <p style={{ color: c.muted, marginBottom: "2rem", fontSize: "1.1rem" }}>Para quem deseja presentear com uma contribuição direta:</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1.5rem" }}>
@@ -112,7 +117,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
         )}
 
         {/* Items */}
-        {!magazine && items.length > 0 && (
+        {!magazine && !listed && items.length > 0 && (
           <div>
             <p style={{ color: c.muted, marginBottom: "2rem", fontSize: "1.1rem", textAlign: "center" }}>Alguns itens que gostaríamos para o nosso novo lar:</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1.5rem" }}>

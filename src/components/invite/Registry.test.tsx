@@ -48,6 +48,15 @@ describe("<Registry />", () => {
     expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
   });
 
+  it("lists the gifts, then the accounts, on invitations with giftsFirst", () => {
+    renderRegistry(makeInv({ giftsFirst: true, registryItems: [{ id: "i1", name: "Torradeira", link: "www.loja.example" }, { id: "i2", name: "Copos" }] }));
+    expect(screen.getByText("Algumas ideias para o nosso novo lar.")).toBeInTheDocument();
+    expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver loja: Torradeira" })).toHaveAttribute("href", "https://www.loja.example");
+    expect(screen.getByRole("button", { name: "Copiar número 841234567" })).toHaveTextContent("Copiar");
+    expect(screen.getByText("Copos").compareDocumentPosition(screen.getByText("841234567")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("speaks of the birthday, never of noivos", () => {
     renderRegistry(makeInv({ type: "birthday", registryStore: "Loja", honoreeName: "Anniyah", registryRevealDate: "2999-01-01" } as Partial<Invitation>));
     expect(screen.getByText(/Quem convida partilhará/)).toBeInTheDocument();

@@ -983,6 +983,11 @@ invitation, no signup funnel, no payments, no admin surface.
    `compactOpening` ("Abertura sem espaço vazio") follows the same rule, for the
    classic and card layouts: their first screen is only as tall as its text, so
    the photos follow on it instead of after a mostly empty screen.
+   `giftsFirst` ("Lista antes das felicitações", in Settings > Lista de
+   Presentes) follows it too: the gift list comes before the Felicitações
+   (`orderedInviteSections()` and `InviteClient.tsx` must agree), as one list
+   (`GiftListing.tsx`) instead of a card for each gift; the magazine layout
+   keeps its own listing.
    **What every invitation gets, those already sent included** (asked for by the
    owner; `.invite-page` in `invite.css`): never a new look, only what stops a
    guest from reading, tapping or answering. Text, small print and button
