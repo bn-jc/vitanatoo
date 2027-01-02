@@ -408,7 +408,7 @@ invitation, no signup funnel, no payments, no admin surface.
      takes the cover photo or turns the balloons on itself, as their card does (`EssentialsCard`, right after
      the next step, above `PlanNotice`; `useCoverPhoto()`, whose failure stays on the page, `PhotoFailed`); a section that's
      off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
-     messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
+     messages guests); the "Publicar" question shows the hours and place to check (`scheduleCheck()`: the hours start as our guess) and names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a
