@@ -9,7 +9,6 @@ import { retentionLength } from "@/lib/retention";
 
 /** The free plan's card. Not one of /admin's plans: it's what an event has without one (src/lib/plan-limits.ts). */
 const FREE_FEATURES = [
-  "Enviam os convites do vosso próprio WhatsApp",
   "Acompanham vocês as confirmações, no painel",
   "Lista de convidados, mural e lista de presentes",
 ];
@@ -112,7 +111,7 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
         <div className="pricing-layout">
           <div className="pricing-card" style={cardStyle}>
             <h3 style={nameStyle}>Grátis</h3>
-            <PlanPrice audience={`Até ${FREE_GUEST_LIMIT} pessoas`} sending="Enviam vocês" price="0" />
+            <PlanPrice audience={`Até ${FREE_GUEST_LIMIT} pessoas`} sending="Enviam do vosso próprio WhatsApp" price="0" />
             <Features items={[...FREE_FEATURES, kept(null)]} />
             <div style={buttonRow}>
               <ChoosePlanLink plan={null} className="btn btn-ghost">Começar grátis</ChoosePlanLink>

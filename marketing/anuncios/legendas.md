@@ -85,7 +85,7 @@ Escolha o modelo, ponha os nomes e veja o seu convite inteiro, sem criar conta. 
 Quer que a Vitana envie por si? A partir de 500 MZN.
 **Título:** Crie o seu convite antes de pagar
 **Botão:** Saber mais
-**Ligação:** `https://vitana.rsvp/criar-convite`
+**Ligação:** `https://vitana.rsvp/criar-convite`. Num anúncio só para aniversários, `https://vitana.rsvp/criar-convite?tipo=aniversario`, que já abre em «Aniversário».
 
 # Vídeos (Reels)
 

@@ -34,7 +34,7 @@ interface Step {
 const STEPS: Step[] = [
   {
     title: "Abrem o convite no telemóvel",
-    desc: "Cada convidado recebe o seu link pessoal, com o nome dele, e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa e a contagem para o dia.",
+    desc: "Cada convidado recebe um link com o seu nome, que abre sem aplicação nem palavra-passe.",
     points: [{ text: "Um código no link impede que outros o abram" }, { text: "Cada momento do programa com o seu mapa" }],
     visual: <InviteVisual />,
     phonePicture: false,
@@ -45,26 +45,27 @@ const STEPS: Step[] = [
     pricedDesc: "No próprio convite, sem criar conta. Com um plano pago, também pelos botões da mensagem.",
     points: [{ text: "Quantos vêm e o nome dos acompanhantes" }, { text: "Cartão de confirmação para quem confirma", paid: true }, { text: "Lembrete automático a quem não respondeu", paid: true }],
     visual: <RsvpVisual />,
+    phonePicture: false,
   },
   {
     title: "Veem a sua mesa e a lista de presentes",
-    desc: "A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece no próprio convite, quando decidirem revelar.",
-    points: [{ text: "O dinheiro vai direto para vocês, sem percentagem" }, { text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
+    desc: "A loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece quando decidirem.",
+    points: [{ text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
     visual: <TableGiftVisual />,
     phonePicture: false,
   },
   {
     title: "E vocês acompanham tudo no painel",
     desc: "Vejam quem abriu, quem confirmou e quantos vêm.",
-    points: [{ text: "A lista de convidados importada de uma folha de Excel ou CSV" }, { text: "Envio a todos de uma vez, pelo número do Vitana.rsvp", paid: true }, { text: "Mapa de mesas e PDF de recordação", paid: true }],
+    points: [{ text: "A lista de convidados, também a partir do Excel" }, { text: "Envio a todos de uma vez, pelo número do Vitana.rsvp", paid: true }, { text: "Mapa de mesas e PDF de recordação", paid: true }],
     visual: <SendVisual />,
   },
 ];
 
 /** `phone: false`: left out on phones, where the page is long and the questions further down say it. */
 const MORE = [
-  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: MessagesSquare, title: "Mural de felicitações", desc: "Os convidados deixam mensagens, que podem ser aprovadas por vocês antes de serem publicadas." },
+  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
+  { icon: MessagesSquare, title: "Mural de felicitações", desc: "As mensagens dos convidados, com a vossa aprovação primeiro, se quiserem." },
   { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista.", phone: false },
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco.", phone: false },
 ];

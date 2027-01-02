@@ -77,6 +77,15 @@ describe("before having an account (/criar-convite)", () => {
     back.mockRestore();
   });
 
+  it("says on the first step that it's free and the account comes last, but not to who has one", () => {
+    at("/criar-convite");
+    const { unmount } = render(<InvitationWizard visitor />);
+    expect(screen.getByText("Grátis até 100 pessoas. A conta só no fim.")).toBeInTheDocument();
+    unmount();
+    render(<InvitationWizard />);
+    expect(screen.queryByText(/A conta só no fim/)).not.toBeInTheDocument();
+  });
+
   it("another template asked for since wins, with the names kept", async () => {
     keepReady(READY);
     at("/criar-convite?template=album");

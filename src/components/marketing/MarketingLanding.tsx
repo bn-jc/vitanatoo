@@ -40,7 +40,7 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
       a: `Sim, até ${FREE_GUEST_LIMIT} pessoas, com um convite publicado de cada vez. Os convidados abrem o convite e confirmam a presença como nos outros planos. A diferença é que são vocês a enviar cada convite, do vosso próprio WhatsApp, e a acompanhar as confirmações no painel. Com um plano pago, a Vitana envia os convites, os lembretes e os agradecimentos por vocês, e têm também as mesas e o PDF de recordação.`,
     }, {
       q: "O limite conta pessoas ou convites?",
-      a: "Pessoas. Um convite para uma família de 4 conta como 4. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
+      a: "Pessoas: o convidado e quem vem com ele. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
     }] : []),
     {
       q: "Ficam com uma parte das prendas?",
@@ -152,11 +152,11 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         </div>
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1.25rem", alignItems: "center", justifyContent: "center" }}>
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "0.75rem", alignItems: "center", justifyContent: "center" }}>
           {/* Above it, so it's read first. The message is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
           {priced && (
-            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "0.95rem", lineHeight: 1.6, color: "hsl(var(--fg2))" }}>
-              Nos planos pagos, a Vitana envia por vocês esta mensagem, com os botões para responder.
+            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "1rem", fontWeight: 600, lineHeight: 1.5 }}>
+              Com um plano pago, a Vitana envia por vocês:
             </p>
           )}
           <HeroWhatsAppMessage />

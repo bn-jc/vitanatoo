@@ -89,7 +89,7 @@ invitation, no signup funnel, no payments, no admin surface.
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
      features section (`FeatureJourney.tsx`) follows the guest (where the page has
-     prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures and leave out two of the "E ainda" items, which the FAQ says): four rows
+     prices, what the free plan lacks is tagged "Plano pago"; phones show only the dashboard's picture and leave out two of the "E ainda" items, which the FAQ says): four rows
      (open the invitation, answer, see their table and the gift list, then
      the couple's dashboard), each drawn as a small static copy of the real
      screen (`aria-hidden`, `demo-marfim`'s picture, programme and account,

@@ -28,7 +28,7 @@ describe("<PricingSection />", () => {
     render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
     const cards = [screen.getByRole("heading", { name: "Grátis" }), ...screen.getAllByRole("heading", { level: 4 })].map((h) => h.closest(".pricing-card")!.textContent!.replace(/\u00a0/g, " "));
     expect(cards).toHaveLength(4);
-    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*Enviam vocês.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
+    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*Enviam do vosso próprio WhatsApp.*0 MZN.*até 2 semanas depois/);
     expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-convite");
     expect(cards[1]).toMatch(/Pequeno.*Até 100 pessoas.*A Vitana envia por vocês.*500 MZN.*Mais 50 pessoas\+250 MZN.*Outro dia\+250 MZN/);
     expect(cards[2]).toMatch(/Essencial.*Até 200 pessoas.*1 000 MZN.*Mais 100 pessoas\+500 MZN.*Outro dia\+500 MZN/);
