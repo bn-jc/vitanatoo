@@ -536,6 +536,14 @@ invitation, no signup funnel, no payments, no admin surface.
      `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
      guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`
      so neither path thanks anyone twice.
+   - Nothing goes to guests while an invitation is a draft, since their links
+     don't open: the notify route refuses a WhatsApp (409) and the automatic
+     messages look only at published invitations. Every bulk send from
+     Mensagens confirms first and gets its guests from `planBulkSend()`
+     (`src/lib/guests/messageTemplates.ts`), which leaves out, and says so,
+     those without a phone, who declined, already thanked, or still
+     unanswered but messaged in the last `RSVP_REMINDER_RECENT_CONTACT_DAYS`
+     days. "Reenviar convite" and a single send stay the owner's call.
    - A guest can have a second number (`Guest.secondPhone`, "Adicionar outro
      número" in the guest drawer, "Telefone 2" as the last column of the guest
      Excel file), e.g. a wife's and a husband's on one invitation. Every

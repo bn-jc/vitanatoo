@@ -54,10 +54,10 @@ describe("changeTable", () => {
     expect(onSuccess).toHaveBeenCalledWith("Mesa de Ana: Mesa 2.");
   });
 
-  it("keeps the guest's message history, which the saved row doesn't carry", async () => {
+  it("keeps the guest's contact status, which the saved row doesn't have", async () => {
+    const contacted = { ...guest, lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP" } as Guest;
     saveGuestMock.mockResolvedValue({ ...guest, tableId: "t2" });
     const { result, setGuests } = setup();
-    const contacted = { ...guest, lastMessageStatus: "SENT" } as Guest;
     await act(() => result.current.changeTable(contacted, "t2"));
     expect(setGuests.mock.calls[0][0]([contacted])).toEqual([{ ...contacted, tableId: "t2" }]);
   });

@@ -49,6 +49,10 @@ export async function POST(
       if (!canSendWhatsAppTemplates(guest.invitation)) {
         return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
       }
+      // Guest links don't open while the invitation is a draft.
+      if (guest.invitation.status !== "PUBLISHED") {
+        return NextResponse.json({ error: "Publique o convite antes de enviar mensagens: os links ainda não abrem para os convidados." }, { status: 409 });
+      }
       const noPlan = whatsAppSendRefusal(guest.invitation);
       if (noPlan) return NextResponse.json(noPlan, { status: 403 });
       const resendInvite = body.resendInvite === true;

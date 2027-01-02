@@ -31,7 +31,7 @@ afterEach(() => {
 function guestWithInvitation(guestOverrides = {}, invitationOverrides = {}) {
   return {
     ...makeGuest({ id: "g1", phone: "841234567", status: "PENDING", ...guestOverrides }),
-    invitation: makeInvitation({ userId: sessionUser.id, slug: "sabado", ...invitationOverrides }),
+    invitation: makeInvitation({ userId: sessionUser.id, slug: "sabado", status: "PUBLISHED", ...invitationOverrides }),
     table: null,
   } as never;
 }
@@ -53,6 +53,14 @@ describe("POST /api/guests/[id]/notify", () => {
   it("returns 401 when the session user doesn't own the invitation", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { userId: "someone-else" }));
     expect((await send()).status).toBe(401);
+  });
+
+  it("refuses a WhatsApp while the invitation is a draft, but still records one sent by hand", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { status: "DRAFT" }));
+    expect((await send({ channel: "WHATSAPP" })).status).toBe(409);
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
+    expect((await send({ channel: "MANUAL", message: "olá" })).status).toBe(200);
   });
 
   it("sends a birthday's guest the birthday invitation template, not the wedding's", async () => {
