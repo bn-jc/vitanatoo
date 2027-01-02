@@ -2273,8 +2273,8 @@ html:has(.mkt-root) .pricing-tag {
 html:has(.mkt-root) :is(.pricing-price, .step-num) { font-variant-numeric: lining-nums; }
 /* Clear of the top bar when a link jumps here. */
 #precos { scroll-margin-top: 2.5rem; }
-/* What every plan promises, above the cards. */
-.pricing-promises { display: grid; gap: 1.25rem 2rem; margin-bottom: 3rem !important; }
+/* What every plan promises, under the cards. */
+.pricing-promises { display: grid; gap: 1.25rem 2rem; margin: 3rem 0 !important; }
 .pricing-promises li { border-top: 2px solid hsl(var(--p)); padding-top: 0.8rem; min-width: 0; }
 @media (min-width: 600px) { .pricing-promises { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .pricing-promises { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

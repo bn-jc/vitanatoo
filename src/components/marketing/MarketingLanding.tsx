@@ -153,13 +153,13 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
         <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1.25rem", alignItems: "center", justifyContent: "center" }}>
-          <HeroWhatsAppMessage />
-          {/* The message above is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
+          {/* Above it, so it's read first. The message is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
           {priced && (
             <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "0.95rem", lineHeight: 1.6, color: "hsl(var(--fg2))" }}>
-              Nos planos pagos, a Vitana envia esta mensagem por vocês, com os botões para responder.
+              Nos planos pagos, a Vitana envia por vocês esta mensagem, com os botões para responder.
             </p>
           )}
+          <HeroWhatsAppMessage />
         </div>
       </section>
 

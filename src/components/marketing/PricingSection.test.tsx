@@ -28,9 +28,9 @@ describe("<PricingSection />", () => {
     render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
     const cards = [screen.getByRole("heading", { name: "Grátis" }), ...screen.getAllByRole("heading", { level: 4 })].map((h) => h.closest(".pricing-card")!.textContent!.replace(/\u00a0/g, " "));
     expect(cards).toHaveLength(4);
-    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
+    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*Enviam vocês.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
     expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-convite");
-    expect(cards[1]).toMatch(/Pequeno.*Até 100 pessoas.*500 MZN.*Mais 50 pessoas\+250 MZN.*Outro dia\+250 MZN/);
+    expect(cards[1]).toMatch(/Pequeno.*Até 100 pessoas.*A Vitana envia por vocês.*500 MZN.*Mais 50 pessoas\+250 MZN.*Outro dia\+250 MZN/);
     expect(cards[2]).toMatch(/Essencial.*Até 200 pessoas.*1 000 MZN.*Mais 100 pessoas\+500 MZN.*Outro dia\+500 MZN/);
     // What they all have is said once, not on each card.
     expect(screen.getAllByText("Lembretes e agradecimentos")).toHaveLength(1);
@@ -45,6 +45,9 @@ describe("<PricingSection />", () => {
     expect(promises).toHaveLength(4);
     expect(promises[0]).toMatch(/As prendas são todas vossas.*Não cobramos percentagem/);
     expect(promises[1]).toContain("até 2 semanas depois do evento");
+    // The prices come first: that's what "Preços" was tapped for.
+    const card = screen.getByRole("heading", { name: "Grátis" });
+    expect(card.compareDocumentPosition(screen.getByText("As prendas são todas vossas")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows both prices and the last day during an offer, and nothing of it otherwise", () => {

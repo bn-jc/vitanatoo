@@ -84,8 +84,8 @@ describe("before having an account (/criar-convite)", () => {
     render(<InvitationWizard visitor />);
     await waitFor(() => expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia"));
     await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
-    expect(screen.getAllByRole("radio")[0]).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Mpingo Real" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Álbum" })).toBeChecked();
+    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
   });
 
   it("opens the invitation whole, and closes it", async () => {

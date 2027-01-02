@@ -290,7 +290,7 @@ invitation, no signup funnel, no payments, no admin surface.
      An offer (`src/lib/plan-offer.ts`, one at a time, set in `/admin/planos`, kept in `PlatformConfig`) lowers
      chosen prices between two days by itself: `getPublicPlans()` answers today's price, with what it
      normally is in `offer`, so never write an offer into `Plan.price`, and say the last day wherever its price shows.
-     Above the cards, `PROMISES` says what every plan gives (no cut of the gifts, free past the
+     Under the cards, so "Preços" opens on a price, `PROMISES` says what every plan gives (no cut of the gifts, free past the
      party, a link per guest, an optional gift list): keep each true on the free plan too, and never name a competitor.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser

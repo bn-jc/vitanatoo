@@ -15,7 +15,7 @@ export type Celebration =
   | { type: "birthday"; age: number | null; pronoun: HonoreePronoun | null };
 
 function suggested(event: Celebration): string[] {
-  if (event.type === "wedding") return ["marfim", "onyx", "portas-do-jardim"];
+  if (event.type === "wedding") return ["marfim", "nossa-capulana", "onyx"];
   const him = event.pronoun === "ele";
   // The playful ones: a storybook, balloons and confetti, stars and a teddy bear.
   if (event.age !== null && event.age < GROWN_UP) return ["livro-de-historias", "festa", him ? "noite-de-festa" : "lilas-ouro-rosa"];
