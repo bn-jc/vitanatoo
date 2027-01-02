@@ -1,6 +1,6 @@
 # Anúncios por problema: legendas
 
-Casamentos: 1 a 6. Aniversários: 7 a 12.
+Casamentos: 1 a 6. Aniversários: 7 a 12. Os dois: 13.
 
 Cada anúncio tem duas imagens: `-feed` (1080×1350) e `-story` (1080×1920).
 Ligação: `https://vitana.rsvp/demos` (ver exemplos) ou `https://vitana.rsvp/criar-conta`.
@@ -78,6 +78,14 @@ Na Vitana, cada convite diz para quantas pessoas é válido, e o convidado vê i
 Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
+
+## 13. Antes de pagar (casamento e aniversário)
+**Texto:** Primeiro o convite. Depois, se quiser, o pagamento.
+Escolha o modelo, ponha os nomes e veja o seu convite inteiro, sem criar conta. Até 100 pessoas é grátis: envia do seu próprio WhatsApp e os convidados respondem no convite.
+Quer que a Vitana envie por si? A partir de 500 MZN.
+**Título:** Crie o seu convite antes de pagar
+**Botão:** Saber mais
+**Ligação:** `https://vitana.rsvp/criar-convite`
 
 # Vídeos (Reels)
 
