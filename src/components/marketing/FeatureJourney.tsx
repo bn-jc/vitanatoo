@@ -3,7 +3,7 @@ import type { Guest } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { formatDate, getPartySizeText } from "@/lib/date-utils";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
-import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
+import { DEMO_INVITATIONS, upcomingDemo } from "@/lib/demo-invitations";
 import { keepWhole } from "@/components/marketing/keepWhole";
 
 /**
@@ -186,7 +186,7 @@ function InviteVisual() {
       <div className="invite-mock-body">
         <p className="invite-mock-welcome" style={{ color: c.muted }}>{DEMO.welcomeText} {DEMO.eventTitle}</p>
         <p className="invite-mock-names" style={{ fontFamily: serif }}>{formatCoupleFirstNames(DEMO)}</p>
-        <p className="invite-mock-date" style={{ color: c.primary }}>{formatDate(DEMO.eventDate)} · {DEMO.location}</p>
+        <p className="invite-mock-date" style={{ color: c.primary }}>{formatDate(upcomingDemo(DEMO).eventDate)} · {DEMO.location}</p>
         <ol className="invite-mock-programme" style={{ borderColor: `${c.primary}40` }}>
           {(DEMO.programItems ?? []).map((m) => (
             <li key={m.id}>

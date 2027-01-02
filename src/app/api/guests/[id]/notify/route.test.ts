@@ -189,6 +189,7 @@ describe("POST /api/guests/[id]/notify", () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { registryStore: "CASA DAS LOIÇAS", showRegistry: true }));
     prismaMock.sentMessage.count.mockResolvedValue(1);
     expect((await send({ channel: "WHATSAPP", kind: "registry" })).status).toBe(200);
+    expect(prismaMock.sentMessage.count).toHaveBeenCalledWith({ where: { guestId: "g1", status: { not: "FAILED" } } });
     expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_lista_presentes" }) }));
   });
 

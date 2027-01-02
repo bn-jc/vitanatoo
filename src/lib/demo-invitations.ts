@@ -508,6 +508,32 @@ export function canonicalDemoSlug(slug: string): string {
   return Object.hasOwn(DEMO_SLUG_REDIRECTS, slug) ? DEMO_SLUG_REDIRECTS[slug] : slug;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A demo with its date at least 30 days away, so the showcase never celebrates
+ * a day gone by. Moved on by 52 weeks at a time, which keeps the day of the
+ * week (a Saturday wedding stays on a Saturday), and its RSVP deadline with it.
+ * Ask for it per request, never once per process: it depends on today.
+ */
+export function upcomingDemo(demo: Invitation, now: Date = new Date()): Invitation {
+  if (!demo.eventDate) return demo;
+  const step = 52 * 7 * DAY_MS;
+  const short = now.getTime() + 30 * DAY_MS - new Date(demo.eventDate).getTime();
+  if (short <= 0) return demo;
+  const moved = (date: string) => new Date(new Date(date).getTime() + Math.ceil(short / step) * step).toISOString();
+  return {
+    ...demo,
+    eventDate: moved(demo.eventDate),
+    ...(demo.rsvpDeadlineDate ? { rsvpDeadlineDate: moved(demo.rsvpDeadlineDate) } : {}),
+  };
+}
+
+/** The demo at `slug` as shown today (upcomingDemo()), or null when there's none. */
+export function getDemoInvitation(slug: string, now?: Date): Invitation | null {
+  return Object.hasOwn(DEMO_INVITATIONS, slug) ? upcomingDemo(DEMO_INVITATIONS[slug], now) : null;
+}
+
 export const DEMO_INVITATIONS_BY_ID: Record<string, Invitation> = Object.fromEntries(
   Object.values(DEMO_INVITATIONS).map(inv => [inv.id, inv])
 );

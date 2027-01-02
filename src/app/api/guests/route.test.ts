@@ -37,10 +37,11 @@ describe("GET /api/guests", () => {
   it("returns the guest list, sorted by name, for the owner, with contact status derived from the latest sent message", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     const guests = [
-      { ...makeGuest({ name: "Ana" }), sentMessages: [] },
+      { ...makeGuest({ name: "Ana" }), sentMessages: [], _count: { sentMessages: 0 } },
       {
         ...makeGuest({ name: "Bruno" }),
         sentMessages: [{ id: "m1", status: "FAILED", channel: "WHATSAPP", createdAt: new Date("2026-02-01T00:00:00Z") }],
+        _count: { sentMessages: 1 }, // the invitation went out before this failed
       },
     ];
     prismaMock.guest.findMany.mockResolvedValue(guests as never);
@@ -49,18 +50,22 @@ describe("GET /api/guests", () => {
     expect(prismaMock.guest.findMany).toHaveBeenCalledWith({
       where: { invitationId: "inv1" },
       orderBy: { name: "asc" },
-      include: { sentMessages: { orderBy: { createdAt: "desc" }, take: 2 } },
+      include: {
+        sentMessages: { orderBy: { createdAt: "desc" }, take: 2 },
+        _count: { select: { sentMessages: { where: { status: { not: "FAILED" } } } } },
+      },
     });
     const body = await res.json();
-    expect(body[0]).toMatchObject({ name: "Ana", lastMessageStatus: null, lastMessageChannel: null, lastMessageAt: null });
-    expect(body[1]).toMatchObject({ name: "Bruno", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" });
+    expect(body[0]).toMatchObject({ name: "Ana", lastMessageStatus: null, lastMessageChannel: null, lastMessageAt: null, everReached: false });
+    expect(body[1]).toMatchObject({ name: "Bruno", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP", everReached: true });
+    expect(body[1]._count).toBeUndefined();
     expect(body[1].sentMessages).toBeUndefined();
   });
 
   it("reports a successful WhatsApp send stored with Evolution's PENDING status as SENT", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findMany.mockResolvedValue([
-      { ...makeGuest({ name: "Carla" }), sentMessages: [{ id: "m2", status: "PENDING", channel: "WHATSAPP", createdAt: new Date("2026-02-01T00:00:00Z") }] },
+      { ...makeGuest({ name: "Carla" }), sentMessages: [{ id: "m2", status: "PENDING", channel: "WHATSAPP", createdAt: new Date("2026-02-01T00:00:00Z") }], _count: { sentMessages: 1 } },
     ] as never);
     const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
     const body = await res.json();

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
-import { guestTemplate, planBulkSend } from "@/lib/guests/messageTemplates";
+import { guestTemplate, planBulkSend, wasReached } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
@@ -304,7 +304,7 @@ export default function MessagesSection() {
     const n = toSend.length;
     if (n === 0) { info(`Nada para enviar. ${leftOut}`); return; }
     const details = toSend.filter((g) => g.status === "CONFIRMED").length;
-    const reminders = toSend.filter((g) => g.status === "PENDING" && g.lastMessageStatus === "SENT").length;
+    const reminders = toSend.filter((g) => g.status === "PENDING" && wasReached(g)).length;
     const invites = n - details - reminders;
     const kinds = [
       invites > 0 && (invites === 1 ? "1 convite" : `${invites} convites`),

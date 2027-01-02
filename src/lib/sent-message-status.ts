@@ -8,3 +8,6 @@
 export function normalizeSendStatus(status: string): "SENT" | "FAILED" {
   return status === "FAILED" ? "FAILED" : "SENT";
 }
+
+/** The same rule as a Prisma filter: the messages that went out, older rows included. */
+export const WENT_OUT = { not: "FAILED" };

@@ -32,6 +32,13 @@ export function getGuestMessageBucket(guest: Guest): MessageFilter {
   return "ALL"; // DECLINED guests only ever appear under "Todos"
 }
 
+/** Whether any message to the guest ever went out, as the server decides
+ * between the invitation and the reminder (guestMessageTemplate()): a later
+ * failed attempt doesn't undo it. */
+export function wasReached(guest: Guest): boolean {
+  return guest.lastMessageStatus === "SENT" || !!guest.everReached;
+}
+
 /** The approved template a guest would get from the Messages tab right now
  * (chooseGuestTemplate()), or null for a guest who declined. */
 export function guestTemplate(
@@ -41,7 +48,7 @@ export function guestTemplate(
 ): WhatsAppTemplate | null {
   const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
   return chooseGuestTemplate(inv, guest, {
-    reached: guest.lastMessageStatus === "SENT",
+    reached: wasReached(guest),
     tableName: table && isTableRevealed(inv, now) ? table.name : null,
     inviteLink,
   });

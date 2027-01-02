@@ -5,6 +5,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { lastSend } from "@/lib/whatsapp-guest-send";
+import { WENT_OUT } from "@/lib/sent-message-status";
 import { normalizeGuestPhones } from "@/lib/guest-phones";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount } from "@/lib/guests/attending";
@@ -28,13 +29,16 @@ export async function GET(req: Request) {
       where: { invitationId },
       orderBy: { name: 'asc' },
       // Two: a message to a guest with two numbers is a row for each.
-      include: { sentMessages: { orderBy: { createdAt: 'desc' }, take: 2 } },
+      include: {
+        sentMessages: { orderBy: { createdAt: 'desc' }, take: 2 },
+        _count: { select: { sentMessages: { where: { status: WENT_OUT } } } },
+      },
     });
 
     // Contact status is derived from the SentMessage log (the source of
     // truth for whether/how a guest was actually contacted), not tracked
     // as separate client-only state.
-    const withContactStatus = guests.map(({ sentMessages, ...guest }) => {
+    const withContactStatus = guests.map(({ sentMessages, _count, ...guest }) => {
       const last = sentMessages[0];
       const { status, failedPhones } = lastSend(sentMessages);
       return {
@@ -43,6 +47,7 @@ export async function GET(req: Request) {
         lastMessageFailedPhones: failedPhones,
         lastMessageChannel: last?.channel ?? null,
         lastMessageAt: last?.createdAt ?? null,
+        everReached: _count.sentMessages > 0,
       };
     });
 

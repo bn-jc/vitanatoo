@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import EarlyTap from "@/components/invite/EarlyTap";
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
+import { getDemoInvitation, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 import { eventName } from "@/lib/couple-names";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
@@ -20,10 +20,8 @@ interface Props {
  * else 404s here.
  */
 function resolveDemo(eventSlug: string) {
-  if (eventSlug in DEMO_INVITATIONS) {
-    return { invitation: DEMO_INVITATIONS[eventSlug], indexable: eventSlug === "demo-mpingo" };
-  }
-  return null;
+  const invitation = getDemoInvitation(eventSlug);
+  return invitation && { invitation, indexable: eventSlug === "demo-mpingo" };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

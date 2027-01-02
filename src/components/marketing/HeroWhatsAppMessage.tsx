@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Reply, ExternalLink } from "lucide-react";
-import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
+import { DEMO_INVITATIONS, upcomingDemo } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { inviteTemplate } from "@/lib/whatsapp-templates";
 
@@ -20,7 +20,7 @@ const HERO_GUEST = { id: "hero", name: "Ana Silva", slug: "ana-silva", count: 2 
  * quick replies are the labels in docs/whatsapp-birthday-templates.md.
  */
 export function heroInviteMessage(): string {
-  const inv = DEMO_INVITATIONS[HERO_DEMO_SLUG];
+  const inv = upcomingDemo(DEMO_INVITATIONS[HERO_DEMO_SLUG]);
   return inviteTemplate(inv, HERO_GUEST, `/${HERO_DEMO_SLUG}`).preview;
 }
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { WENT_OUT } from "@/lib/sent-message-status";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { anySent, failedSends, sendTemplateToGuest, sentMessageRows } from "@/lib/whatsapp-guest-send";
 import { toClientInvitation } from "@/lib/db-utils";
@@ -72,7 +73,7 @@ export async function POST(
         if (!isRegistryRevealed({ registryRevealDate: revealDate })) {
           return NextResponse.json({ error: `A lista de presentes só aparece no convite a partir de ${formatDate(revealDate)}.` }, { status: 400 });
         }
-        const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
+        const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: WENT_OUT } })) > 0;
         if (!canReceiveRegistryMessage(guest, reached)) {
           return NextResponse.json({ error: "A lista de presentes só se envia a quem confirmou ou já recebeu o convite." }, { status: 400 });
         }
