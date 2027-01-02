@@ -5,6 +5,7 @@ import { birthdayInvitationDefaults } from "./invitation-types";
 import { DEMO_INVITATIONS } from "./demo-invitations";
 import { resolveInviteColors } from "./invite-colors";
 import type { Invitation } from "./invitations";
+import { isWorld, resolveLayout } from "./layouts";
 import { switchTemplate, templateStart } from "./template-setup";
 import { newInvitationDefaults } from "./invitations";
 import { getTemplate, TEMPLATES, templatesFor } from "./templates";
@@ -67,6 +68,26 @@ describe("templateStart", () => {
 
   it("starts a birthday on its template's features", () => {
     expect(birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela", templateId: "livro-de-historias" })).toMatchObject({ splashStyle: "hero", specialEffect: "confetti", splashIntro: "Era uma vez…", programTitle: "Os Capítulos", splashImage: "/demo-art/lua.jpg" });
+  });
+});
+
+describe("a birthday's page layout", () => {
+  const layoutOf = (inv: Partial<Invitation>) => resolveLayout(inv.layout, getTemplate(inv.templateId!).styles.layout);
+
+  it("starts as Real, Editorial or a world of its own on every template, also when changing to it", () => {
+    for (const t of templatesFor("birthday")) {
+      const created = birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela", templateId: t.id }) as Partial<Invitation>;
+      const layout = layoutOf(created);
+      expect(layout === "regal" || layout === "editorial" || isWorld(layout), `${t.id}: ${layout}`).toBe(true);
+      for (const from of templatesFor("birthday")) {
+        const inv = { type: "birthday", ...templateStart(from.id) } as Partial<Invitation>;
+        expect(layoutOf({ ...inv, ...switchTemplate(inv, t.id) }), `${from.id} to ${t.id}`).toBe(layoutOf(created));
+      }
+    }
+  });
+
+  it("stays as it was on the invitations from before", () => {
+    for (const id of ["festa", "noite-de-festa", "livro-de-historias"]) expect(layoutOf({ templateId: id, layout: "centered" }), id).toBe("classic");
   });
 });
 

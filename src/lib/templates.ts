@@ -33,7 +33,7 @@ export interface TemplateSetup {
  * drawn, so any template may have one without touching live invitations.
  */
 export interface TemplateStarter {
-  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme' | 'decoration'>>;
+  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme' | 'decoration' | 'layout'>>;
   words?: Partial<Pick<Invitation, StarterWord>>;
   /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
   fresh?: Partial<Pick<Invitation, 'showStory' | 'showCountdown' | 'programItems' | 'splashImage'>>;
@@ -646,8 +646,9 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'thin',
       specialEffect: 'confetti'
     },
-    // New ones only: the name in plain sight on the cover, and balloons.
-    starter: { options: { splashStyle: 'clean', decoration: 'balloons' } }
+    // New ones only: the name in plain sight on the cover, balloons, and the
+    // photo full-screen as it opens (plain blue until there is one).
+    starter: { options: { splashStyle: 'clean', decoration: 'balloons', layout: 'editorial' } }
   },
   {
     // After the hand-made ayla.vitana.rsvp: a party at night, gold, coral and
@@ -699,8 +700,9 @@ export const TEMPLATES: Template[] = [
       decoration: 'balloons'
     },
     // The envelope's seal covers the name; new invitations open with it in full
-    // view, on a button that reads (openThemeColors).
-    starter: { options: { splashStyle: 'clean', openTheme: 'dark' } }
+    // view, on a button that reads (openThemeColors), then on the photo in the
+    // gold arch.
+    starter: { options: { splashStyle: 'clean', openTheme: 'dark', layout: 'regal' } }
   },
   {
     // For a girl's birthday that should open like a royal invitation: her
@@ -949,7 +951,8 @@ export const TEMPLATES: Template[] = [
     },
     setup: { splashStyle: 'hero', galleryLayout: 'grid', programStyle: 'list' },
     starter: {
-      options: { askAttendingCount: true },
+      // The cover already fills the page with the picture; inside, it's framed.
+      options: { askAttendingCount: true, layout: 'regal' },
       words: {
         splashIntro: 'Era uma vez…',
         splashButton: 'Abrir o livro',
