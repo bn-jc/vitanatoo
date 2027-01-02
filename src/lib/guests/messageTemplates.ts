@@ -2,7 +2,7 @@ import type { Guest, Invitation, Table } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { chooseGuestTemplate, inviteTextByHand, META_TEMPLATE_NAMES } from "@/lib/whatsapp-templates";
 import { isTableRevealed } from "@/lib/invite-image-seal";
-import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
+import { RSVP_REMINDER_RECENT_CONTACT_DAYS, wasRecentlyAutoReminded, wasRecentlyContacted } from "@/lib/rsvp-reminder-notifications";
 import { guestPath } from "@/lib/customer-handle";
 
 /** Every guest bucket shown in the Messages tab. FAILED groups guests whose
@@ -79,15 +79,40 @@ export function forSendingByHand(text: string, inviteLink: string): string {
   return placed || out.includes(inviteLink) ? out : `${out}\n\nO seu convite: ${inviteLink}`;
 }
 
+/** Why a bulk send leaves a guest out. */
+export type BulkSkipReason = "declined" | "thank-you" | "recent";
+
 /**
- * Whether an automatic message already reached this guest with what a bulk
- * send from the Messages tab would repeat: the post-wedding thank-you (any
- * later bulk message to them would be a second one), or a recent RSVP
- * reminder to a guest who still hasn't answered. Bulk sends skip these
- * guests; a single send to one guest is still the owner's call.
+ * Why a bulk send from the Messages tab shouldn't reach this guest, or null
+ * when it should: they declined (there's no template for them), they already
+ * got the post-wedding thank-you (any later bulk message would be a second
+ * one), or they still haven't answered but were messaged, by the owner or
+ * the automatic reminder, in the last few days. A single send to one guest
+ * is still the owner's call.
  */
-export function getAutoMessageOverlap(guest: Guest, now: Date = new Date()): "thank-you" | "reminder" | null {
+export function getBulkSkipReason(guest: Guest, now: Date = new Date()): BulkSkipReason | null {
+  if (guest.status === "DECLINED") return "declined";
   if (guest.thankYouNotifiedAt) return "thank-you";
-  if (wasRecentlyAutoReminded(guest, now)) return "reminder";
+  if (wasRecentlyAutoReminded(guest, now) || wasRecentlyContacted(guest, now)) return "recent";
   return null;
+}
+
+/** Splits guests into who a bulk send goes to and a sentence on who stays out and why (empty when nobody does). */
+export function planBulkSend(guests: Guest[], now: Date = new Date()): { toSend: Guest[]; leftOut: string } {
+  const toSend: Guest[] = [];
+  const out = { phone: 0, declined: 0, "thank-you": 0, recent: 0 };
+  for (const guest of guests) {
+    const reason = getBulkSkipReason(guest, now) ?? (guest.phone ? null : "phone");
+    if (reason) out[reason]++;
+    else toSend.push(guest);
+  }
+  const reasons = [
+    out.phone > 0 && `${out.phone} sem número de telemóvel`,
+    out.declined > 0 && `${out.declined} que ${out.declined === 1 ? "recusou" : "recusaram"}`,
+    out.recent > 0 && `${out.recent} sem resposta, ${out.recent === 1 ? "contactado" : "contactados"} nos últimos ${RSVP_REMINDER_RECENT_CONTACT_DAYS} dias`,
+    out["thank-you"] > 0 && `${out["thank-you"]} que já ${out["thank-you"] === 1 ? "recebeu" : "receberam"} o agradecimento`,
+  ].filter((r): r is string => !!r);
+  if (reasons.length === 0) return { toSend, leftOut: "" };
+  const list = reasons.length === 1 ? reasons[0] : `${reasons.slice(0, -1).join("; ")}; e ${reasons[reasons.length - 1]}`;
+  return { toSend, leftOut: `${guests.length - toSend.length === 1 ? "Fica" : "Ficam"} de fora: ${list}.` };
 }

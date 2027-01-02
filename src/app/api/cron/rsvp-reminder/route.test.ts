@@ -55,6 +55,14 @@ describe("POST /api/cron/rsvp-reminder", () => {
     expect(res.status).toBe(500);
   });
 
+  it("only looks at published invitations", async () => {
+    prismaMock.invitation.findMany.mockResolvedValue([]);
+    await callRoute();
+    expect(prismaMock.invitation.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: "PUBLISHED" }),
+    }));
+  });
+
   it("sends the reminder template and marks the guest notified", async () => {
     prismaMock.invitation.findMany.mockResolvedValue([
       invitationWithGuests([
