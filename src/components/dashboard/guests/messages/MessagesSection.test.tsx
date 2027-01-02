@@ -177,6 +177,25 @@ describe("<MessagesSection />", () => {
     expect(screen.getByRole("button", { name: /Lista de presentes \(1\)/ })).toBeInTheDocument();
   });
 
+  it("refreshes after a failed single send too, so the guest moves to Falhou", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    logSentMessageMock.mockResolvedValueOnce(false);
+    mockContext({ guests: [makeGuest()], refreshData });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ template: { name: "vitana_lembrete_convite", preview: "Texto da mensagem.", imageHeader: false } }),
+    } as Response));
+    await user.click(within(screen.getByRole("table")).getByText("Enviar"));
+    await screen.findByText(/Texto da mensagem/);
+    await user.click(screen.getByText("WhatsApp"));
+    expect(await screen.findByText("Erro ao enviar mensagem por WhatsApp.")).toBeInTheDocument();
+    expect(refreshData).toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("switches bucket via the category pills", async () => {
     mockContext({
       guests: [makeGuest({ id: "1", name: "Ana", status: "CONFIRMED" }), makeGuest({ id: "2", name: "Bruno", status: "PENDING" })],

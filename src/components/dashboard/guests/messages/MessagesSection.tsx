@@ -141,10 +141,9 @@ export default function MessagesSection() {
 
   const handleSingleSend = async (guest: Guest) => {
     const ok = await sendOne(guest, "WHATSAPP");
-    if (ok) {
-      success(`Mensagem enviada para ${guest.name}!`);
-      await afterSend();
-    }
+    if (ok) success(`Mensagem enviada para ${guest.name}!`);
+    // A failed send is recorded too, and moves the guest to "Falhou".
+    await afterSend();
     return ok;
   };
 
