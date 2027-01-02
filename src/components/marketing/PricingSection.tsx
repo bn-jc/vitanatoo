@@ -23,7 +23,7 @@ const PROMISES = [
 
 /** Paying for a plan, as PlanNotice then asks for it on the dashboard. */
 const PAY_STEPS = [
-  ["Criem o convite grátis", "Sem pagar nada para começar."],
+  ["Criem o convite antes de pagar", "É grátis, e veem-no completo primeiro."],
   ["Paguem quando quiserem", "Por M-Pesa, e-Mola ou transferência."],
   ["Enviem o comprovativo", "Pelo WhatsApp. Ativamos o vosso plano."],
 ] as const;

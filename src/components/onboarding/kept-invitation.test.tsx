@@ -21,7 +21,7 @@ describe("an invitation waiting to be saved", () => {
 
   it("is offered again on the landing page", () => {
     const { unmount } = render(<ContinueInvitation />);
-    expect(screen.getByText("Vejam o vosso convite antes de criar a conta.")).toBeInTheDocument();
+    expect(screen.getByText("Criem o vosso convite antes de pagar. Nem precisam de conta para o ver.")).toBeInTheDocument();
     unmount();
     keep();
     render(<ContinueInvitation />);
