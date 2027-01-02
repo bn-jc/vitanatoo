@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import CopyNumberButton from "../CopyNumberButton";
+import { giftLink } from "@/lib/registry-entries";
 import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 
 /** The accounts and gift ideas as ruled listings, in place of cards. */
@@ -40,7 +41,7 @@ export default function MagazineRegistry({ items, accounts, c, f, accountName }:
             {items.map((item) => (
               <li key={item.id} style={row}>
                 <span style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.35rem", lineHeight: 1.3, minWidth: 0, overflowWrap: "anywhere" }}>{item.name}</span>
-                {item.link && <a className="mag-link" href={item.link} target="_blank" rel="noopener noreferrer" style={{ color: c.primary, flexShrink: 0 }}>Ver loja</a>}
+                {item.link?.trim() && <a className="mag-link" href={giftLink(item.link)} target="_blank" rel="noopener noreferrer" style={{ color: c.primary, flexShrink: 0 }}>Ver loja</a>}
               </li>
             ))}
           </ul>

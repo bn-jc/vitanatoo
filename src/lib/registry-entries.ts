@@ -25,3 +25,9 @@ export function isRegistryEmpty(inv: RegistryFields): boolean {
 export function showsRegistrySection(inv: RegistryFields & Pick<Invitation, "showRegistry" | "registryRevealDate">): boolean {
   return !!inv.showRegistry && (!isRegistryRevealed(inv) || !isRegistryEmpty(inv));
 }
+
+/** A gift's shop link as typed ("www.loja.com"): without https:// it would open inside the invitation's own site. */
+export function giftLink(link: string): string {
+  const typed = link.trim();
+  return /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
+}

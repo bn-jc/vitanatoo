@@ -29,6 +29,11 @@ describe("<Registry />", () => {
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
   });
 
+  it.each<InviteLayout>(["classic", "magazine"])("opens a shop link typed without https:// (%s)", (layout) => {
+    renderRegistry(makeInv({ registryItems: [{ id: "i1", name: "Torradeira", link: " www.loja.example/x" }] }), layout);
+    expect(screen.getByRole("link", { name: /Ver loja/i })).toHaveAttribute("href", "https://www.loja.example/x");
+  });
+
   it.each<InviteLayout>(["classic", "magazine"])("leaves out gifts and accounts never filled in (%s)", (layout) => {
     const blankItem = { id: "i2", name: " " };
     const blankAccount = { id: "a2", type: "IBAN" as const, bankName: "BCI", accountHolder: "", accountNumber: "" };
@@ -41,6 +46,15 @@ describe("<Registry />", () => {
     unmount();
     renderRegistry({ ...filled, registryItems: [blankItem], registryAccounts: [blankAccount] }, layout);
     expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
+  });
+
+  it("lists the gifts, then the accounts, on invitations with giftsFirst", () => {
+    renderRegistry(makeInv({ giftsFirst: true, registryItems: [{ id: "i1", name: "Torradeira", link: "www.loja.example" }, { id: "i2", name: "Copos" }] }));
+    expect(screen.getByText("Algumas ideias para o nosso novo lar.")).toBeInTheDocument();
+    expect(screen.queryByText(/Alguns itens|contribuição direta/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver loja: Torradeira" })).toHaveAttribute("href", "https://www.loja.example");
+    expect(screen.getByRole("button", { name: "Copiar número 841234567" })).toHaveTextContent("Copiar");
+    expect(screen.getByText("Copos").compareDocumentPosition(screen.getByText("841234567")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("speaks of the birthday, never of noivos", () => {

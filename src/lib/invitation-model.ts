@@ -104,6 +104,8 @@ export interface Invitation {
   openingNames?: boolean;
   /** The classic and card layouts' first screen is only as tall as its text, so the photos follow straight on. New invitations start with it; off on older ones. */
   compactOpening?: boolean;
+  /** The gift list comes before the Felicitações, as one list instead of a card for each gift (GiftListing). New invitations start with it; off on older ones. */
+  giftsFirst?: boolean;
   /** The regal arch frame (cover and opening screen) all in the main colour, gold on gold, without the second colour (RegalPortrait). Off by default. */
   regalGoldFrame?: boolean;
   showSeating: boolean;

@@ -10,6 +10,12 @@ describe("invite sections", () => {
     expect(orderedInviteSections(inv({ type: "birthday", showRegistry: true, registryStore: "Loja" }))).toEqual(["hero", "rsvp", "registry"]);
   });
 
+  it("puts the gift list before the Felicitações only on invitations with giftsFirst", () => {
+    const both = { type: "birthday" as const, showGuestbook: true, showRegistry: true, registryStore: "Loja" };
+    expect(orderedInviteSections(inv(both))).toEqual(["hero", "rsvp", "messages", "registry"]);
+    expect(orderedInviteSections(inv({ ...both, giftsFirst: true }))).toEqual(["hero", "rsvp", "registry", "messages"]);
+  });
+
   it("leaves out a gift list with nothing in it, but not one still to be revealed", () => {
     const has = (over: Partial<Invitation>) => orderedInviteSections(inv({ showRegistry: true, ...over })).includes("registry");
     expect(has({})).toBe(false);

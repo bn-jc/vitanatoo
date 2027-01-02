@@ -15,8 +15,9 @@ export function orderedInviteSections(inv: Invitation): string[] {
   if (inv.showGallery && inv.galleryImages && inv.galleryImages.length > 0) list.push('gallery');
   if (inv.showVideo && inv.videoUrl) list.push('video');
   list.push('rsvp');
-  if (inv.showGuestbook) list.push('messages');
-  if (showsRegistrySection(inv)) list.push('registry');
+  const gifts = showsRegistrySection(inv) ? ['registry'] : [];
+  const messages = inv.showGuestbook ? ['messages'] : [];
+  list.push(...(inv.giftsFirst ? [...gifts, ...messages] : [...messages, ...gifts]));
 
   return list;
 }

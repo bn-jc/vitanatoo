@@ -108,11 +108,10 @@ export default function LogsSection() {
 
   const handleRetrySend = async (guest: Guest) => {
     const ok = await sendOne(guest, "WHATSAPP");
-    if (ok) {
-      success(`Mensagem enviada para ${guest.name}!`);
-      await refreshData();
-      await loadLogs();
-    }
+    if (ok) success(`Mensagem enviada para ${guest.name}!`);
+    // A failed send is recorded too, and shows on the guest.
+    await refreshData();
+    await loadLogs();
     return ok;
   };
 

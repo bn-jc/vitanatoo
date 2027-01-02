@@ -13,6 +13,7 @@ import { isBlankAccount, isBlankGift, showsRegistrySection } from "@/lib/registr
 import { isBirthday } from "@/lib/invitation-types";
 import { useInstance } from "@/lib/InstanceContext";
 import { isFreeEvent } from "@/lib/plans";
+import Toggle from "@/components/ui/Toggle";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
@@ -70,6 +71,14 @@ export default function RegistrySettings() {
     >
       {!!inv.showRegistry && !showsRegistrySection(inv) && <p className="settings-hint" style={{ margin: 0 }}>Aparece no convite quando tiver uma loja, uma conta ou um presente.</p>}
       <SectionHeadingField value={inv.registryTitle} placeholder="Lista de Presentes" onChange={(v) => updateInv({ registryTitle: v })} />
+
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Lista antes das felicitações</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Os presentes aparecem antes das mensagens dos convidados, numa lista simples em vez de um cartão para cada um.</p>
+        </div>
+        <Toggle label="Lista antes das felicitações" enabled={!!inv.giftsFirst} onToggle={(v) => updateInv({ giftsFirst: v })} />
+      </div>
 
       <div className="field">
         <label htmlFor="registry-settings-loja" className="label">Loja da lista (opcional)</label>

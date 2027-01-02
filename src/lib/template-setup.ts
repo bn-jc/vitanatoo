@@ -97,14 +97,14 @@ function templateSetup(templateId: string): Partial<Invitation> {
 /**
  * Everything a new invitation starts with on a template: its look and
  * options, words that suit it and a programme to adjust, and (whatever the
- * template) the date as a calendar, and the easier reading and compact opening
- * older invitations don't have. The public demos
+ * template) the date as a calendar, and the easier reading, compact opening
+ * and gift list before the Felicitações older invitations don't have. The public demos
  * start from this too, so a demo never shows what picking its template
  * wouldn't give.
  */
 export function templateStart(templateId: string): Partial<Invitation> {
   const { starter } = getTemplate(templateId);
-  return { ...templateSetup(templateId), dateStyle: "calendar", easyReading: true, compactOpening: true, ...starter?.words, ...starter?.fresh };
+  return { ...templateSetup(templateId), dateStyle: "calendar", easyReading: true, compactOpening: true, giftsFirst: true, ...starter?.words, ...starter?.fresh };
 }
 
 /**
