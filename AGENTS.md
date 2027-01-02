@@ -241,7 +241,9 @@ invitation, no signup funnel, no payments, no admin surface.
      keeps those another of their invitations shows (a copy shares them).
      On the sign-up form "Receber código" is never greyed out: tapped too early it says
      what's missing and goes there; the link name fills itself in and is only a line with
-     "Mudar". Before the first guest, Convidados and Mensagens show only the button to add
+     "Mudar", numbered when the name's usual ones are taken (`freeHandleSuggestions()`), so
+     nobody is ever asked to invent one. A refused number says what's wrong with it (`phoneProblemText()`),
+     and the code's sixth digit goes ahead by itself, there and on `/login`. Before the first guest, Convidados and Mensagens show only the button to add
      one (and the Excel menu), and Mensagens never shows two notices at once.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›

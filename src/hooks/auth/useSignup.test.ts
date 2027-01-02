@@ -51,8 +51,10 @@ describe("useSignup's draft", () => {
 
     const { result, onSignedUp } = open();
     expect(result.current.step).toBe("code");
-    act(() => result.current.setCode("123456"));
-    await act(() => result.current.verify());
+    // The sixth digit is enough.
+    act(() => void result.current.setCode("12345"));
+    expect(onSignedUp).not.toHaveBeenCalled();
+    await act(async () => { await result.current.setCode("123456"); });
     expect(JSON.parse(fetchMock.mock.lastCall![1].body)).toEqual({ ...details, code: "123456" });
     expect(onSignedUp).toHaveBeenCalled();
     expect(localStorage.getItem(KEY)).toBeNull();
@@ -104,11 +106,32 @@ describe("useSignup's draft", () => {
     expect(opened.result.current).toMatchObject({ step: "details", error: "Demasiados pedidos." });
   });
 
+  it("keeps a code we couldn't check, to try again", async () => {
+    const opened = open();
+    fill(opened);
+    await act(() => opened.result.current.sendCode());
+    fetchMock.mockResolvedValueOnce({ ...reply(false, {}), status: 500 });
+    await act(async () => { await opened.result.current.setCode("123456"); });
+    expect(opened.result.current.code).toBe("123456");
+    await act(async () => { await opened.result.current.verify(); });
+    expect(opened.onSignedUp).toHaveBeenCalled();
+  });
+
+  it("asks for no link name when it's the check that failed", async () => {
+    const opened = open();
+    act(() => { for (const k of ["name", "phone", "email"] as const) opened.result.current.set(k, details[k]); });
+    fetchMock.mockResolvedValueOnce({ ...reply(false, { error: "Demasiados pedidos." }), status: 429 });
+    await act(() => opened.result.current.sendCode());
+    expect(opened.result.current).toMatchObject({ error: "Demasiados pedidos.", problems: {} });
+  });
+
   it("never keeps the code", async () => {
     const first = open();
     fill(first);
     await act(() => first.result.current.sendCode());
-    act(() => first.result.current.setCode("987654"));
+    // Not even while it couldn't be checked.
+    fetchMock.mockResolvedValueOnce({ ...reply(false), status: 500 });
+    await act(async () => { await first.result.current.setCode("987654"); });
     expect(localStorage.getItem(KEY)).not.toContain("987654");
   });
 
@@ -156,9 +179,9 @@ describe("useSignup's statistics", () => {
     fetchMock.mockResolvedValueOnce({ ...reply(false, { error: "x" }), status: 502 });
     await act(() => opened.result.current.sendCode());
     await act(() => opened.result.current.sendCode());
-    act(() => opened.result.current.setCode("123456"));
     fetchMock.mockResolvedValueOnce(reply(false, { error: "Código incorreto." }));
-    await act(() => opened.result.current.verify());
+    await act(async () => { await opened.result.current.setCode("123456"); });
+    expect(opened.result.current).toMatchObject({ error: "Código incorreto.", code: "" });
     expect(problem.mock.calls).toEqual([["phone", "taken", "submit"], ["code", "send_failed", "submit"], ["code", "wrong_or_expired", "code"]]);
     expect(JSON.stringify(problem.mock.calls)).not.toMatch(/\d{3}/);
   });

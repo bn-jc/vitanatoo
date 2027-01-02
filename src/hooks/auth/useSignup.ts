@@ -3,7 +3,7 @@ import type { SignupField, SignupProblems } from "@/lib/signup";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { validateEmail, validateName } from "@/lib/validation";
 import { clearSignupDraft, codeStillValid, readSignupDraft, saveSignupDraft } from "@/lib/signup-draft";
-import { codeProblemReason, signupProblemReasons, typedProblemReasons, type SignupProblemReason } from "@/lib/signup-problems";
+import { codeProblemReason, phoneProblemText, signupProblemReasons, typedProblemReasons, type SignupProblemReason } from "@/lib/signup-problems";
 import { trackOnboarding, trackSignupProblem } from "@/lib/posthog-client";
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
@@ -22,11 +22,7 @@ function detailsProblems({ name, phone, email }: { name: string; phone: string; 
   const problems: SignupProblems = {};
   const nameProblem = name.trim() ? validateName(name) : "Escreva o seu nome.";
   if (nameProblem) problems.name = nameProblem;
-  if (!phone.trim()) problems.phone = "Escreva o seu número de telemóvel.";
-  else {
-    const check = validateMozambicanPhone(phone);
-    if (!check.valid) problems.phone = check.error;
-  }
+  if (!validateMozambicanPhone(phone).valid) problems.phone = phoneProblemText(phone);
   const emailProblem = email.trim() ? validateEmail(email) : "Escreva o seu e-mail.";
   if (emailProblem) problems.email = emailProblem;
   return problems;
@@ -56,6 +52,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
   // The field to go to after a try that couldn't go through; a new object each time.
   const [goTo, setGoTo] = useState<{ field: SignupField } | null>(null);
   const checkSeq = useRef(0);
+  const checking = useRef(false);
   const toldWhileTyping = useRef(new Set<string>());
 
   /** For our statistics, once each: they paused with this wrong. */
@@ -154,7 +151,14 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
       let send = details;
       if (!send.handle) {
         // Sent before the live check gave them a link name.
-        const { data } = await postJson("/api/auth/signup/check", details);
+        const { ok, status, data } = await postJson("/api/auth/signup/check", details);
+        if (!ok) {
+          // Ours to sort out, not theirs: no field to fill in.
+          trackSignupProblem("code", codeProblemReason(status), "submit");
+          setError(String(data.error ?? "Não foi possível enviar o código."));
+          setLoading(false);
+          return;
+        }
         const offered = (data.suggestions as string[] | undefined)?.[0];
         if (!offered) {
           trackSignupProblem("handle", "missing", "submit");
@@ -195,9 +199,9 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     setLoading(false);
   };
 
-  const verify = async (e?: FormEvent) => {
-    e?.preventDefault();
-    if (code.length !== 6) return;
+  const checkCode = async (code: string) => {
+    if (code.length !== 6 || checking.current) return;
+    checking.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -214,12 +218,26 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         setCodeSentAt(null);
         setStep("details");
       } else trackSignupProblem("code", codeProblemReason(status), "code");
+      // A wrong code is typed again from the start; one we couldn't check stays, to try again.
+      if (status < 500) setCode("");
       setError(String(data.error ?? "Não foi possível criar a conta."));
     } catch {
       trackSignupProblem("code", "network", "code");
       setError("Ocorreu um erro de rede.");
     }
+    checking.current = false;
     setLoading(false);
+  };
+
+  const verify = (e?: FormEvent) => {
+    e?.preventDefault();
+    return checkCode(code);
+  };
+
+  /** The sixth digit goes ahead by itself, typed, pasted or filled in by the phone. */
+  const typeCode = (value: string) => {
+    setCode(value);
+    return checkCode(value);
   };
 
   const resend = async (): Promise<number | null> => {
@@ -241,5 +259,5 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     setProblems((p) => ({ ...p, handle: undefined }));
   };
 
-  return { details, set, problems, goTo, handleEdited, suggestions, handleFree, pickHandle, step, code, setCode, loading, error, sendCode, verify, resend, resendWait, back };
+  return { details, set, problems, goTo, handleEdited, suggestions, handleFree, pickHandle, step, code, setCode: typeCode, loading, error, sendCode, verify, resend, resendWait, back };
 }

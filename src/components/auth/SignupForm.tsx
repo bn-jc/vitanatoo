@@ -5,6 +5,10 @@ import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
 import type { SignupField } from "@/lib/signup";
+import { useInstance } from "@/lib/InstanceContext";
+import { buildSalesContactUrl } from "@/lib/instance-mode";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
+import { maybeForeignPhone } from "@/lib/signup-problems";
 import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import AuthAlert from "./AuthAlert";
 import AuthHelp from "./AuthHelp";
@@ -23,13 +27,18 @@ const FIELD_IDS: Record<SignupField, string> = { name: "signup-name", phone: "au
 export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false, kept }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean; /** The invitation they made first, which the account will keep. */ kept?: ReactNode }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
+  const abroadHref = buildSalesContactUrl(useInstance().sales, "Olá! Quero criar conta no Vitana.rsvp, mas o meu número não é de Moçambique.");
   // The link name fills itself in from their name: it's only a field once they
   // want another, or this one can't be used.
   const [changingHandle, setChangingHandle] = useState(false);
   const askHandle = changingHandle || s.handleEdited || !!problems.handle;
 
   useEffect(() => {
-    if (s.goTo) document.getElementById(FIELD_IDS[s.goTo.field])?.focus();
+    if (!s.goTo) return;
+    const field = document.getElementById(FIELD_IDS[s.goTo.field]);
+    field?.focus({ preventScroll: true });
+    // To the middle: at the bottom it would be behind the button, which stays on the screen.
+    field?.scrollIntoView?.({ block: "center" });
   }, [s.goTo]);
 
   const invalid = (field: SignupField) => (problems[field] ? { "aria-invalid": true, "aria-describedby": `${FIELD_IDS[field]}-problem` } : {});
@@ -81,6 +90,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
             <div id="auth-phone-problem" style={problemStyle}>
               {problems.phone}{" "}
               {/já tem conta/.test(problems.phone) && <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
+              {abroadHref && maybeForeignPhone(details.phone) && <>O seu é de outro país? <SalesContactLink href={abroadHref} placement="signup" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Fale connosco</SalesContactLink></>}
             </div>
           )}
           {!problems.phone && <div style={hintStyle}>O código chega ao WhatsApp deste número.</div>}
@@ -95,9 +105,9 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         </div>
 
         {!askHandle && details.handle && (
-          <p style={{ ...hintStyle, margin: 0, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "0.6rem" }}>
-            <span>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", overflowWrap: "anywhere" }}>{siteHost}/{details.handle}/…</strong></span>
-            <button type="button" aria-label="Mudar o nome no link" onClick={() => setChangingHandle(true)} style={{ minHeight: 44, padding: "0 0.25rem", background: "none", border: "none", cursor: "pointer", font: "inherit", fontWeight: 700, color: "hsl(var(--p))", textDecoration: "underline", textUnderlineOffset: "3px" }}>Mudar</button>
+          <p style={{ ...hintStyle, margin: 0 }}>
+            <span>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", overflowWrap: "anywhere" }}>{siteHost}/{details.handle}/…</strong></span>{" "}
+            <button type="button" aria-label="Mudar o nome no link" onClick={() => setChangingHandle(true)} style={{ padding: "0.75rem 0.5rem", margin: "-0.75rem -0.25rem", background: "none", border: "none", cursor: "pointer", font: "inherit", fontWeight: 700, color: "hsl(var(--p))", textDecoration: "underline", textUnderlineOffset: "3px" }}>Mudar</button>
           </p>
         )}
         {askHandle && <div className="field">
@@ -117,12 +127,15 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
           )}
         </div>}
 
-        <p style={{ ...hintStyle, margin: 0 }}>
-          Ao criar a conta, aceita os <Link href="/terms" target="_blank" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Termos e Condições</Link>.
+        {/* On the screen however long the form is, as in the two steps before it. */}
+        <div className="onb-actions">
+          <AuthSubmitButton loading={loading}>
+            <span>Receber código</span><ArrowRight size={17} />
+          </AuthSubmitButton>
+        </div>
+        <p style={{ ...hintStyle, margin: 0, textAlign: "center" }}>
+          Ao criar a conta, aceita os <Link href="/terms" target="_blank" style={{ display: "inline-block", padding: "0.75rem 0.25rem", margin: "-0.75rem -0.25rem", color: "hsl(var(--p))", fontWeight: 700 }}>Termos e Condições</Link>.
         </p>
-        <AuthSubmitButton loading={loading}>
-          <span>Receber código</span><ArrowRight size={17} />
-        </AuthSubmitButton>
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
           Já tem conta? <Link href={authPath("/login", next)} style={{ display: "inline-block", padding: "0.75rem 0.25rem", color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
         </p>

@@ -59,7 +59,7 @@ export default function CodeSignInForm({
         </form>
       ) : (
         <form onSubmit={flow.verify} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <OtpInput value={flow.code} onChange={flow.setCode} disabled={loading} />
+          <OtpInput autoFocus value={flow.code} onChange={flow.setCode} disabled={loading} />
           <AuthSubmitButton loading={loading} disabled={flow.code.length !== 6}>
             <span>Entrar</span>
           </AuthSubmitButton>
