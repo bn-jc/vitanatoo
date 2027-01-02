@@ -34,6 +34,8 @@ export interface PlanInfo {
   highlighted: boolean;
   isPublic: boolean;
   position: number;
+  /** Set while an offer lowers `price` (src/lib/plan-offer.ts): its name, last day, and the plan's own price. */
+  offer?: { name: string; until: string; regularPrice: number };
 }
 
 /** The fields /admin edits, as stored (features one per line). */

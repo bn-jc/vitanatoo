@@ -62,7 +62,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
       {kept}
       {plan && !kept && (
         <p style={{ margin: "-0.75rem 0 1.5rem", padding: "0.85rem 1rem", borderRadius: "0.9rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--bg2))", fontSize: "0.92rem", lineHeight: 1.5, textWrap: "pretty" }}>
-          <strong>Plano {plan.name}, {plan.price} MZN.</strong> Crie primeiro o convite, sem pagar nada. Ativamos o plano quando recebermos o pagamento.
+          <strong>Plano {plan.name}, {plan.price}.</strong> Crie primeiro o convite, sem pagar nada. Ativamos o plano quando recebermos o pagamento.
         </p>
       )}
       {s.error && <AuthAlert message={s.error} />}

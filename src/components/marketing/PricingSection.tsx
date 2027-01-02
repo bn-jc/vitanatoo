@@ -4,6 +4,7 @@ import { keepWhole } from "@/components/marketing/keepWhole";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { salesWhatsAppNumber, type SalesContact } from "@/lib/instance-mode";
 import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, planExtras, type PlanInfo } from "@/lib/plans";
+import { offerDay } from "@/lib/plan-offer";
 import { retentionLength } from "@/lib/retention";
 
 /** The free plan's card. Not one of /admin's plans: it's what an event has without one (src/lib/plan-limits.ts). */
@@ -32,10 +33,16 @@ const cardStyle = { display: "flex", flexDirection: "column", gap: "0.6rem", pad
 const buttonRow = { marginTop: "auto", paddingTop: "0.75rem" } as const;
 const nameStyle = { fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.15, margin: 0 } as const;
 
-function PlanPrice({ audience, price }: { audience: string; price: string }) {
+/** A plan's price, and during an offer what it costs the rest of the time, crossed out (read out as the normal price). */
+function PlanPrice({ audience, price, offer }: { audience: string; price: string; offer?: PlanInfo["offer"] }) {
   return (
     <>
       {audience && <p style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>{audience}</p>}
+      {offer && (
+        <p className="pricing-muted" style={{ margin: "0.25rem 0 -0.25rem", fontSize: "1rem" }}>
+          <span className="sr-only">Preço normal: </span><s>{formatMeticais(offer.regularPrice)} MZN</s>
+        </p>
+      )}
       <p className="pricing-price" style={{ margin: "0.25rem 0", fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, lineHeight: 1 }}>
         {price} <span style={{ fontFamily: "var(--font)", fontSize: "0.9rem", fontWeight: 600 }}>MZN</span>
       </p>
@@ -82,13 +89,15 @@ function Extras({ plan }: { plan: PlanInfo }) {
  * left with what tells them apart: people, price and extras. Each card's
  * button leads to signing up with that plan; one priced "from" (12 000+) has
  * no price to pay yet, so its card asks us for one on WhatsApp; under the
- * cards, our number for any other question.
+ * cards, our number for any other question. During an offer (src/lib/plan-offer.ts)
+ * its plans show both prices and its last day, and a line above says what it's for.
  */
 export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sales?: SalesContact }) {
   if (plans.length === 0) return null;
   const contact = (message: string) => (sales ? salesWhatsAppNumber(sales, message) : null);
   const question = contact("Olá! Tenho uma dúvida sobre os preços do Vitana.rsvp.");
   const kept = (planId: string | null) => `Disponível até ${retentionLength({ planId })} depois do evento`;
+  const offer = plans.find((p) => p.offer)?.offer;
   const shared = plans[0].features.filter((f) => plans.every((p) => p.features.includes(f)));
   return (
     <section id="precos" className="section" aria-labelledby="precos-title">
@@ -117,6 +126,11 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
           <div className="pricing-paid">
             <div className="pricing-paid-head">
               <h3 style={{ ...nameStyle, textWrap: "balance" }}>Planos pagos: a Vitana envia por vocês</h3>
+              {offer && (
+                <p className="pricing-offer">
+                  <strong>{offer.name}:</strong> preços mais baixos para quem pagar até {offerDay(offer.until)}. O evento pode ser depois.
+                </p>
+              )}
               <Features className="pricing-shared" items={[...shared, kept(plans[0].id)]} />
             </div>
             <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -127,7 +141,8 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
                   <li key={p.id} className={p.highlighted ? "pricing-card pricing-card-hi" : "pricing-card"} style={{ ...cardStyle, position: "relative" }}>
                     {p.highlighted && <span className="pricing-tag">Recomendado</span>}
                     <h4 style={nameStyle}>{p.name}</h4>
-                    <PlanPrice audience={p.audience} price={formatPlanPrice(p)} />
+                    <PlanPrice audience={p.audience} price={formatPlanPrice(p)} offer={p.offer} />
+                    {p.offer && <p style={{ margin: 0, fontSize: "0.9rem", fontWeight: 600 }}>Até {offerDay(p.offer.until)}</p>}
                     {own.length > 0 && <Features items={own} />}
                     <Extras plan={p} />
                     {(quote || !p.priceFrom) && (

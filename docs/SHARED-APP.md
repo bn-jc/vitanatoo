@@ -252,6 +252,13 @@ app itself.
   dashboard and receipt message name it after; it's active only once you give it in
   `/admin`. The brand-only site (`marketing`) has no database, so no
   prices.
+- **An offer** (**Oferta** in `/admin/planos`, `src/lib/plan-offer.ts`) lowers the prices you
+  choose between two days, both included, in Mozambique's time. It starts and ends by itself and the plans keep
+  their own prices, so there's nothing to put back. While it runs, the landing page shows both prices, the
+  last day and what the offer is for, the extras cost half the offer's price, and `/admin` shows it where
+  you give the plan. It's for whoever pays by the last day, whenever the event is; nothing checks that, so
+  look at the date on the receipt. One at a time, up to 31 days: set the next once this one is over. Kept in
+  `PlatformConfig` (`plans.offer`).
 - **The first time** the shared app starts with this, it creates a
   hidden "Fundador" plan with no limits for every customer who already had an
   invitation, so nobody already sending is stopped. Move them to another plan

@@ -2281,6 +2281,7 @@ html:has(.mkt-root) :is(.pricing-price, .step-num) { font-variant-numeric: linin
 .pricing-layout { display: grid; gap: 2.5rem; }
 .pricing-paid { display: flex; flex-direction: column; gap: 1.75rem; min-width: 0; }
 .pricing-paid-head { display: grid; gap: 0.9rem; }
+.pricing-offer { padding: 0.8rem 1rem; border-radius: 14px; background: hsl(var(--p) / 0.09); line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
 .pricing-grid { display: grid; gap: 1.5rem 1rem; }
 @media (min-width: 700px) {
   .pricing-shared { grid-template-columns: repeat(2, minmax(0, 1fr)); }

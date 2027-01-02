@@ -5,6 +5,7 @@ vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 import PricingSection from "./PricingSection";
 import { readChosenPlan } from "@/lib/chosen-plan";
 import { EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { withOffer } from "@/lib/plan-offer";
 import { SAMPLE_PLANS } from "@/test/samplePlans";
 
 const plans = SAMPLE_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
@@ -44,6 +45,17 @@ describe("<PricingSection />", () => {
     expect(promises).toHaveLength(4);
     expect(promises[0]).toMatch(/As prendas são todas vossas.*Não cobramos percentagem/);
     expect(promises[1]).toContain("até 2 semanas depois do evento");
+  });
+
+  it("shows both prices and the last day during an offer, and nothing of it otherwise", () => {
+    const sold = EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }));
+    const { rerender } = render(<PricingSection plans={sold} />);
+    expect(screen.queryByText(/Preço normal|preços mais baixos/)).toBeNull();
+    rerender(<PricingSection plans={withOffer(sold, { name: "Dia dos Namorados", from: "2027-02-10", until: "2027-02-14", prices: { e1: 750 } }, "2027-02-12")} />);
+    const card = (name: string) => screen.getByRole("heading", { name }).closest(".pricing-card")!;
+    expect(card("Essencial")).toHaveTextContent(/Preço normal: 1.000 MZN.*750 MZN.*Até 14 de fevereiro.*\+375 MZN/);
+    expect(card("Completo")).not.toHaveTextContent("Preço normal");
+    expect(screen.getByText("Dia dos Namorados:").parentElement).toHaveTextContent("para quem pagar até 14 de fevereiro");
   });
 
   it("has no extras for a plan without a people limit or a fixed price", () => {
