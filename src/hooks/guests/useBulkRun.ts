@@ -19,6 +19,7 @@ export function useBulkRun() {
     setGuests(toSend);
     setOptions(runOptions);
     setShowProgress(true);
+    bulkSend.reset();
     bulkSend.start(toSend, runOptions);
   };
 

@@ -116,13 +116,14 @@ export default function MessagesSection() {
   // What a guest marked as contacted was sent by hand is the same text as their WhatsApp template.
   const { messageFor: resolveMessage, sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, guests, tables, ask: setConfirmModal, afterSend });
 
-  // Refresh guest contact status once a bulk run finishes.
+  // Refresh guest contact status once a bulk run ends, including a
+  // cancelled one: some guests were already messaged by then.
   useEffect(() => {
-    if (bulkSend.done) {
+    if (bulkSend.finished) {
       afterSend();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bulkSend.done]);
+  }, [bulkSend.finished]);
 
   // Whether a WhatsApp send can go now. Guest links don't open while the
   // invitation is a draft, so sending first asks to publish; with no
@@ -141,10 +142,9 @@ export default function MessagesSection() {
 
   const handleSingleSend = async (guest: Guest) => {
     const ok = await sendOne(guest, "WHATSAPP");
-    if (ok) {
-      success(`Mensagem enviada para ${guest.name}!`);
-      await afterSend();
-    }
+    if (ok) success(`Mensagem enviada para ${guest.name}!`);
+    // A failed attempt is logged too, and moves the guest to "Falhou".
+    await afterSend();
     return ok;
   };
 
@@ -516,6 +516,7 @@ export default function MessagesSection() {
           statuses={bulkSend.statuses}
           running={bulkSend.running}
           done={bulkSend.done}
+          cancelled={bulkSend.cancelled}
           sentCount={bulkSend.sentCount}
           failedCount={bulkSend.failedCount}
           onCancel={bulkSend.cancel}

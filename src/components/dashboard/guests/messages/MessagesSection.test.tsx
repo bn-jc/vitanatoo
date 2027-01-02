@@ -231,6 +231,26 @@ describe("<MessagesSection />", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Mensagem enviada para Ana!");
   });
 
+  it("refreshes after a failed single send too, so the guest shows as failed", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    mockContext({ guests: [makeGuest()], refreshData });
+    logSentMessageMock.mockResolvedValue(false);
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ template: { name: "vitana_lembrete_convite", preview: "Estimado(a) Ana, olá.", imageHeader: false } }),
+    } as Response));
+    await user.click(within(screen.getByRole("table")).getByText("Enviar"));
+    await screen.findByText(/Estimado\(a\) Ana, olá/);
+    await user.click(screen.getByText("WhatsApp"));
+
+    await waitFor(() => expect(refreshData).toHaveBeenCalled());
+    vi.unstubAllGlobals();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
   it("selects a guest and sends a bulk WhatsApp run through the selection toolbar, after a confirmation", async () => {
     const setConfirmModal = vi.fn();
     mockContext({ setConfirmModal, guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })] });
@@ -247,6 +267,27 @@ describe("<MessagesSection />", () => {
     await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith("1", "WHATSAPP"));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
+  });
+
+  it("refreshes the guest list after a cancelled bulk send, for the guests already messaged", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    const setConfirmModal = vi.fn();
+    mockContext({ setConfirmModal, guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })], refreshData });
+    let finishFirst: (ok: boolean) => void = () => {};
+    logSentMessageMock.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }));
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
+    await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
+    await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
+    await user.click(await screen.findByText("Cancelar"));
+    expect(refreshData).not.toHaveBeenCalled();
+    await act(async () => finishFirst(true));
+
+    expect(await screen.findByText("Envio cancelado")).toBeInTheDocument();
+    expect(logSentMessageMock).toHaveBeenCalledTimes(1);
+    expect(refreshData).toHaveBeenCalledTimes(1);
   });
 
   it("says what a mixed selection sends, and leaves out guests who declined or were just messaged", async () => {
