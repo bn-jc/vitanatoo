@@ -43,6 +43,10 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
       a: "Pessoas. Um convite para uma família de 4 conta como 4. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
     }] : []),
     {
+      q: "Ficam com uma parte das prendas?",
+      a: "Não. Quem quiser oferecer dinheiro envia-o direto para as vossas contas M-Pesa, e-Mola ou mKesh, que mostram no convite. O dinheiro nunca passa pela Vitana e não cobramos percentagem. Quem envia paga só a taxa normal do seu operador, se houver.",
+    },
+    {
       q: "Também fazem convites de aniversário?",
       a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Ana e João têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Kelvin». Confirmação de presença, mesas e mural funcionam como no casamento.",
     },

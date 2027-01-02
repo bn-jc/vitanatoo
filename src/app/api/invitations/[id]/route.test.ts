@@ -272,7 +272,7 @@ describe("PUT /api/invitations/[id] publishing on the shared app", () => {
 
   it("doesn't publish free with more", async () => {
     has({ status: "DRAFT", eventDate: soon });
-    people(51);
+    people(101);
     const res = await publish();
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "PLAN_REQUIRED" });

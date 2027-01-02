@@ -279,13 +279,16 @@ invitation, no signup funnel, no payments, no admin surface.
      page lists the public plans (`PricingSection`, read by `src/app/page.tsx`
      through a dynamic import of `src/lib/public-plans.ts`, only on
      `platform`: `marketing` has no database). A boot step
-     (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
+     (`migration.plans`) gives customers who already
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
      `EVENT_PLANS`, and `migration.publicEventPlans` shows those on the landing page
-     in place of the older ones. The free plan's card there is in `PricingSection`, not a
+     in place of the older ones; `migration.launchPrices` (`src/lib/price-list.ts`) set the
+     launch prices there and removed the older ones nobody has. The free plan's card there is in `PricingSection`, not a
      `Plan` row, and what more people or another day cost is worked out by
      `planExtras()`; the copy about plans shows only with plans (`priced`).
+     Above the cards, `PROMISES` says what every plan gives (no cut of the gifts, free past the
+     party, a link per guest, an optional gift list): keep each true on the free plan too, and never name a competitor.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name; the wizard names it too, if it's one we sell.

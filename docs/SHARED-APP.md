@@ -217,13 +217,13 @@ app itself.
   as soon as it's saved. Each change is emailed to the admin accounts' emails
   and `SALES_EMAIL`, when email (`SMTP_*`) is set up, since it decides where the
   money goes.
-- **The free plan (Grátis)** is an event with no plan: up to 50 people
+- **The free plan (Grátis)** is an event with no plan: up to 100 people
   (`FREE_GUEST_LIMIT`), one published event still to come per account, and it
   needs a date to be published. Its owner sends each invitation from their own
   WhatsApp (**Enviar** opens it with the text and link ready), guests answer on
   the invitation, and the answers show in the dashboard. Vitana sends nothing
   for it: no invitations, reminders, replies or thank-yous. It has no tables
-  and no keepsake PDF. A draft may hold more people than 50; publishing it
+  and no keepsake PDF. A draft may hold more people than 100; publishing it
   doesn't. The dashboard says so (`PlanNotice`), and opened shows the prices, our M-Pesa and
   e-Mola numbers to copy, and a button that opens WhatsApp with the message to send
   us the receipt with, saying whose account and which invitation it is. Check the money
@@ -252,8 +252,7 @@ app itself.
   dashboard and receipt message name it after; it's active only once you give it in
   `/admin`. The brand-only site (`marketing`) has no database, so no
   prices.
-- **The first time** the shared app starts with this, it creates the first price
-  list (`DEFAULT_PLANS` in `src/lib/plans.ts`), to change in `/admin`, and a
+- **The first time** the shared app starts with this, it creates a
   hidden "Fundador" plan with no limits for every customer who already had an
   invitation, so nobody already sending is stopped. Move them to another plan
   whenever you like.
@@ -263,6 +262,12 @@ app itself.
 - **When the landing page got the free plan**, the first start of that version
   (`migration.publicEventPlans`) showed those three there and hid every other
   plan. The hidden ones still work for the events that have them.
+- **The launch prices**: the first start of that version (`migration.launchPrices`,
+  `src/lib/price-list.ts`) set Pequeno to 500 MZN for 100 people, Essencial to
+  1 000 for 200 and Completo to 2 000 for 400 (5 MZN a person), and removed the
+  first price list's plans ("Aniversário", "Casamento Essencial"…), except any an
+  event or account still has, which stays hidden. Change prices in `/admin` after
+  that: it never runs again.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.

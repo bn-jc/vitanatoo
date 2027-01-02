@@ -49,7 +49,7 @@ const STEPS: Step[] = [
   {
     title: "Veem a sua mesa e a lista de presentes",
     desc: "A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece no próprio convite, quando decidirem revelar.",
-    points: [{ text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
+    points: [{ text: "O dinheiro vai direto para vocês, sem percentagem" }, { text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
     visual: <TableGiftVisual />,
     phonePicture: false,
   },

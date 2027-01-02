@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import ChoosePlanLink from "@/components/marketing/ChoosePlanLink";
+import { keepWhole } from "@/components/marketing/keepWhole";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { salesWhatsAppNumber, type SalesContact } from "@/lib/instance-mode";
 import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, planExtras, type PlanInfo } from "@/lib/plans";
@@ -11,6 +12,14 @@ const FREE_FEATURES = [
   "Acompanham vocês as confirmações, no painel",
   "Lista de convidados, mural e lista de presentes",
 ];
+
+/** What a guest list and a party need and not every service gives: each is true on every plan, the free one included. */
+const PROMISES = [
+  ["As prendas são todas vossas", "O dinheiro vai direto para as vossas contas M-Pesa, e-Mola ou mKesh. Não cobramos percentagem."],
+  ["Grátis até depois da festa", `Não é um período de teste: o convite fica aberto até ${retentionLength({ planId: null })} depois do evento.`],
+  ["Um convite para cada convidado", "Cada link leva o nome de quem convidam. Sabem sempre quem respondeu."],
+  ["Lista de presentes só se quiserem", "Podem mostrá-la, escondê-la ou nem a criar, em qualquer plano."],
+] as const;
 
 /** Paying for a plan, as PlanNotice then asks for it on the dashboard. */
 const PAY_STEPS = [
@@ -88,6 +97,14 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
           <h2 id="precos-title" className="section-title">Preços</h2>
           <p className="section-sub">Um pagamento por evento, sem mensalidade.</p>
         </div>
+        <ul className="pricing-promises" aria-label="Em todos os planos" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {PROMISES.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <p className="pricing-muted" style={{ margin: "0.3rem 0 0", fontSize: "0.95rem", lineHeight: 1.5, textWrap: "pretty" }}>{keepWhole(text)}</p>
+            </li>
+          ))}
+        </ul>
         <div className="pricing-layout">
           <div className="pricing-card" style={cardStyle}>
             <h3 style={nameStyle}>Grátis</h3>

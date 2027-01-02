@@ -4,9 +4,10 @@ vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
 import PricingSection from "./PricingSection";
 import { readChosenPlan } from "@/lib/chosen-plan";
-import { DEFAULT_PLANS, EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { SAMPLE_PLANS } from "@/test/samplePlans";
 
-const plans = DEFAULT_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
+const plans = SAMPLE_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
 
 describe("<PricingSection />", () => {
   it("lists each plan with its price, who it's for and what it includes, the highlighted one marked", () => {
@@ -26,15 +27,23 @@ describe("<PricingSection />", () => {
     render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
     const cards = [screen.getByRole("heading", { name: "Grátis" }), ...screen.getAllByRole("heading", { level: 4 })].map((h) => h.closest(".pricing-card")!.textContent!.replace(/\u00a0/g, " "));
     expect(cards).toHaveLength(4);
-    expect(cards[0]).toMatch(/Grátis.*Até 50 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
+    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
     expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-convite");
-    expect(cards[1]).toMatch(/Pequeno.*1 000 MZN.*Mais 25 pessoas\+500 MZN.*Outro dia\+500 MZN/);
-    expect(cards[2]).toMatch(/Essencial.*2 500 MZN.*Mais 75 pessoas\+1 250 MZN.*Outro dia\+1 250 MZN/);
+    expect(cards[1]).toMatch(/Pequeno.*Até 100 pessoas.*500 MZN.*Mais 50 pessoas\+250 MZN.*Outro dia\+250 MZN/);
+    expect(cards[2]).toMatch(/Essencial.*Até 200 pessoas.*1 000 MZN.*Mais 100 pessoas\+500 MZN.*Outro dia\+500 MZN/);
     // What they all have is said once, not on each card.
     expect(screen.getAllByText("Lembretes e agradecimentos")).toHaveLength(1);
     expect(screen.getAllByText("Disponível até 2 meses depois do evento")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Escolher Essencial" })).toHaveAttribute("href", "/criar-convite?plano=Essencial");
-    expect(cards[3]).toMatch(/Completo.*5 000 MZN.*Mais 150 pessoas\+2 500 MZN.*Outro dia\+2 500 MZN/);
+    expect(cards[3]).toMatch(/Completo.*Até 400 pessoas.*2 000 MZN.*Mais 200 pessoas\+1 000 MZN.*Outro dia\+1 000 MZN/);
+  });
+
+  it("says what every plan promises: no cut of the gifts, and free past the party", () => {
+    render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
+    const promises = within(screen.getByRole("list", { name: "Em todos os planos" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(promises).toHaveLength(4);
+    expect(promises[0]).toMatch(/As prendas são todas vossas.*Não cobramos percentagem/);
+    expect(promises[1]).toContain("até 2 semanas depois do evento");
   });
 
   it("has no extras for a plan without a people limit or a fixed price", () => {

@@ -238,9 +238,8 @@ async function ensureSmallPhotosBackfilled() {
 const PLANS_SEEDED_KEY = "migration.plans";
 
 /**
- * One-time, on the shared app: the first price list (DEFAULT_PLANS in
- * src/lib/plans.ts), for /admin to change, and a hidden "Fundador" plan with
- * no limits for every customer who already had an invitation before plans
+ * One-time, on the shared app: a hidden "Fundador" plan with no limits for
+ * every customer who already had an invitation before plans
  * existed, so nobody already sending messages is stopped by them. /admin can
  * move those customers to another plan later.
  */
@@ -249,11 +248,7 @@ async function ensurePlansSeeded() {
   try {
     const done = await prisma.platformConfig.findUnique({ where: { key: PLANS_SEEDED_KEY } });
     if (done) return;
-    const { DEFAULT_PLANS } = await import("./plans");
     await prisma.$transaction(async (tx) => {
-      if ((await tx.plan.count()) === 0) {
-        await tx.plan.createMany({ data: DEFAULT_PLANS });
-      }
       const existing = await tx.user.findMany({
         where: { planId: null, invitations: { some: {} } },
         select: { id: true },
@@ -283,8 +278,8 @@ const EVENT_PLANS_KEY = "migration.planPerEvent";
 /**
  * One-time, on the shared app, when plans moved from the account to each event:
  * every invitation of an account with a plan gets that plan, so nothing a
- * customer paid for stops, and the new price list (EVENT_PLANS) is added,
- * hidden from the landing page. Only adds: User.planId stays as it was.
+ * customer paid for stops, and the new price list (EVENT_PLANS) is added.
+ * Only adds: User.planId stays as it was.
  */
 async function ensurePlanPerEvent() {
   if (!isPlatformInstance()) return;
@@ -329,6 +324,22 @@ async function ensureEventPlansPublic() {
     });
   } catch (error) {
     console.error("Failed to show the new price list:", error);
+  }
+}
+
+/** One-time, on the shared app: the launch prices, and the first price list's plans removed (src/lib/price-list.ts). */
+async function ensureLaunchPrices() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.launchPrices";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    const { applyPriceList } = await import("./price-list");
+    await prisma.$transaction(async (tx) => {
+      await applyPriceList(tx);
+      await tx.platformConfig.create({ data: { key, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to set the launch prices:", error);
   }
 }
 
@@ -379,8 +390,8 @@ if (!isMarketingInstance()) {
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
   // In order: the accounts get their plans first, then their invitations, then
-  // the landing page the plans added there.
-  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic);
+  // the landing page the plans added there, then those their launch prices.
+  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic).then(ensureLaunchPrices);
   ensureOldTermsMarked();
 }
 

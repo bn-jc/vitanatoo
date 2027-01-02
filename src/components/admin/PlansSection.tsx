@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Pencil, Plus } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
-import { formatPlanPrice, planLimitsLine } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, formatPlanPrice, planLimitsLine } from "@/lib/plans";
 import { EMPTY_PLAN_DRAFT, draftFromPlan, useAdminPlans, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -117,7 +117,7 @@ export default function PlansSection({ children }: { children?: ReactNode }) {
           <Link href="/admin" className="admin-text-button" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", paddingLeft: 0 }}><ArrowLeft size={15} aria-hidden /> Clientes</Link>
           <h1 style={pageTitle}>Planos</h1>
           <p style={{ ...muted, margin: "0.25rem 0 0" }}>
-            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até 50 pessoas, enviado pelo cliente do seu próprio WhatsApp. A página inicial mostra também, a partir do preço, quanto custa ter mais metade das pessoas ou outro dia: metade do preço cada.
+            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até {FREE_GUEST_LIMIT} pessoas, enviado pelo cliente do seu próprio WhatsApp. A página inicial mostra também, a partir do preço, quanto custa ter mais metade das pessoas ou outro dia: metade do preço cada.
           </p>
         </div>
         <ThemeToggle />

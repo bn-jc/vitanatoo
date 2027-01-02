@@ -51,7 +51,7 @@ describe("<PlanNotice />", () => {
   it("says what the free plan has, and which invitation the receipt is for", async () => {
     show({ ...user, payTo });
     expect(await screen.findByText("84 000 0000")).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("Plano Grátis. Até 50 pessoas.");
+    expect(screen.getByRole("note")).toHaveTextContent("Plano Grátis. Até 100 pessoas.");
     expect(screen.getByRole("note")).toHaveTextContent("até 2 semanas depois do evento");
     expect(decodeURIComponent(screen.getByRole("link", { name: "Enviar comprovativo por WhatsApp" }).getAttribute("href")!)).toContain("Convite: Domingo");
   });
