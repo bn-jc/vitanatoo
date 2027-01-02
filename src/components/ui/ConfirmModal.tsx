@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 
@@ -18,6 +18,8 @@ export interface ConfirmModalState {
   preview?: string;
   /** What will change, each as it is now and as it will be. */
   changes?: ConfirmChange[];
+  /** When and where guests will come, to check before they can see it: a question and a line per moment. */
+  schedule?: { question: string; rows: { time: string; title: string; place: string }[] };
   /** Something worth doing first, though nothing stops them (publishing without photos). */
   reminder?: string;
   /** A line under the preview (e.g. who's left out). */
@@ -60,6 +62,11 @@ export default function ConfirmModal({ confirmModal, onCancel: onClose }: Confir
   // back to what opened it.
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(dialogRef, open, onCancel);
+
+  // On a short phone, focusing its button scrolls it down past what there is to read first.
+  useLayoutEffect(() => {
+    if (open && dialogRef.current) dialogRef.current.scrollTop = 0;
+  }, [open]);
 
   if (!confirmModal || !open) return null;
 
@@ -107,6 +114,24 @@ export default function ConfirmModal({ confirmModal, onCancel: onClose }: Confir
             <div style={{ marginTop: "1rem", padding: "0.85rem 1rem", borderRadius: "1rem", background: "hsl(var(--p) / 0.07)", border: "1px solid hsl(var(--p) / 0.3)" }}>
               <strong style={{ display: "block", fontFamily: "var(--serif)", fontSize: "1.25rem", lineHeight: 1.3, overflowWrap: "anywhere" }}>{confirmModal.lasting.value}</strong>
               <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.9rem", lineHeight: 1.45 }}>{confirmModal.lasting.text}</span>
+            </div>
+          )}
+          {confirmModal.schedule && (
+            <div style={{ marginTop: "0.75rem", padding: "0.85rem 1rem", borderRadius: "1rem", textAlign: "left", fontSize: "0.9rem", lineHeight: 1.45, background: "hsl(var(--p) / 0.07)", border: "1px solid hsl(var(--p) / 0.3)" }}>
+              <strong>{confirmModal.schedule.question}</strong>
+              {confirmModal.schedule.rows.length > 0 && (
+                <ul style={{ listStyle: "none", margin: "0.5rem 0 0", padding: 0, display: "grid", gap: "0.4rem" }}>
+                  {confirmModal.schedule.rows.map((row, i) => (
+                    <li key={i} style={{ display: "flex", gap: "0.75rem" }}>
+                      {row.time && <span style={{ flex: "none", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{row.time}</span>}
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                        {row.title}
+                        {row.place && <span style={{ display: "block", fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>{row.place}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
           {confirmModal.reminder && (

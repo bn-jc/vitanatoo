@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_PLANS, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, toPlanInfo } from "./plans";
+import { EVENT_PLANS, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, toPlanInfo } from "./plans";
+import { SAMPLE_PLANS } from "@/test/samplePlans";
 
 const nb = "\u00a0";
 
@@ -50,13 +51,13 @@ describe("parsePlanInput", () => {
   });
 
   it("on an update, keeps what the body leaves out", () => {
-    const base = DEFAULT_PLANS[1];
+    const base = SAMPLE_PLANS[1];
     const { data } = parsePlanInput({ price: 4500 }, base);
     expect(data).toEqual({ ...base, price: 4500 });
   });
 
   it("the starting plans are all valid as they are", () => {
-    for (const plan of DEFAULT_PLANS) {
+    for (const plan of [...SAMPLE_PLANS, ...EVENT_PLANS]) {
       const { data, error } = parsePlanInput({ ...plan });
       expect(error).toBeUndefined();
       expect(data).toEqual(plan);
@@ -66,7 +67,7 @@ describe("parsePlanInput", () => {
 
 describe("toPlanInfo", () => {
   it("lists the features and drops an unknown type", () => {
-    const info = toPlanInfo({ id: "p1", ...DEFAULT_PLANS[0], eventType: "other" });
+    const info = toPlanInfo({ id: "p1", ...SAMPLE_PLANS[0], eventType: "other" });
     expect(info.features).toHaveLength(3);
     expect(info.eventType).toBeNull();
   });

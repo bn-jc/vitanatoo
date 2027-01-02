@@ -4,22 +4,19 @@
  * and the template can be changed at any time.
  */
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
-import type { HonoreePronoun } from "@/lib/invitation-types";
+import { isChildAge, type HonoreePronoun } from "@/lib/invitation-types";
 import { getTemplate, templatesFor, type Template } from "@/lib/templates";
-
-/** From this age a birthday is a teenager's or a grown-up's. */
-const GROWN_UP = 13;
 
 export type Celebration =
   | { type: "wedding" }
   | { type: "birthday"; age: number | null; pronoun: HonoreePronoun | null };
 
 function suggested(event: Celebration): string[] {
-  if (event.type === "wedding") return ["marfim", "onyx", "portas-do-jardim"];
+  if (event.type === "wedding") return ["marfim", "nossa-capulana", "onyx"];
   const him = event.pronoun === "ele";
-  // The playful ones: a storybook, balloons and confetti, stars and a teddy bear.
-  if (event.age !== null && event.age < GROWN_UP) return ["livro-de-historias", "festa", him ? "noite-de-festa" : "lilas-ouro-rosa"];
-  return ["noite-de-festa", him ? "principe-de-deus" : "lilas-ouro-rosa", "festa"];
+  // Our liveliest first, each a world of its own; the storybook and the night are the calmer choice.
+  if (isChildAge(event.age)) return him ? ["safari", "futebol", "livro-de-historias"] : ["boneca", "safari", "livro-de-historias"];
+  return ["disco-de-ouro", "vitana-aniversarios", "noite-de-festa"];
 }
 
 /** Every template offered for this event: those suggested first, in `first`, then the `rest`.

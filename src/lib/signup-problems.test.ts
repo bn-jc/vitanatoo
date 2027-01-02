@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { codeProblemReason, phoneProblemReason, signupProblemReasons, typedProblemReasons } from "./signup-problems";
+import { codeProblemReason, maybeForeignPhone, phoneProblemReason, phoneProblemText, signupProblemReasons, typedProblemReasons } from "./signup-problems";
 
 describe("phoneProblemReason", () => {
   it.each([
@@ -33,4 +33,18 @@ it("leaves out the fields not written in yet", () => {
 
 it("tells the code's problems apart", () => {
   expect([400, 409, 423, 429, 502, 500].map(codeProblemReason)).toEqual(["wrong_or_expired", "taken", "locked", "too_many_tries", "send_failed", "server_error"]);
+});
+
+describe("phoneProblemText", () => {
+  it.each([
+    ["84 123 456", "Falta 1 dígito.", false],
+    ["+258 84 123", "Faltam 4 dígitos.", false],
+    ["84 123 45678", "Tem 1 dígito a mais.", false],
+    ["21 300 400", "começam por 82", true],
+    ["912 345 678", "começam por 82", true],
+    ["+351 912 345 678", "precisa de um número moçambicano", true],
+  ])("%s: %s", (phone, text, foreign) => {
+    expect(phoneProblemText(phone)).toContain(text);
+    expect(maybeForeignPhone(phone)).toBe(foreign);
+  });
 });

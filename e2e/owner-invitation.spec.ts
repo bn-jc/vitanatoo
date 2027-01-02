@@ -397,7 +397,7 @@ test.describe("owner's invitation", () => {
     await expect(page.frameLocator(".onb-look-phone iframe").getByText("Ayla").first()).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(3_000);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(page.getByRole("radio", { name: "Livro de Histórias" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Boneca" })).toBeChecked();
     await page.getByRole("button", { name: "Criar convite" }).tap();
     await page.getByRole("button", { name: "Agora não" }).click();
     await page.getByLabel("Local da festa").fill("Jardim dos Namorados");
@@ -419,6 +419,9 @@ test.describe("owner's invitation", () => {
     await visit(page, `${settings}/media`);
     await expect(page.getByText("Formato da foto")).toBeVisible();
     await expectNoOverflow(page);
+    // A child's party doesn't tell its guests the invitation isn't for children.
+    const id = new URL(page.url()).pathname.split("/")[2];
+    expect(await (await page.request.get(`/api/invitations/${id}`)).json()).toMatchObject({ templateId: "boneca", showChildrenNote: false });
     await page.context().close();
   });
 

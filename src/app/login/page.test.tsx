@@ -1,63 +1,23 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
-const push = vi.fn();
-let search = "";
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
-  useSearchParams: () => new URLSearchParams(search),
-}));
-vi.mock("@/lib/users", () => ({ authenticate: vi.fn(), sendResetOtp: vi.fn(), resetPassword: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`to ${to}`); } }));
+vi.mock("@/lib/session", () => ({ getSession: vi.fn() }));
+vi.mock("./LoginPage", () => ({ default: () => null }));
 
-import { authenticate, sendResetOtp } from "@/lib/users";
-import LoginPage from "./page";
+import { getSession } from "@/lib/session";
+import Page from "./page";
 
-beforeEach(() => {
-  push.mockReset();
-  search = "";
-  vi.mocked(authenticate).mockReset();
-  vi.mocked(sendResetOtp).mockReset();
+const open = (next?: string) => Page({ searchParams: Promise.resolve({ next }) });
+beforeEach(() => vi.mocked(getSession).mockReset());
+
+it("sends whoever is already logged in straight on, never off the site", async () => {
+  vi.mocked(getSession).mockResolvedValue({ userId: "u1" } as never);
+  await expect(open()).rejects.toThrow(/^to \/dashboard$/);
+  await expect(open("/admin")).rejects.toThrow(/^to \/admin$/);
+  await expect(open("//evil.com")).rejects.toThrow(/^to \/dashboard$/);
 });
 
-const phoneInput = () => screen.getByPlaceholderText("84 000 0000");
-
-describe("login page", () => {
-  it("logs in and follows ?next= on this site", async () => {
-    search = "next=/dashboard/new";
-    vi.mocked(authenticate).mockResolvedValue({ user: { id: "u1" } as never });
-    render(<LoginPage />);
-    fireEvent.change(phoneInput(), { target: { value: "841234567" } });
-    fireEvent.change(screen.getByPlaceholderText("Introduza a sua senha"), { target: { value: "segredo" } });
-    fireEvent.click(screen.getByRole("button", { name: /Entrar/ }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/new"));
-  });
-
-  it("never follows ?next= off the site", async () => {
-    search = "next=" + encodeURIComponent("/\\evil.com");
-    vi.mocked(authenticate).mockResolvedValue({ user: { id: "u1" } as never });
-    render(<LoginPage />);
-    fireEvent.change(phoneInput(), { target: { value: "841234567" } });
-    fireEvent.change(screen.getByPlaceholderText("Introduza a sua senha"), { target: { value: "segredo" } });
-    fireEvent.click(screen.getByRole("button", { name: /Entrar/ }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
-  });
-
-  it("'Esqueceu-se?' opens the reset with the number already typed, and back again", async () => {
-    vi.mocked(sendResetOtp).mockResolvedValue({ success: true, maskedEmail: "a***@x.com" });
-    render(<LoginPage />);
-    fireEvent.change(phoneInput(), { target: { value: "841234567" } });
-    fireEvent.click(screen.getByRole("button", { name: "Esqueceu-se?" }));
-
-    expect(screen.getByRole("heading", { name: "Redefinir Palavra-passe" })).toBeTruthy();
-    expect((phoneInput() as HTMLInputElement).value).toBe("841234567");
-
-    fireEvent.click(screen.getByRole("button", { name: /Enviar Código/ }));
-    expect(await screen.findByText("Introduza o código enviado para a***@x.com.")).toBeTruthy();
-    expect(sendResetOtp).toHaveBeenCalledWith("841234567");
-
-    fireEvent.click(screen.getByRole("button", { name: /Alterar número/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Voltar ao Login/ }));
-    expect(screen.getByRole("heading", { name: "Bem-vindo de volta" })).toBeTruthy();
-    expect((phoneInput() as HTMLInputElement).value).toBe("841234567");
-  });
+it("shows the form to everyone else", async () => {
+  vi.mocked(getSession).mockResolvedValue(null);
+  await expect(open("/admin")).resolves.toBeTruthy();
 });

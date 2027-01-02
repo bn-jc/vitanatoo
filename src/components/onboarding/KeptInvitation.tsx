@@ -25,7 +25,7 @@ export default function KeptInvitation({ plan }: { /** What it costs, in one lin
       <p>
         <strong>{readyName(kept)}</strong>
         <span>{formatDate(kept.details.eventDate)}</span>
-        <span>Modelo {template.name}</span>
+        <span className="onb-kept-model">Modelo {template.name}</span>
         {plan && <span className="onb-kept-plan">{plan}</span>}
       </p>
     </div>

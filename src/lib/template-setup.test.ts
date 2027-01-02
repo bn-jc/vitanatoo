@@ -226,4 +226,12 @@ describe("switchTemplate", () => {
       for (const k of ["splashImage", "galleryImages", "storyImage", "customColors", "programItems", "showStory", "showGallery", "showRegistry", "showSeating"]) expect(next, t.id).not.toHaveProperty(k);
     }
   });
+
+  it("leaves out the note about children on a child's birthday only", () => {
+    const note = (honoreeAge: number | null) => birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge, templateId: "safari" }).showChildrenNote;
+    expect(note(4)).toBe(false);
+    expect(note(12)).toBe(false);
+    expect(note(13)).toBeUndefined();
+    expect(note(null)).toBeUndefined();
+  });
 });

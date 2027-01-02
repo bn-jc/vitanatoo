@@ -40,8 +40,12 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
       a: `Sim, até ${FREE_GUEST_LIMIT} pessoas, com um convite publicado de cada vez. Os convidados abrem o convite e confirmam a presença como nos outros planos. A diferença é que são vocês a enviar cada convite, do vosso próprio WhatsApp, e a acompanhar as confirmações no painel. Com um plano pago, a Vitana envia os convites, os lembretes e os agradecimentos por vocês, e têm também as mesas e o PDF de recordação.`,
     }, {
       q: "O limite conta pessoas ou convites?",
-      a: "Pessoas. Um convite para uma família de 4 conta como 4. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
+      a: "Pessoas: o convidado e quem vem com ele. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
     }] : []),
+    {
+      q: "Ficam com uma parte das prendas?",
+      a: "Não. Quem quiser oferecer dinheiro envia-o direto para as vossas contas M-Pesa, e-Mola ou mKesh, que mostram no convite. O dinheiro nunca passa pela Vitana e não cobramos percentagem. Quem envia paga só a taxa normal do seu operador, se houver.",
+    },
     {
       q: "Também fazem convites de aniversário?",
       a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Ana e João têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Kelvin». Confirmação de presença, mesas e mural funcionam como no casamento.",
@@ -137,7 +141,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
             <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Sem gráfica e sem andar de casa em casa a entregar convites.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}
             {priced && <>{" "}<a href="#precos" className="hero-price-link">Grátis até {FREE_GUEST_LIMIT} pessoas</a>, enviado por vocês no WhatsApp.</>}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
@@ -148,14 +152,14 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         </div>
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1.25rem", alignItems: "center", justifyContent: "center" }}>
-          <HeroWhatsAppMessage />
-          {/* The message above is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", flexDirection: "column", gap: "0.75rem", alignItems: "center", justifyContent: "center" }}>
+          {/* Above it, so it's read first. The message is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
           {priced && (
-            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "0.95rem", lineHeight: 1.6, color: "hsl(var(--fg2))" }}>
-              Nos planos pagos, a Vitana envia esta mensagem por vocês, com os botões para responder.
+            <p className="hero-plan-note" style={{ margin: 0, width: "100%", maxWidth: 380, fontSize: "1rem", fontWeight: 600, lineHeight: 1.5 }}>
+              Com um plano pago, a Vitana envia por vocês:
             </p>
           )}
+          <HeroWhatsAppMessage />
         </div>
       </section>
 

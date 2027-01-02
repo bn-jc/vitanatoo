@@ -4,9 +4,11 @@ vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
 import PricingSection from "./PricingSection";
 import { readChosenPlan } from "@/lib/chosen-plan";
-import { DEFAULT_PLANS, EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { withOffer } from "@/lib/plan-offer";
+import { SAMPLE_PLANS } from "@/test/samplePlans";
 
-const plans = DEFAULT_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
+const plans = SAMPLE_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
 
 describe("<PricingSection />", () => {
   it("lists each plan with its price, who it's for and what it includes, the highlighted one marked", () => {
@@ -26,15 +28,37 @@ describe("<PricingSection />", () => {
     render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
     const cards = [screen.getByRole("heading", { name: "Grátis" }), ...screen.getAllByRole("heading", { level: 4 })].map((h) => h.closest(".pricing-card")!.textContent!.replace(/\u00a0/g, " "));
     expect(cards).toHaveLength(4);
-    expect(cards[0]).toMatch(/Grátis.*Até 50 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
+    expect(cards[0]).toMatch(/Grátis.*Até 100 pessoas.*Enviam do vosso próprio WhatsApp.*0 MZN.*até 2 semanas depois/);
     expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-convite");
-    expect(cards[1]).toMatch(/Pequeno.*1 000 MZN.*Mais 25 pessoas\+500 MZN.*Outro dia\+500 MZN/);
-    expect(cards[2]).toMatch(/Essencial.*2 500 MZN.*Mais 75 pessoas\+1 250 MZN.*Outro dia\+1 250 MZN/);
+    expect(cards[1]).toMatch(/Pequeno.*Até 100 pessoas.*A Vitana envia por vocês.*500 MZN.*Mais 50 pessoas\+250 MZN.*Outro dia\+250 MZN/);
+    expect(cards[2]).toMatch(/Essencial.*Até 200 pessoas.*1 000 MZN.*Mais 100 pessoas\+500 MZN.*Outro dia\+500 MZN/);
     // What they all have is said once, not on each card.
     expect(screen.getAllByText("Lembretes e agradecimentos")).toHaveLength(1);
     expect(screen.getAllByText("Disponível até 2 meses depois do evento")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Escolher Essencial" })).toHaveAttribute("href", "/criar-convite?plano=Essencial");
-    expect(cards[3]).toMatch(/Completo.*5 000 MZN.*Mais 150 pessoas\+2 500 MZN.*Outro dia\+2 500 MZN/);
+    expect(cards[3]).toMatch(/Completo.*Até 400 pessoas.*2 000 MZN.*Mais 200 pessoas\+1 000 MZN.*Outro dia\+1 000 MZN/);
+  });
+
+  it("says what every plan promises: no cut of the gifts, and free past the party", () => {
+    render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
+    const promises = within(screen.getByRole("list", { name: "Em todos os planos" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(promises).toHaveLength(4);
+    expect(promises[0]).toMatch(/As prendas são todas vossas.*Não cobramos percentagem/);
+    expect(promises[1]).toContain("até 2 semanas depois do evento");
+    // The prices come first: that's what "Preços" was tapped for.
+    const card = screen.getByRole("heading", { name: "Grátis" });
+    expect(card.compareDocumentPosition(screen.getByText("As prendas são todas vossas")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows both prices and the last day during an offer, and nothing of it otherwise", () => {
+    const sold = EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }));
+    const { rerender } = render(<PricingSection plans={sold} />);
+    expect(screen.queryByText(/Preço normal|preços mais baixos/)).toBeNull();
+    rerender(<PricingSection plans={withOffer(sold, { name: "Dia dos Namorados", from: "2027-02-10", until: "2027-02-14", prices: { e1: 750 } }, "2027-02-12")} />);
+    const card = (name: string) => screen.getByRole("heading", { name }).closest(".pricing-card")!;
+    expect(card("Essencial")).toHaveTextContent(/Preço normal: 1.000 MZN.*750 MZN.*Até 14 de fevereiro.*\+375 MZN/);
+    expect(card("Completo")).not.toHaveTextContent("Preço normal");
+    expect(screen.getByText("Dia dos Namorados:").parentElement).toHaveTextContent("para quem pagar até 14 de fevereiro");
   });
 
   it("has no extras for a plan without a people limit or a fixed price", () => {

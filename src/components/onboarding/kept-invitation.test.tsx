@@ -6,7 +6,7 @@ const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams(window.location.search) }));
 
 import SignupCard from "@/app/criar-conta/SignupCard";
-import LoginPage from "@/app/login/page";
+import LoginPage from "@/app/login/LoginPage";
 import UnsavedInvitation from "@/components/dashboard/UnsavedInvitation";
 import { InstanceProvider } from "@/lib/InstanceContext";
 import { keepReady, readReady, SAVE_READY_PATH } from "@/lib/ready-invitation";
@@ -21,7 +21,7 @@ describe("an invitation waiting to be saved", () => {
 
   it("is offered again on the landing page", () => {
     const { unmount } = render(<ContinueInvitation />);
-    expect(screen.getByText("Vejam o vosso convite antes de criar a conta.")).toBeInTheDocument();
+    expect(screen.getByText("Criem o vosso convite antes de pagar. Nem precisam de conta para o ver.")).toBeInTheDocument();
     unmount();
     keep();
     render(<ContinueInvitation />);

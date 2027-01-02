@@ -110,7 +110,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
             <span style={muted}>Plano deste evento</span>
             <select className="input" autoFocus style={{ minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }} value={value} disabled={saving} onChange={(e) => { setValue(e.target.value); setError(null); }}>
               <option value="">Grátis (sem plano pago)</option>
-              {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatPlanPrice(p)} MZN{p.guestLimit === null ? "" : ` · ${formatMeticais(p.guestLimit)} pessoas`}</option>)}
+              {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.offerPrice ? `${formatMeticais(p.offerPrice)} MZN em oferta` : `${formatPlanPrice(p)} MZN`}{p.guestLimit === null ? "" : ` · ${formatMeticais(p.guestLimit)} pessoas`}</option>)}
               {mains.map((m) => <option key={m.id} value={DATE_OF + m.id}>Outra data de &quot;{titleOf(m)}&quot;</option>)}
             </select>
           </label>
