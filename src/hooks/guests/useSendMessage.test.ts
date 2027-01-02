@@ -129,6 +129,15 @@ describe("useBulkWhatsAppSend", () => {
     expect(result.current.running).toBe(false);
   });
 
+  it("keeps the earlier results when the failed ones are repeated", async () => {
+    logSentMessageMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const { result } = renderHook(() => useBulkWhatsAppSend());
+    await act(() => result.current.start([makeGuest({ id: "1" }), makeGuest({ id: "2" })]));
+    await act(() => result.current.start([makeGuest({ id: "2" })]));
+    expect(result.current.statuses).toEqual({ "1": "sent", "2": "sent" });
+    expect(result.current).toMatchObject({ sentCount: 2, failedCount: 0, done: true });
+  });
+
   it("reset clears statuses", async () => {
     logSentMessageMock.mockResolvedValue(true);
     const { result } = renderHook(() => useBulkWhatsAppSend());

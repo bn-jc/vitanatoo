@@ -231,6 +231,26 @@ describe("<MessagesSection />", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Mensagem enviada para Ana!");
   });
 
+  it("refreshes after a failed single send too, so the guest shows as failed", async () => {
+    const refreshData = vi.fn().mockResolvedValue(undefined);
+    mockContext({ guests: [makeGuest()], refreshData });
+    logSentMessageMock.mockResolvedValue(false);
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ template: { name: "vitana_lembrete_convite", preview: "Estimado(a) Ana, olá.", imageHeader: false } }),
+    } as Response));
+    await user.click(within(screen.getByRole("table")).getByText("Enviar"));
+    await screen.findByText(/Estimado\(a\) Ana, olá/);
+    await user.click(screen.getByText("WhatsApp"));
+
+    await waitFor(() => expect(refreshData).toHaveBeenCalled());
+    vi.unstubAllGlobals();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
   it("selects a guest and sends a bulk WhatsApp run through the selection toolbar", async () => {
     mockContext({ guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })] });
     const user = userEvent.setup();

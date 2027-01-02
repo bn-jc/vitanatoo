@@ -47,7 +47,12 @@ export function useBulkWhatsAppSend() {
   const start = async (guests: Guest[], { resendInvite = false, registry = false, thankYou = false }: BulkSendOptions = {}) => {
     cancelledRef.current = false;
     setRunning(true);
-    setStatuses(Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])));
+    // Keeps what already went out or failed, so repeating the failed ones
+    // doesn't lose everyone else's result. reset() starts afresh.
+    setStatuses((prev) => ({
+      ...Object.fromEntries(Object.entries(prev).filter(([, s]) => s === "sent" || s === "failed")),
+      ...Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])),
+    }));
 
     for (const guest of guests) {
       if (cancelledRef.current) break;
